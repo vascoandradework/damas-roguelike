@@ -2646,7 +2646,7 @@ function cardOffer(){
     return {n,buff:null};
   });
   const free=MYTHIC.filter(n=>!save.unlocked.includes(n));
-  if(free.length&&Math.random()*100<15)options[Math.random()*Math.max(1,options.length)|0]={n:sample(free),buff:null};
+  if(free.length&&Math.random()*100<5)options[Math.random()*Math.max(1,options.length)|0]={n:sample(free),buff:null};
   return options.length?{type:'cards',options}:null;
 }
 // resumo curto para o ecrã de escolha
