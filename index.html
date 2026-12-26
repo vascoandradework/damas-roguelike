@@ -320,11 +320,29 @@ body.classic .row{height:0;min-height:0;overflow:hidden;margin:0;padding:0}
 #authgate input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--dark);background:transparent;color:inherit;text-align:center}
 #profilebtn{position:fixed;top:8px;right:8px;z-index:900}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:1100;background:var(--dark);color:#fff;padding:10px 16px;border-radius:10px}
+#livelist{display:flex;flex-direction:column;gap:10px;align-items:center}
+#livelist small{display:block;font-size:12px;opacity:.8}
+#wtitle{font-size:18px;text-align:center;margin:30px 0 0}
+#wboard{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,62vh,500px);aspect-ratio:1;border:6px solid #4a2f1e;border-radius:6px}
+#eyes{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:600;background:#000a;color:#fff;padding:3px 12px;border-radius:20px;font-weight:700}
+#chatbtn{position:fixed;right:8px;bottom:8px;z-index:650}
+#chat{position:fixed;right:8px;bottom:56px;z-index:650;width:min(300px,92vw);background:var(--bg);color:var(--fg);border:2px solid var(--dark);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+#eyes[hidden],#chatbtn[hidden],#chat[hidden]{display:none}
+#chatmsgs{height:min(180px,30vh);overflow-y:auto;font-size:14px;overflow-wrap:anywhere;text-align:left}
+#emotes{display:flex;flex-wrap:wrap;gap:4px}
+#emotes button{padding:3px 7px}
+#chatform{display:flex;gap:4px}
+#chatin{flex:1;min-width:0;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--dark);background:transparent;color:inherit}
+.emote{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:700;font-size:24px;background:var(--dark);color:#fff;padding:6px 14px;border-radius:20px;pointer-events:none}
+html[data-theme=dark]{--bg:#1c1916;--fg:#efe8dc;color-scheme:dark}
+html[data-theme=light]{--bg:#f3efe7;--fg:#2b251f;color-scheme:light}
+#nightbtn{position:fixed;top:8px;left:8px;z-index:1050;font-size:18px;padding:4px 9px}
+body.hasprofile #stats{top:48px}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
  <h1 class="title">Damas<br>RogueLike</h1>
- <div class="menurow"><div class="menucol"><button class="big main" id="play">▶ Jogar</button><button class="big" id="duel">⚔ 1x1 Poderes</button><button class="big" id="classic">⛀ Damas Clássicas</button><button class="big" id="opts">⚙ Definições</button></div></div>
+ <div class="menurow"><div class="menucol"><button class="big main" id="play">▶ Jogar</button><button class="big" id="duel">⚔ 1x1 Poderes</button><button class="big" id="classic">⛀ Damas Clássicas</button><button class="big" id="livebtn">👁 Ao vivo</button><button class="big" id="opts">⚙ Definições</button></div></div>
 </div>
 <div id="settings" class="screen" hidden><h1>Definições</h1>
  <label>Velocidade do adversário<select id="speed"><option value="rapida">Rápida</option><option value="normal">Normal</option><option value="lenta">Lenta</option></select></label>
@@ -346,6 +364,8 @@ body.classic .row{height:0;min-height:0;overflow:hidden;margin:0;padding:0}
   <div class="bar"><button class="big main" id="atrade"></button><button class="big" id="askip">Sair sem trocar</button></div><div class="pool" id="apool"></div></div>
  <div id="aresult" hidden><p>O altar deu-te:</p><div id="anew"></div><button class="big main" data-map>Voltar ao mapa</button></div></div>
 <div id="editor" class="screen" hidden><div class="sticky"><h2 id="etitle"></h2><span id="ecount"></span><div class="bar"><button id="eback">Cancelar</button><button id="erandom">Aleatório</button><button id="eclear">Limpar</button><button id="edone">Confirmar</button></div></div><div class="pool" id="pool"></div></div>
+<div id="live" class="screen" hidden><h1>Ao vivo</h1><div id="livelist"></div><button class="big" data-menu>Voltar</button></div>
+<div id="watch" class="screen" hidden><h2 id="wtitle"></h2><div id="wstatus" aria-live="polite"></div><div id="wboard"></div><button class="big" id="wback">Sair</button></div>
 <div id="match" class="screen" hidden>
  <div class="row foerow"><section class="hud" id="foe"></section><div id="foehand" tabindex="0"></div><div class="manabox" id="foemana"></div></div>
  <div class="game"><div id="status" aria-live="polite"></div><div id="log"></div><div id="board"></div></div>
@@ -1366,7 +1386,7 @@ try{const x=JSON.parse(localStorage.getItem('damas-save'));
 const persist=()=>{try{localStorage.setItem('damas-save',JSON.stringify(save));}catch{}};
 const newRun=()=>{const {speed,level}=save;save={...fresh(),speed,level};persist();};
 const botDepth=()=>save.level==='facil'?2:save.level==='dificil'?5:boss<0?4:Math.min(5,(boss<2?3:boss<5?4:5)+save.act-1);
-const SCREENS=['menu','settings','quit','map','choose','prep','shop','chest','altar','editor','modes','lobby','match'];
+const SCREENS=['menu','settings','quit','map','choose','prep','shop','chest','altar','editor','modes','lobby','match','live','watch'];
 function show(id){gen++;$('fxl').innerHTML='';$('gamble').hidden=true;rolling=false;hideTip();for(const s of SCREENS)$(s).hidden=s!==id;$('cover').hidden=true;$('end').hidden=true;$('history').hidden=true;$('outcome').hidden=true;$('unlock').hidden=true;$('chal').hidden=true;$('deckinfo').hidden=true;$('stats').hidden=!['map','prep','shop','chest','altar','match'].includes(id);stats();window.scrollTo(0,0);}
 function menu(){netClose();classic=false;show('menu');}
 // cada mapa é gerado ao acaso: linhas de baixo para cima; next = índices na linha de cima
@@ -2024,7 +2044,7 @@ async function loadProfile(){
   }
   await pushProgress();ready();
 }
-function ready(){$('authgate').hidden=true;const b=$('profilebtn');b.hidden=false;b.textContent='👤 '+profile.name;}
+function ready(){$('authgate').hidden=true;const b=$('profilebtn');b.hidden=false;b.textContent='👤 '+profile.name;document.body.classList.add('hasprofile');}
 function profilePanel(){
   const won=Object.values(progress).reduce((s,p)=>s+(p.won||0),0),wins=Object.values(progress).reduce((s,p)=>s+(p.wins||0),0);
   const input=el('input','');input.maxLength=20;input.value=profile.name;input.setAttribute('aria-label','Nome do perfil');
@@ -2062,4 +2082,136 @@ $('menu').querySelector('h1').onclick=()=>{
   const now=Date.now();taps=[...taps.filter(t=>now-t<3000),now];if(taps.length<5)return;taps=[];
   devOn=!devOn;ls.set('damas-dev',devOn?'1':'0');toast(devOn?'🛠 Modo dev ligado':'🛠 Modo dev desligado');
 };
+
+// modo noturno: botão no canto superior esquerdo
+(()=>{
+  const b=el('button','');b.id='nightbtn';document.body.append(b);
+  const dark=()=>(ls.get('damas-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';
+  const apply=()=>{const d=dark();document.documentElement.dataset.theme=d?'dark':'light';b.textContent=d?'☀️':'🌙';b.setAttribute('aria-label',d?'Desligar modo noturno':'Ligar modo noturno');b.setAttribute('aria-pressed',d);};
+  b.onclick=()=>{ls.set('damas-theme',dark()?'light':'dark');apply();};
+  apply();
+})();
+/* jogos ao vivo, espetadores e chat. Fica em salas/_live para usar as regras que já existem. */
+(()=>{
+const LIVE=DB+'_live';
+const url=p=>LIVE+p+'.json';
+const SV={'.sv':'timestamp'};
+const me=code(10),EMOTES=['👍','😂','😮','😢','😡','🔥','👑','Boa jogada!','GG'];
+let offset=0,game=null,watching=null,seen=new Set(),first=true,unread=0,open=false,listTimer=null;
+const now=()=>Date.now()+offset;
+const sync=at=>{if(typeof at==='number')offset=at-Date.now();};
+const myName=()=>profile?.name||'Jogador';
+const count=spec=>Object.values(spec||{}).filter(t=>now()-t<12000).length;
+
+// --- elementos ---
+const make=(tag,id,parent=document.body)=>{const e=el(tag,'');e.id=id;parent.append(e);return e;};
+const eyes=make('div','eyes'),chatBtn=make('button','chatbtn'),chat=make('div','chat');
+const msgs=make('div','chatmsgs',chat),emotes=make('div','emotes',chat),form=make('form','chatform',chat),input=make('input','chatin',form);
+const sendBtn=el('button','','Enviar');form.append(sendBtn);input.maxLength=120;input.placeholder='Escreve…';input.autocomplete='off';input.setAttribute('aria-label','Mensagem');
+msgs.setAttribute('aria-live','polite');
+for(const e of EMOTES){const b=el('button','',e);b.type='button';b.onclick=()=>send(e);emotes.append(b);}
+const label=()=>chatBtn.textContent=unread?`💬 ${unread}`:'💬 Chat';
+chatBtn.onclick=()=>{open=!open;chat.hidden=!open;if(open){unread=0;label();msgs.scrollTop=1e6;}};
+const room=()=>game?.id||watching?.id;
+function ui(on){eyes.hidden=chatBtn.hidden=!on;if(!on){chat.hidden=true;open=false;}}
+function resetChat(){seen=new Set();first=true;unread=0;open=false;chat.hidden=true;msgs.innerHTML='';label();}
+function showChat(all){
+  for(const k of Object.keys(all||{}).sort().slice(-50)){
+    if(seen.has(k))continue;seen.add(k);const m=all[k];if(!m||typeof m.m!=='string')continue;
+    const line=el('div',m.from===me?'mine':'');line.append(el('b','',String(m.n||'?').slice(0,20)+': '),el('span','',m.m.slice(0,120)));msgs.append(line);msgs.scrollTop=1e6;
+    if(!first&&m.from!==me){if(!open){unread++;label();}if(EMOTES.includes(m.m))bubble(String(m.n).slice(0,20)+' '+m.m);}
+  }
+  first=false;
+}
+function bubble(text){const b=el('div','emote',text);document.body.append(b);setTimeout(()=>b.remove(),2500);}
+async function send(text){
+  const id=room();text=text.trim().slice(0,120);if(!id||!text)return;
+  try{await dbCall(url(`/${id}/chat`),'POST',{n:myName(),m:text,from:me,t:SV});}catch{toast('Não foi possível enviar.');}
+}
+form.onsubmit=e=>{e.preventDefault();send(input.value);input.value='';};
+
+// --- quem está a jogar publica a partida ---
+const playing=()=>!$('match').hidden&&!ended&&(net?net.started:vsBot&&boss>=0);
+function picture(){
+  return JSON.stringify({turn:S.turn,walls:Object.keys(S.walls||{}).filter(k=>S.walls[k]>0),
+    b:S.b.map(r=>r.map(p=>p?[p.c,p.k||has(p,'tempKing')?1:0,powersOf(p).length?1:0]:0)),
+    last:playLog.length?`${NAME[playLog[playLog.length-1].col]} jogaram ${CARDS[playLog[playLog.length-1].i][0]}`:''});
+}
+async function beat(){
+  const g=game;if(!g)return;
+  if(g.host){
+    const info={w:myName(),b:g.net?g.guest||'Adversário':foeName,title:g.net?(classic?'1x1 Damas Clássicas':'1x1 Poderes'):'Campanha',at:SV};
+    const state=picture(),key=state+info.b;
+    if(key!==g.last||Date.now()-g.sent>5000){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{...info,state});sync(r.at);g.last=key;g.sent=Date.now();}
+  }else await dbCall(url(`/${g.id}/guest`),'PUT',myName());
+  const node=await dbCall(url('/'+g.id));if(game!==g||!node)return;
+  if(typeof node.guest==='string')g.guest=node.guest.slice(0,20);
+  eyes.textContent=`👁 ${count(node.spec)}`;showChat(node.chat);
+}
+function stopGame(){const g=game;game=null;if(g?.host)dbCall(url('/'+g.id),'DELETE').catch(()=>{});}
+
+// --- lista de jogos ---
+async function list(){
+  clearTimeout(listTimer);if($('live').hidden)return;
+  const box=$('livelist');
+  try{
+    // um sinal meu primeiro, para acertar o relógio com o do servidor
+    sync((await dbCall(url('/_clock'),'PUT',{at:SV})).at);
+    const all=await dbCall(url(''))||{};if($('live').hidden)return;box.innerHTML='';let n=0;
+    for(const [id,g] of Object.entries(all)){
+      if(id==='_clock')continue;
+      const age=g.info?now()-g.info.at:Infinity;
+      if(age>60000){dbCall(url('/'+id),'DELETE').catch(()=>{});continue;}
+      if(age>20000||game?.id===id)continue;n++;
+      const b=el('button','big',`${String(g.info.w).slice(0,20)} vs ${String(g.info.b).slice(0,20)}`);
+      b.append(el('small','',`${String(g.info.title).slice(0,30)} · 👁 ${count(g.spec)} · Assistir`));b.onclick=()=>watch(id);box.append(b);
+    }
+    if(!n)box.append(el('p','','Ninguém está a jogar agora.'));
+  }catch{box.innerHTML='';box.append(el('p','','Não foi possível ligar. Verifica a internet.'));}
+  listTimer=setTimeout(list,4000);
+}
+function openLive(){netClose();show('live');$('livelist').innerHTML='<p>A procurar jogos…</p>';list();}
+
+// --- assistir ---
+function watch(id){watching={id};resetChat();show('watch');$('wboard').innerHTML='';$('wtitle').textContent='A ligar…';$('wstatus').textContent='';eyes.textContent='👁 1';spectate(watching);}
+async function spectate(w){
+  if(watching!==w||$('watch').hidden)return;
+  try{
+    const node=await dbCall(url('/'+w.id));if(watching!==w)return;
+    if(!node?.info){$('wstatus').textContent='A partida terminou.';return;}
+    sync((await dbCall(url(`/${w.id}/spec/${me}`),'PUT',SV)));
+    const i=node.info,s=JSON.parse(i.state);
+    $('wtitle').textContent=`${String(i.w).slice(0,20)} (brancas) vs ${String(i.b).slice(0,20)} (pretas)`;
+    $('wstatus').textContent=`${String(i.title).slice(0,30)} · Vez das ${NAME[s.turn]||''}${s.last?' · '+s.last:''}`;
+    const board=$('wboard');board.innerHTML='';
+    for(let n=0;n<64;n++){
+      const r=n>>3,c=n%8,q=el('div','sq'+(dark(r,c)?' d':'')),p=s.b[r]?.[c];
+      if(s.walls.includes(r+','+c))q.classList.add('wall');
+      if(p)q.append(el('span','p '+(p[0]==='w'?'w':'b')+(p[2]?' powered':''),p[1]?'♛':''));
+      board.append(q);
+    }
+    eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;showChat(node.chat);
+  }catch{$('wstatus').textContent='Ligação instável, a tentar outra vez…';}
+  setTimeout(()=>spectate(w),2000);
+}
+function leaveWatch(){const w=watching;watching=null;if(w)dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
+$('livebtn').onclick=openLive;
+$('wback').onclick=openLive;
+
+// --- ciclo ---
+let busy=false;
+async function tick(){
+  if(watching&&$('watch').hidden)leaveWatch();
+  const on=playing();
+  if(game&&(!on||game.net!==net||(!net&&game.S!==S))){stopGame();resetChat();}
+  if(on&&!game){resetChat();game={id:net?net.room:code(8),net,S,host:!net||net.color==='w',sent:0,last:''};eyes.textContent='👁 0';}
+  ui(!!game||!!watching);
+  if(game&&!busy){busy=true;try{await beat();}catch{}busy=false;}
+}
+ui(false);label();setInterval(tick,1500);
+addEventListener('pagehide',()=>{
+  if(game?.host)fetch(url('/'+game.id),{method:'DELETE',keepalive:true});
+  if(watching)fetch(url(`/${watching.id}/spec/${me}`),{method:'DELETE',keepalive:true});
+});
+})();
 </script></body></html>
