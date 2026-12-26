@@ -2015,7 +2015,7 @@ function drawEditor(){
   editPool.map(idOf).sort((a,b)=>COST[a]-COST[b]).forEach(i=>{
     if(COST[i]!==tier){tier=COST[i];box.append(el('h3','',`${['','Comuns','Raras','Lendárias','Míticas'][tier]} — ${tier} de mana`));}
     const n=CARDS[i][0],buff=editPool===save.unlocked?save.buffs[n]:null,e=cardEl(i,buff);
-    if(editing.includes(n))e.classList.add('on');else e.disabled=(buff!=='negativa'&&editing.length-extra>=15)||(isMythic(n)&&editing.some(isMythic));
+    if(editing.includes(n))e.classList.add('on');else e.disabled=(buff!=='negativa'&&editing.length-extra>=15);
     e.onclick=()=>{editing=editing.includes(n)?editing.filter(x=>x!==n):[...editing,n];drawEditor();};box.append(e);
   });
 }
