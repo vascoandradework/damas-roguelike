@@ -476,6 +476,13 @@ body.hasside #histbtn{display:none}
 .title i.d{color:#221a4a;-webkit-text-stroke:.1em #221a4a;text-shadow:0.011em 0.011em 0 #221a4a,0.022em 0.022em 0 #221a4a,0.033em 0.033em 0 #221a4a,0.044em 0.044em 0 #221a4a,0.055em 0.055em 0 #221a4a,0.066em 0.066em 0 #221a4a,0.077em 0.077em 0 #221a4a,0.088em 0.088em 0 #221a4a,0.099em 0.099em 0 #221a4a,0.110em 0.110em 0 #221a4a,.15em .2em 0 #0003}
 .title i.f{position:absolute;inset:0;background:linear-gradient(#7ee8ff,#2f8cff 60%,#2457d6);-webkit-background-clip:text;background-clip:text;color:transparent}
 .title>span+span i.f{background-image:linear-gradient(#ffd75e,#ff8a1f 55%,#f0432c)}
+#deckinfo .bar{flex-wrap:wrap;justify-content:center;align-items:center}
+#deckinfo #digo{flex:0 0 auto;width:auto;margin:0;white-space:nowrap}
+#deckinfo #diback{order:2}
+#deckinfo .bar::after{content:"";order:1;flex-basis:100%;height:0}
+#deckinfo .seedbox{flex:0 0 auto;width:auto;margin:0;gap:4px}
+#deckinfo .seedbox input{width:132px;min-width:0;padding:8px 6px;font-size:14px}
+#deckinfo #digo{padding-left:6px;padding-right:6px}
 .seedbox{display:flex;gap:8px;align-items:center;font-weight:700}
 .seedbox input{font:inherit;padding:8px 10px;width:170px;text-transform:uppercase;border:2px solid var(--dark);border-radius:8px;background:var(--bg);color:var(--fg)}
 .seedbox input::placeholder{text-transform:none;font-weight:400}
@@ -497,7 +504,7 @@ body.hasside #histbtn{display:none}
 <div id="map" class="screen" hidden><h1 id="mtitle">Mapa</h1><p id="progress"></p><button id="seedbtn" hidden></button><button class="big main" id="nextmap" hidden>▲ Próximo mapa</button><div id="nodes"></div>
  
  <div class="bar mapbar"><button id="mapedit">🃏 Alterar baralho</button><button id="chalbtn">🏆 Desafios</button><button data-menu>Menu</button><button id="restart">Nova campanha</button></div></div>
-<div id="choose" class="screen" hidden><h1>Escolhe o teu baralho</h1><p>Toca num baralho. Desafios: numa só campanha.</p><label class="seedbox">🌱 Seed <input id="seedin" maxlength="12" autocomplete="off" spellcheck="false" placeholder="vazio = ao acaso"></label><div id="decks"></div><div class="bar"><button data-menu>Menu</button></div></div>
+<div id="choose" class="screen" hidden><h1>Escolhe o teu baralho</h1><p>Toca num baralho. Desafios: numa só campanha.</p><div id="decks"></div><div class="bar"><button data-menu>Menu</button></div></div>
 <div id="prep" class="screen" hidden><div class="face" id="pface"></div><h1 id="pname"></h1><p id="pdesc"></p>
  <b>Cartas do boss</b><div class="chips" id="pboss"></div><p id="preward"></p><p id="pmine"></p>
  <button class="big" id="edit">Alterar baralho</button><button class="big main" id="fight">Lutar</button><div class="bar"><button data-map>Voltar ao mapa</button></div></div>
@@ -523,7 +530,7 @@ body.hasside #histbtn{display:none}
 <div id="chal" role="dialog" aria-label="Desafios" hidden><div><h2>Desafios</h2><div id="challist"></div><button class="big main" id="chalclose">Fechar</button></div></div>
 <div id="deckinfo" role="dialog" aria-labelledby="diname" hidden><div><div id="distage"></div><h2 id="diname"></h2><p id="didesc"></p><div class="chips" id="dicards"></div>
  <div id="dstakes"></div><ul id="drules"></ul><small id="drecord"></small><div class="bar" id="ddev"></div>
- <div class="bar"><button id="diback">Voltar</button><button class="big main" id="digo">▶ Começar</button></div></div></div>
+ <div class="bar"><button id="diback">Voltar</button><label class="seedbox">🌱 <input aria-label="Seed" id="seedin" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Seed (opcional)"></label><button class="big main" id="digo">▶ Começar</button></div></div></div>
 <div id="unlock" role="dialog" aria-label="Baralho desbloqueado" hidden></div>
 <div id="fxl" aria-hidden="true"></div>
 <div id="tip" role="tooltip" hidden></div>
