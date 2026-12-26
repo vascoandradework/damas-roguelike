@@ -353,6 +353,17 @@ body.hasprofile #chat{top:124px}
 #devmoney input{width:110px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--dark);background:transparent;color:inherit}
 #wboard .sq.moved{box-shadow:inset 0 0 0 4px #f5c542}
 .wflash{position:fixed;inset:0;z-index:640;display:grid;place-items:center;pointer-events:none}
+#side{position:fixed;left:8px;top:52px;bottom:8px;width:200px;display:flex;flex-direction:column;background:var(--bg);border:2px solid #8886;border-radius:12px;padding:6px 8px;z-index:5;font-size:13px}
+#side[hidden]{display:none}
+#side h3{margin:2px 0 6px;font-size:14px;text-align:center}
+#sidelist{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.move{padding:5px 6px;border-radius:8px;margin-bottom:4px;background:#8881;border-left:4px solid #888}
+.move.w{border-left-color:#e8d5b0}
+.move.b{border-left-color:#222}
+body.hasside{padding-left:216px!important;box-sizing:border-box}
+body.hasside #histbtn{display:none}
+@media(max-height:820px){#match>small{display:none}#match,#watch,#match .game{gap:4px}#watch h2{margin:8px 0 0;font-size:15px}#wstatus{font-size:13px}}
+#devmoney{position:fixed;left:8px;bottom:8px;z-index:900;background:var(--bg);border:2px solid var(--dark);border-radius:12px;padding:6px;display:flex;gap:6px}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -367,7 +378,7 @@ body.hasprofile #chat{top:124px}
 <div id="modes" class="screen" hidden><h1 id="modetitle"></h1><button class="big main" id="vsbot">🤖 Contra o bot</button><button class="big main" id="vslink">🔗 Convidar por link</button><button class="big main" id="vslocal">👥 Neste ecrã</button><button class="big" data-menu>Voltar</button></div>
 <div id="lobby" class="screen" hidden><h1>Jogo online</h1><p id="lobbytext" aria-live="polite"></p><div id="linkbox" hidden><input id="roomlink" readonly aria-label="Link de convite"><button class="big main" id="copylink">Copiar link</button><p>À espera do adversário…</p></div><button class="big" data-menu>Cancelar</button></div>
 <div id="map" class="screen" hidden><h1 id="mtitle">Mapa</h1><p id="progress"></p><button class="big main" id="nextmap" hidden>▲ Próximo mapa</button><div id="nodes"></div>
- <div class="bar" id="devmoney" hidden><input id="devcoins" type="number" min="0" max="999999" inputmode="numeric" placeholder="Moedas" aria-label="Moedas (dev)"><button id="devsetcoins">🛠 Definir dinheiro (dev)</button></div>
+ 
  <div class="bar mapbar"><button id="mapedit">🃏 Alterar baralho</button><button id="chalbtn">🏆 Desafios</button><button data-menu>Menu</button><button id="restart">Nova campanha</button></div></div>
 <div id="choose" class="screen" hidden><h1>Escolhe o teu baralho</h1><p>Toca num baralho. Desafios: numa só campanha.</p><div id="decks"></div><div class="bar"><button data-menu>Menu</button></div></div>
 <div id="prep" class="screen" hidden><div class="face" id="pface"></div><h1 id="pname"></h1><p id="pdesc"></p>
@@ -401,6 +412,7 @@ body.hasprofile #chat{top:124px}
 <div id="tip" role="tooltip" hidden></div>
 <div id="end" hidden><div><h2 id="endtitle"></h2><p id="endtext"></p><div id="endcard"></div><button class="big main" id="endok">Continuar</button></div></div>
 <div id="cover" hidden><h2 id="coverText"></h2><div class="bar"><button id="ready">Mostrar a minha mão</button></div></div>
+<div class="bar" id="devmoney" hidden><input id="devcoins" type="number" min="0" max="999999" inputmode="numeric" placeholder="Moedas" aria-label="Moedas (dev)"><button id="devsetcoins">🛠 Definir dinheiro (dev)</button></div>
 <script>const N=8,DIRS=[[-1,-1],[-1,1],[1,-1],[1,1]],PERM=9999;
 const inside=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
 const dark=(r,c)=>(r+c)%2===0;
@@ -1484,7 +1496,7 @@ function map(){
   if(!save.started)return chooseDeck();
   if(save.chest)return chest();
   if(save.altar)return altar();
-  ensureMap();show('map');$('devmoney').hidden=!devOn;$('devcoins').value=save.coins;const M=save.map,H=178,total=M.length*H;
+  ensureMap();show('map');$('devcoins').value=save.coins;const M=save.map,H=178,total=M.length*H;
   $('mtitle').textContent=`Mapa ${save.act} · Ficha ${STAKES[stake()-1][0]}`;
   $('progress').textContent=won()?'Mapa concluído! Sobe para o próximo.':`Escolhe o próximo passo, de baixo para cima · Cartas: ${save.unlocked.length}/${CARDS.length}`;
   $('nextmap').hidden=!won();$('restart').textContent='Nova campanha';
@@ -2282,5 +2294,44 @@ addEventListener('pagehide',()=>{
   if(game?.host)fetch(url('/'+game.id),{method:'DELETE',keepalive:true});
   if(watching)fetch(url(`/${watching.id}/spec/${me}`),{method:'DELETE',keepalive:true});
 });
+})();
+/* lista de jogadas à esquerda e ajuste do jogo à altura da janela */
+(()=>{
+const side=el('aside','');side.id='side';side.hidden=true;side.setAttribute('aria-label','Últimas jogadas');
+const list=el('div','');list.id='sidelist';side.append(el('h3','','Últimas jogadas'),list);document.body.append(side);
+let no=-1,prev=null,plays=0;
+const sq=n=>'abcdefgh'[n%8]+(8-(n>>3));
+const add=(text,col,tip)=>{const e=el('div','move '+col,text);if(tip)e.title=tip;list.prepend(e);while(list.children.length>150)list.lastChild.remove();};
+function follow(){
+  if(no!==matchNo){no=matchNo;prev=null;plays=0;list.innerHTML='';}
+  if(rolling||!S)return;
+  const flat=S.b.flat().map(p=>p?p.c:'');
+  let card=false;
+  for(;plays<playLog.length;plays++){const e=playLog[plays];card=true;add(`🃏 ${NAME[e.col]}: ${CARDS[e.i][0]}${e.res?' · '+e.res:''}`,e.col,CARDS[e.i][1]);}
+  if(prev&&!card){
+    const from=[],to=[];
+    flat.forEach((v,n)=>{if(v===prev[n])return;if(prev[n]&&!v)from.push(n);else if(v)to.push(n);});
+    if(to.length===1){const c=flat[to[0]],start=from.find(n=>prev[n]===c),taken=from.filter(n=>prev[n]!==c).length;
+      if(start!==undefined)add(`${NAME[c]}: ${sq(start)} → ${sq(to[0])}${taken?` · capturou ${taken}`:''}`,c);}
+  }
+  prev=flat;
+}
+// encolhe as filas de cartas em ecrãs baixos e dá ao tabuleiro todo o espaço que sobra
+function fit(id,boardId,rows,base){
+  const box=$(id);if(box.hidden)return;
+  const board=$(boardId),k=Math.max(.42,Math.min(1,innerHeight/base));
+  for(const r of box.querySelectorAll(rows))r.style.zoom=k.toFixed(3);
+  const b=board.getBoundingClientRect(),r=box.getBoundingClientRect(),others=r.height-b.height,top=r.top+scrollY;
+  const wide=box.clientWidth*.96,size=Math.floor(Math.max(Math.min(200,wide),Math.min(innerHeight-top-others-30,wide,640)));
+  if(Math.abs(size-b.width)>2)board.style.width=size+'px';
+}
+function tick(){
+  const inMatch=!$('match').hidden,wide=innerWidth>=900;
+  if(inMatch)follow();
+  side.hidden=!(inMatch&&wide);document.body.classList.toggle('hasside',!side.hidden);
+  $('devmoney').hidden=!(devOn&&save.started&&['map','shop','altar','chest','prep'].some(s=>!$(s).hidden));
+  fit('match','board','.foerow,.merow',1400);fit('watch','wboard','.wside',1300);
+}
+setInterval(tick,250);addEventListener('resize',tick);
 })();
 </script></body></html>
