@@ -387,16 +387,12 @@ body.hasside #histbtn{display:none}
 #pick[hidden]{display:none}
 #pick h2,#pick p{margin:0}
 .pickrow{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
-.buffdesc{display:block;max-width:170px;min-height:3.4em}
-.bufftile{width:170px;font:inherit;color:inherit;background:var(--bg);border:3px solid #9aa;border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
-.bufftile.r2{border-color:#3b9dff}.bufftile.r3{border-color:#ffb02e;box-shadow:0 0 18px #c04bff88}
-.bufftile .bicon{font-size:44px}
 /* edições dos buffs: a carta inteira fica envolvida num efeito */
 .card.buffed{position:relative;isolation:isolate;outline:2px solid var(--ed);outline-offset:1px;box-shadow:0 0 16px var(--ed)}
 .edition{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:2}
 .edition::before,.edition::after{content:"";position:absolute;inset:0;border-radius:inherit}
 @keyframes edSweep{from{background-position:180% 0,0 0}to{background-position:-80% 0,0 0}}
-@keyframes edFlow{from{background-position:0% 0%}to{background-position:200% 200%}}
+@keyframes edFlow{from{background-position:0% 0%}to{background-position:100% 100%}}
 @keyframes edSpin{to{transform:rotate(360deg)}}
 @keyframes edPulse{from{opacity:.45}to{opacity:1}}
 @keyframes edFall{from{background-position:0 0,0 0,0 0}to{background-position:40px 120px,-30px 90px,0 0}}
@@ -412,7 +408,7 @@ body.hasside #histbtn{display:none}
 .bx-curiosa .edition::before{inset:-50%;background:radial-gradient(circle at 30% 30%,#9ffcffdd 0 7%,#3fe0e866 13%,#0000 22%);animation:edSpin 4s linear infinite;mix-blend-mode:screen}
 .bx-curiosa .edition::after{background:#3fe0e833;mix-blend-mode:color}
 .bx-dourada{--ed:#ffcc33}
-.bx-dourada .edition::before{background:linear-gradient(135deg,#8a5a00,#ffd84a,#fff6b8,#e0a100,#8a5a00,#ffd84a,#fff6b8);background-size:200% 200%;animation:edFlow 4s linear infinite;mix-blend-mode:color;opacity:.9}
+.bx-dourada .edition::before{background:linear-gradient(135deg,#8a5a00,#ffd84a,#fff6b8,#e0a100,#8a5a00,#ffd84a,#fff6b8);background-size:200% 200%;animation:edFlow 4s ease-in-out infinite alternate;mix-blend-mode:color;opacity:.9}
 .bx-dourada .edition::after{background:linear-gradient(115deg,#0000 40%,#fff7c2aa 50%,#0000 60%);background-size:250% 100%;animation:edSweep 3s linear infinite;mix-blend-mode:screen}
 .bx-trevo{--ed:#63e03a}
 .bx-trevo .edition::before{background:radial-gradient(circle,#d8ff9a 0 2px,#0000 4px) 0 0/34px 42px,radial-gradient(circle,#63e03a 0 3px,#0000 5px) 0 0/55px 61px,linear-gradient(#2fa01a55,#63e03a22);animation:edRise 5s linear infinite}
@@ -426,20 +422,20 @@ body.hasside #histbtn{display:none}
 .bx-vampira .edition::before{background:radial-gradient(ellipse at center,#0000 30%,#7a0019dd 85%,#2b0009 100%);animation:edPulse 1.1s ease-in-out infinite alternate}
 .bx-vampira .edition::after{background:#b0002a55;mix-blend-mode:multiply}
 .bx-ladra{--ed:#7a3cff}
-.bx-ladra .edition::before{background:repeating-linear-gradient(125deg,#12002acc 0 14px,#0000 14px 34px,#7a3cff77 34px 40px,#0000 40px 62px);background-size:200% 200%;animation:edFlow 9s linear infinite;mix-blend-mode:multiply}
+.bx-ladra .edition::before{background:repeating-linear-gradient(125deg,#12002acc 0 14px,#0000 14px 34px,#7a3cff77 34px 40px,#0000 40px 62px);background-size:200% 200%;animation:edFlow 9s ease-in-out infinite alternate;mix-blend-mode:multiply}
 .bx-negativa{--ed:#b9f;filter:invert(1) hue-rotate(180deg) saturate(1.3)}
 .bx-negativa .edition::before{background:linear-gradient(120deg,#0000 35%,#40206088 50%,#0000 65%),#10002022;background-size:250% 100%;animation:edSweep 3s linear infinite}
 .bx-eco{--ed:#ff6ad5}
 .bx-eco .edition::before,.bx-eco .edition::after{inset:auto;left:-10%;top:12%;width:120%;aspect-ratio:1;border-radius:50%;border:5px solid #ff6ad5;box-shadow:0 0 14px #ff6ad5,inset 0 0 14px #ff6ad5;animation:edRing 2.2s linear infinite}
 .bx-eco .edition::after{animation-delay:-1.1s}
 .bx-fantasma{--ed:#e4f6ff}
-.bx-fantasma .edition::before{background:radial-gradient(ellipse at 30% 30%,#fffc,#0000 45%),radial-gradient(ellipse at 75% 70%,#d8f0ffcc,#0000 45%);background-size:180% 180%;animation:edFlow 5s linear infinite;mix-blend-mode:screen}
+.bx-fantasma .edition::before{background:radial-gradient(ellipse at 30% 30%,#fffc,#0000 45%),radial-gradient(ellipse at 75% 70%,#d8f0ffcc,#0000 45%);background-size:180% 180%;animation:edFlow 5s ease-in-out infinite alternate;mix-blend-mode:screen}
 .bx-fantasma .edition::after{background:#dff2ff55;animation:edPulse 1.8s ease-in-out infinite alternate}
 .bx-recrutadora{--ed:#ff4d3d}
-.bx-recrutadora .edition::before{background:repeating-linear-gradient(45deg,#ff3b2faa 0 12px,#0000 12px 30px),repeating-linear-gradient(-45deg,#ffd24a88 0 6px,#0000 6px 30px);background-size:200% 200%;animation:edFlow 8s linear infinite;mix-blend-mode:hard-light;opacity:.6}
+.bx-recrutadora .edition::before{background:repeating-linear-gradient(45deg,#ff3b2faa 0 12px,#0000 12px 30px),repeating-linear-gradient(-45deg,#ffd24a88 0 6px,#0000 6px 30px);background-size:200% 200%;animation:edFlow 8s ease-in-out infinite alternate;mix-blend-mode:hard-light;opacity:.6}
 .bx-holografica{--ed:#ff7ae0}
-.bx-holografica .edition::before{background:linear-gradient(125deg,#ff0066,#ffb300,#e6ff00,#00ff99,#00cfff,#7a3cff,#ff0066,#ffb300);background-size:200% 200%;animation:edFlow 3.5s linear infinite;mix-blend-mode:color;opacity:.85}
-.bx-holografica .edition::after{background:repeating-linear-gradient(115deg,#0000 0 9px,#ffffff66 10px 12px,#0000 13px 22px);background-size:200% 200%;animation:edFlow 5s linear infinite reverse;mix-blend-mode:overlay}
+.bx-holografica .edition::before{background:linear-gradient(125deg,#ff0066,#ffb300,#e6ff00,#00ff99,#00cfff,#7a3cff,#ff0066,#ffb300);background-size:200% 200%;animation:edFlow 3.5s ease-in-out infinite alternate;mix-blend-mode:color;opacity:.85}
+.bx-holografica .edition::after{background:repeating-linear-gradient(115deg,#0000 0 9px,#ffffff66 10px 12px,#0000 13px 22px);background-size:200% 200%;animation:edFlow 5s linear infinite alternate-reverse;mix-blend-mode:overlay}
 @media(prefers-reduced-motion:reduce){.edition::before,.edition::after{animation:none!important}}
 /* o efeito fica forte no desenho e suave no texto, para se ler bem */
 .edition{-webkit-mask-image:linear-gradient(#000b 0 7%,#0005 9% 22%,#000 26% 68%,#0003 74% 96%,#000b 98%);mask-image:linear-gradient(#000b 0 7%,#0005 9% 22%,#000 26% 68%,#0003 74% 96%,#000b 98%)}
@@ -450,6 +446,17 @@ body.hasside #histbtn{display:none}
 .bx-fantasma .edition{opacity:.8}
 .card.bx-blindada .edition{-webkit-mask-image:none;mask-image:none}
 .card.bx-blindada .edition::before{opacity:.35}
+.buffdesc{display:block}
+#pick{justify-content:center;padding-top:20px}
+.bufftile{font:inherit;color:inherit;background:none;border:0;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;perspective:700px;width:190px}
+.bufftile b{font-size:19px;margin-top:16px}
+.bcard{display:grid;place-items:center;position:relative;width:150px;height:215px;border-radius:16px;background:linear-gradient(160deg,#3a2f55,#15101f);border:4px solid var(--ed);box-shadow:0 0 22px var(--ed),10px 14px 0 -2px #0006;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s;animation:bflip .8s cubic-bezier(.2,.9,.3,1.2) backwards}
+.bufftile:hover .bcard,.bufftile:focus-visible .bcard{scale:1.08}
+.bicon{font-size:76px;position:relative;z-index:3;transform:translateZ(45px);filter:drop-shadow(0 8px 6px #0009);animation:bfloat 2.4s ease-in-out infinite alternate}
+.bcard .edition{-webkit-mask-image:none;mask-image:none}
+@keyframes bflip{from{transform:rotateY(180deg) scale(.3);opacity:0}}
+@keyframes bfloat{from{translate:0 -6px}to{translate:0 6px}}
+@media(prefers-reduced-motion:reduce){.bcard,.bicon{animation:none}}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -2581,25 +2588,33 @@ function cardOffer(){
   });
   return options.length?{type:'cards',options}:null;
 }
+// resumo curto para o ecrã de escolha
+const SHORT={polida:'−1 mana',reciclada:'Volta ao baralho',madrugadora:'Na mão inicial',curiosa:'+1 carta',dourada:'+10 moedas',trevo:'Mais sorte',
+  blindada:'+ escudo',gelida:'+ congela 1',vampira:'Rouba 1 mana',ladra:'Rouba 1 carta',negativa:'Fora do limite',
+  eco:'Jogas 2 vezes',fantasma:'Grátis 1 vez',recrutadora:'+1 peça',holografica:'Efeito a dobrar'};
 function showPick(chosen){
   let box=$('pick');if(!box){box=el('div','');box.id='pick';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');document.body.append(box);}
   const p=save.pick;box.innerHTML='';box.hidden=!p;if(!p)return;
   const done=()=>{save.pick=null;persist();box.hidden=true;stats();map();};
   const row=el('div','pickrow');
   if(p.type==='cards'){
-    box.append(el('h2','','👑 Escolhe 1 carta'),el('p','','Algumas trazem um buff que dura até a run acabar.'));
+    box.append(el('h2','','👑 Escolhe 1 carta'));
     for(const {n,buff} of p.options){
       const w=el('div','ware'),c=cardEl(idOf(n),buff),b=el('button','buy','Escolher');
       b.onclick=c.onclick=()=>{if(!save.pick)return;if(!save.unlocked.includes(n))save.unlocked.push(n);if(buff)save.buffs[n]=buff;done();};
-      w.append(c,el('small','buffdesc',buff?`${BUFFS[buff][1]} ${BUFFS[buff][0]}: ${BUFFS[buff][3]}`:'Sem buff'),b);row.append(w);
+      w.append(c,el('b','buffdesc',buff?`${BUFFS[buff][1]} ${BUFFS[buff][0]}`:'Sem buff'),b);row.append(w);
     }
     box.append(row);
   }else if(!chosen){
-    box.append(el('h2','','✨ Escolhe 1 buff'),el('p','','Fica preso a uma carta tua até a run acabar. Não se pode tirar nem trocar.'));
-    for(const id of p.options){
-      const [name,icon,r,desc]=BUFFS[id],b=el('button','bufftile r'+r);
-      b.append(el('span','bicon',icon),el('b','',name),el('em','',TIER[r]),el('span','',desc));b.onclick=()=>showPick(id);row.append(b);
-    }
+    box.append(el('h2','','✨ Escolhe 1 buff'));
+    p.options.forEach((id,k)=>{
+      const [name,icon,r,desc]=BUFFS[id],b=el('button','bufftile r'+r),card=el('span','bcard bx-'+id),fx=el('span','edition');
+      b.setAttribute('aria-label',`${name}, ${TIER[r]}: ${desc}`);card.style.animationDelay=k*.18+'s';
+      card.append(el('span','bicon',icon),fx);b.append(card,el('b','',name),el('small','',SHORT[id]));
+      b.onpointermove=e=>{if(calm())return;const q=b.getBoundingClientRect();card.style.setProperty('--ry',((e.clientX-q.left)/q.width-.5)*50+'deg');card.style.setProperty('--rx',-((e.clientY-q.top)/q.height-.5)*34+'deg');};
+      b.onpointerleave=()=>{card.style.removeProperty('--ry');card.style.removeProperty('--rx');};
+      b.onclick=()=>showPick(id);row.append(b);
+    });
     box.append(row);
   }else{
     const [name,icon,,desc]=BUFFS[chosen];
