@@ -649,7 +649,7 @@ select,input{font:inherit;color:#3a2010;background:#fbefcf;border:2px solid #7a4
  body.inmatch #side{top:var(--st,220px);bottom:var(--sb,150px);left:14px;width:240px;box-sizing:border-box}
  #chat,body.hasprofile #chat{width:250px}
  body.inmatch.chaton #chat{bottom:var(--cb,104px)}body.inmatch.chaton #chatmsgs{height:auto;flex:1;min-height:0}
- body.inmatch.chaton #chatbtn{display:none}body.inmatch #chatbtn{bottom:auto;top:62px}
+ body:is(.inmatch,.infour) #chatbtn{bottom:auto;top:62px}
  #chat h3{display:block}
 }
 @media(max-width:999px),(max-height:479px){
@@ -759,6 +759,12 @@ html[data-theme=dark] :is(.node b,.node small){text-shadow:0 0 3px #cfb27a,0 0 3
 #f4game .plate{position:relative;z-index:2}#f4note:empty{display:none}
 @media(min-width:1000px) and (min-height:480px){#f4game>.bar{position:fixed;right:14px;bottom:14px;flex-direction:column;align-items:stretch}}
 @media(max-width:999px),(max-height:479px){.plate b{font-size:16px}.plate .time{font-size:16px}}
+/* chat e espetadores nas mesas largas */
+@media(min-width:1200px){body:is(.inmatch,.infour).chaton #chatbtn{display:none}body.infour.chaton #chat{bottom:126px}}
+@media(min-width:1000px) and (max-width:1199px){body:is(.inmatch,.infour).chaton #chat{top:106px}}
+@media(min-width:1000px) and (min-height:480px){#f4table{grid-template-columns:minmax(150px,190px) auto minmax(150px,190px)}.plate{max-width:190px}}
+@media(max-width:999px),(max-height:479px){body.infour #chatbtn{top:6px;left:8px;right:auto;bottom:auto}body.infour #topbar{background:none}body.infour :is(#nightbtn,#profilebtn){display:none}}
+#livelist button{max-width:min(420px,92vw);height:auto;white-space:normal}
 </style></head><body>
 <div id="topbar"></div>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
@@ -2898,6 +2904,8 @@ form.onsubmit=e=>{e.preventDefault();send(input.value);input.value='';};
 
 // --- quem está a jogar publica a partida ---
 const playing=()=>!$('match').hidden&&!ended&&(net?net.started:vsBot&&boss>=0);
+// partida de 4 no ecrã (as que estou a jogar, não as que estou a ver)
+const on4=()=>G4&&!G4.spec&&!$('four').hidden;
 function picture(){
   const side=c=>({hand:S.pl[c].hand,mana:S.pl[c].mana,deck:S.pl[c].deck.length,buffs:S.pl[c].buffs});
   const used=playLog[playLog.length-1];
@@ -2908,7 +2916,13 @@ function picture(){
 }
 async function beat(){
   const g=game;if(!g)return;
-  if(g.host){
+  if(g.four){
+    // publica quem trata dos bots; se sair, passa ao seguinte
+    if(driver4(g.four)){
+      const q=g.four,state=pack4(q),over=over4(q.f)?{res:q.f.draw?'draw':String(left4(q.f)[0]),quit:''}:null;
+      if(state!==g.last||Date.now()-g.sent>5000){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{four:1,w:q.seats.map(s=>s.name).join(', ').slice(0,80),b:'',title:'Damas para 4',at:SV,state,clk:q.clk,...(over&&{over})});sync(r.at);g.last=state;g.sent=Date.now();}
+    }
+  }else if(g.host){
     const info={w:myName(),b:g.net?g.guest||'Adversário':foeName,title:g.net?(classic?'1x1 Damas Clássicas':'1x1 Poderes'):'Campanha',at:SV};
     const state=picture(),key=state+info.b;
     if(key!==g.last||Date.now()-g.sent>5000){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{...info,state});sync(r.at);g.last=key;g.sent=Date.now();}
@@ -2919,7 +2933,13 @@ async function beat(){
   eyes.textContent=`👁 ${count(node.spec)}`;showChat(node.chat);
 }
 function stopGame(){
-  const g=game;game=null;if(!g?.host)return;
+  const g=game;game=null;if(!g)return;
+  if(g.four){
+    const q=g.four,done=over4(q.f);if(!done&&q.net&&q.seats.some(s=>s.kind==='net'))return;
+    if(!done)dbCall(url(`/${g.id}/info`),'PATCH',{over:{res:'',quit:'x'},at:SV}).catch(()=>{});
+    setTimeout(()=>dbCall(url('/'+g.id),'DELETE').catch(()=>{}),20000);return;
+  }
+  if(!g.host)return;
   // como acabou: resultado, adversário que saiu ou quem estava a jogar a abandonar
   const e=lastEnd?.no===g.no?lastEnd:null,same=g.no===matchNo;
   const over=e?{res:e.res,quit:e.quit?(e.res==='w'?'b':'w'):''}:same&&result(S)?{res:result(S),quit:''}:{res:g.net?'b':'',quit:'w'};
@@ -2939,8 +2959,8 @@ async function list(){
       const age=g.info?now()-g.info.at:Infinity;
       if(age>60000){dbCall(url('/'+id),'DELETE').catch(()=>{});continue;}
       if(age>20000||game?.id===id||g.info.over)continue;n++;
-      const b=el('button','big',`${String(g.info.w).slice(0,20)} vs ${String(g.info.b).slice(0,20)}`);
-      b.append(el('small','',`${String(g.info.title).slice(0,30)} · 👁 ${count(g.spec)} · Assistir`));b.onclick=()=>watch(id);box.append(b);
+      const b=el('button','big',g.info.four?String(g.info.w).slice(0,80):`${String(g.info.w).slice(0,20)} vs ${String(g.info.b).slice(0,20)}`);
+      b.append(el('small','',`${String(g.info.title).slice(0,30)} · 👁 ${count(g.spec)} · Assistir`));b.onclick=()=>watch(id,!!g.info.four);box.append(b);
     }
     if(!n)box.append(el('p','','Ninguém está a jogar agora.'));
   }catch{box.innerHTML='';box.append(el('p','','Não foi possível ligar. Verifica a internet.'));}
@@ -2949,21 +2969,23 @@ async function list(){
 function openLive(){netClose();show('live');$('livelist').innerHTML='<p>A procurar jogos…</p>';list();}
 
 // --- assistir ---
+const off=w=>w.four?$('four').hidden||!G4?.spec:$('watch').hidden;
 function announce(i){
+  if(i.four){const r=i.over.res,s=G4?.spec&&G4.seats[+r],n=r!==''&&r!=='draw'&&s?s.name:'';return endBox(r==='draw'?'🤝 Empate!':n?`🏆 Vitória de ${n}!`:'A partida terminou.',n?`As ${TINT4[+r].toLowerCase()} foram as últimas em jogo.`:r==='draw'?'':'Os jogadores saíram.');}
   const names={w:String(i.w).slice(0,20),b:String(i.b).slice(0,20)},{res,quit}=i.over;
   const title=res==='draw'?'🤝 Empate!':names[res]?`🏆 Vitória de ${names[res]}!`:'A partida terminou.';
   const why=names[quit]?`${names[quit]} saiu da partida.`:res==='draw'?`${names.w} e ${names.b} empataram.`:names[res]?`${names[res]} (${NAME[res].toLowerCase()}) venceu ${names[res==='w'?'b':'w']}.`:'';
   $('wstatus').textContent=title;endBox(title,why);
 }
 function endBox(title,text){
-  $('wend')?.remove();if($('watch').hidden)return;$('wstatus').textContent=title;
+  $('wend')?.remove();if(!watching||off(watching))return;$('wstatus').textContent=title;
   const box=el('div',''),card=el('div','');box.id='wend';box.setAttribute('role','alertdialog');box.setAttribute('aria-label',title);
   const back=el('button','big main','👁 Ver outros jogos'),stay=el('button','big','Ver o tabuleiro final');
   back.onclick=()=>{box.remove();openLive();};stay.onclick=()=>box.remove();
   card.append(el('h2','',title),el('p','',text),back,stay);box.append(card);document.body.append(box);
 }
-function watch(id){
-  window.watchLog=null;watching={id,plays:null,board:null,moved:[],hands:{}};resetChat();show('watch');
+function watch(id,four){
+  window.watchLog=null;watching={id,four,plays:null,board:null,moved:[],hands:{}};resetChat();if(four)spec4();else show('watch');
   for(const x of ['wboard','wtop','wbottom'])$(x).innerHTML='';
   $('wtitle').textContent='A ligar…';$('wstatus').textContent='';eyes.textContent='👁 1';
   const w=watching;
@@ -2973,7 +2995,7 @@ function watch(id){
   hello(w);refresh(w);
 }
 async function hello(w){
-  if(watching!==w||$('watch').hidden||w.over)return;
+  if(watching!==w||off(w)||w.over)return;
   try{sync(await dbCall(url(`/${w.id}/spec/${me}`),'PUT',SV));}catch{}
   setTimeout(()=>{refresh(w);hello(w);},3000);
 }
@@ -3002,6 +3024,7 @@ function side(w,boxId,name,col,s){
   box.append(hand);
 }
 function draw_(w,node){
+  if(w.four){see4(node.info,now()-node.info.at);eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;return showChat(node.chat);}
   const i=node.info,s=JSON.parse(i.state),names={w:String(i.w).slice(0,20),b:String(i.b).slice(0,20)};
   $('wtitle').textContent=`${String(i.title).slice(0,30)}: ${names.w} vs ${names.b}`;
   w.result=s.result;
@@ -3036,16 +3059,16 @@ $('wback').onclick=openLive;
 // --- ciclo ---
 let busy=false;
 async function tick(){
-  if(watching&&$('watch').hidden)leaveWatch();
-  const on=playing();
-  if(game&&(!on||game.net!==net||game.no!==matchNo)){stopGame();resetChat();}
-  if(on&&!game){resetChat();game={id:net?net.room:code(8),net,no:matchNo,host:!net||net.color==='w',sent:0,polled:0,last:''};eyes.textContent='👁 0';}
+  if(watching&&off(watching))leaveWatch();
+  const q=on4()?G4:null,on=q||playing(),key=q?'q'+q.id:'m'+matchNo;
+  if(game&&(!on||game.net!==net||game.key!==key)){stopGame();resetChat();}
+  if(on&&!game){resetChat();game={id:q?.net?q.net.room:net?net.room:code(8),net,four:q,key,no:matchNo,host:!net||net.color==='w',sent:0,polled:0,last:''};eyes.textContent='👁 0';}
   ui(!!game||!!watching);
   if(game&&!busy){busy=true;try{await beat();}catch{}busy=false;}
 }
 ui(false);label();setInterval(tick,300);
 addEventListener('pagehide',()=>{
-  if(game?.host)fetch(url('/'+game.id),{method:'DELETE',keepalive:true});
+  if(game&&(game.four?!game.four.seats.some(s=>s.kind==='net'):game.host))fetch(url('/'+game.id),{method:'DELETE',keepalive:true});
   if(watching)fetch(url(`/${watching.id}/spec/${me}`),{method:'DELETE',keepalive:true});
 });
 })();
@@ -3329,7 +3352,7 @@ function plates4(){
 }
 function move4(g){
   if(!g.last||calm())return;
-  const at=q=>$('f4board').querySelector(`[data-q="${q[0]},${q[1]}"]`),end=at(g.last.path.at(-1)),p=end?.firstChild;if(!p)return;
+  const at=q=>$('f4board').querySelector(`[data-q="${q[0]},${q[1]}"]`),end=at(g.last.path.at(-1)),p=end?.firstChild;if(!p||![...g.last.path,...g.last.taken].every(at))return;
   const n=g.last.path.length;
   p.animate(g.last.path.map(q=>{const a=at(q);return{transform:`translate(${a.offsetLeft-end.offsetLeft}px,${a.offsetTop-end.offsetTop}px)`};}),{duration:220*(n-1)+80,easing:'ease-in-out'});
   for(const q of g.last.taken){const a=at(q),x=el('span','p ghost');a.append(x);x.animate([{opacity:.9,transform:'scale(1)'},{opacity:0,transform:'scale(1.7)'}],{duration:500,fill:'forwards'}).onfinish=()=>x.remove();}
@@ -3338,7 +3361,7 @@ function tick4(){
   const g=G4;if(!g)return;
   if($('four').hidden)return leave4();
   const now=Date.now(),d=now-g.at;g.at=now;if(over4(g.f))return;
-  const s=g.f.turn;g.clk[s]=Math.max(0,g.clk[s]-d);
+  const s=g.f.turn;g.clk[s]=Math.max(0,g.clk[s]-d);if(g.spec)return;
   if(g.clk[s]>0){delete g.late;return;}
   if(!g.net){g.f=flag4(g.f);g.last=null;g.sel=[];return after4(g);}
   // online: declara quem ficou sem tempo; se não responder, declara quem trata dos bots
@@ -3348,8 +3371,24 @@ function tick4(){
 setInterval(()=>{tick4();if(G4&&!$('f4game').hidden&&!$('four').hidden){plates4();fit4();}document.body.classList.toggle('infour',!$('four').hidden&&!$('f4game').hidden);},250);
 function fit4(){
   const w=$('f4wrap'),wide=innerWidth>=1000&&innerHeight>=480,top=$(wide?'f4stage':'f4table').getBoundingClientRect().top+scrollY;
-  const size=Math.floor(Math.max(260,wide?Math.min(innerHeight-top-78,innerWidth-560,900):Math.min(innerWidth-14,innerHeight-top-190)));
+  const size=Math.floor(Math.max(260,wide?Math.min(innerHeight-top-78,$('four').clientWidth-440,900):Math.min(innerWidth-14,innerHeight-top-190)));
   if(Math.abs(size-w.offsetWidth)>2)w.style.width=size+'px';
+}
+// ---- espetadores ----
+// o estado vai em texto curto: uma letra por casa ('.' vazia, 0-3 peça, 4-7 dama)
+function pack4(g){const f=g.f;return JSON.stringify({b:f.b.flat().map(p=>p?p.s+(p.k?4:0):'.').join(''),turn:f.turn,alive:f.alive,ply:f.ply,draw:f.draw,note:f.note,out:f.out,last:g.last&&{path:g.last.path,taken:g.last.taken},names:g.seats.map(s=>s.name)});}
+function spec4(){
+  G4={id:++game4,spec:true,f:new4(),seats:[0,1,2,3].map(()=>({kind:'net',name:'…'})),view:0,net:null,sel:[],clk:[CLOCK_MS,CLOCK_MS,CLOCK_MS,CLOCK_MS],at:Date.now(),last:null,first:true};
+  view4('f4game');$('f4again').hidden=true;$('f4quit').textContent='Sair';draw4();$('f4status').textContent='A ligar…';
+}
+function see4(i,age){
+  const g=G4;if(!g?.spec)return;const s=JSON.parse(i.state),old=g.f,txt=String(s.b);if(txt.length!==144)return;
+  const ok=q=>Array.isArray(q)&&in4(q[0],q[1]),b=Array.from({length:Q4},(_,r)=>Array.from({length:Q4},(_,c)=>{const n=+txt[r*Q4+c];return n>=0&&n<8&&in4(r,c)?{s:n%4,k:n>3}:null;}));
+  g.f={b,turn:+s.turn%4||0,alive:[0,1,2,3].map(k=>s.alive?.[k]?1:0),quiet:0,ply:+s.ply||0,draw:!!s.draw,note:String(s.note||'').slice(0,80),out:(Array.isArray(s.out)?s.out:[]).map(o=>[+o[0],String(o[1]).slice(0,20)])};
+  g.seats.forEach((x,k)=>x.name=String(s.names?.[k]||'?').slice(0,26));
+  const l=s.last;g.last=l&&Array.isArray(l.path)&&l.path.length>1&&l.path.every(ok)&&Array.isArray(l.taken)&&l.taken.every(ok)?l:null;
+  if(Array.isArray(i.clk)){g.clk=[0,1,2,3].map(k=>Math.max(0,+i.clk[k]||0));if(!over4(g.f))g.clk[g.f.turn]=Math.max(0,g.clk[g.f.turn]-Math.max(0,Math.min(6000,age||0)));}
+  g.at=Date.now();draw4();if(!g.first&&g.f.ply===old.ply+1)move4(g);g.first=false;
 }
 // ---- online ----
 // todas as jogadas passam pela sala e cada browser aplica-as pela mesma ordem, depois de confirmar que são legais
@@ -3450,6 +3489,6 @@ $('f4go').onclick=()=>{const n=L4;if(!n?.host||n.going)return;n.going=true;
   send4(n,{t:'start',seats},()=>{n.going=false;toast('Sem ligação. Tenta outra vez.');});};
 $('f4copy').onclick=async()=>{const i=$('f4url');i.select();try{await navigator.clipboard.writeText(i.value);}catch{document.execCommand('copy');}$('f4copy').textContent='Copiado ✓';};
 $('f4again').onclick=()=>G4?.again?.();
-$('f4quit').onclick=()=>{const b=$('f4quit');if(G4&&!over4(G4.f)&&b.textContent!=='Toca outra vez para sair'){b.textContent='Toca outra vez para sair';setTimeout(()=>{b.textContent='Sair da partida';},3000);return;}menu();};
+$('f4quit').onclick=()=>{const b=$('f4quit');if(G4?.spec)return $('livebtn').click();if(G4&&!over4(G4.f)&&b.textContent!=='Toca outra vez para sair'){b.textContent='Toca outra vez para sair';setTimeout(()=>{b.textContent='Sair da partida';},3000);return;}menu();};
 if(invite.get('modo')==='quatro'&&invite.get('sala')){const id=invite.get('sala');try{history.replaceState(null,'',location.pathname);}catch{}join4(id);}
 </script></body></html>
