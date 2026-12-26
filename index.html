@@ -349,8 +349,6 @@ body.hasprofile #chat{top:124px}
 .whand .card{zoom:.42;pointer-events:none}
 #wboard{width:min(92vw,42vh,420px)}
 #watch h2{margin-top:20px}#watch .screen,#watch{gap:6px}
-#devmoney[hidden]{display:none}
-#devmoney input{width:110px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--dark);background:transparent;color:inherit}
 #wboard .sq.moved{box-shadow:inset 0 0 0 4px #f5c542}
 .wflash{position:fixed;inset:0;z-index:640;display:grid;place-items:center;pointer-events:none}
 #side{position:fixed;left:8px;top:52px;bottom:8px;width:200px;display:flex;flex-direction:column;background:var(--bg);border:2px solid #8886;border-radius:12px;padding:6px 8px;z-index:5;font-size:13px}
@@ -363,11 +361,12 @@ body.hasprofile #chat{top:124px}
 body.hasside{padding-left:216px!important;box-sizing:border-box}
 body.hasside #histbtn{display:none}
 @media(max-height:820px){#match>small{display:none}#match,#watch,#match .game{gap:4px}#watch h2{margin:8px 0 0;font-size:15px}#wstatus{font-size:13px}}
-#devmoney{position:fixed;left:8px;bottom:8px;z-index:900;background:var(--bg);border:2px solid var(--dark);border-radius:12px;padding:6px;display:flex;gap:6px}
 #drawbtn[hidden]{display:none}
 #drawask{position:fixed;inset:0;z-index:960;background:#000a;display:grid;place-items:center;padding:16px}
 #drawask>div{background:var(--bg);color:var(--fg);border:3px solid var(--dark);border-radius:16px;padding:18px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 #drawask h2{margin:0}
+#coins{cursor:default;user-select:none;touch-action:manipulation}
+#coinsin{width:90px;font:inherit;background:transparent;color:inherit;border:1px solid var(--dark);border-radius:8px;padding:0 6px}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -416,7 +415,7 @@ body.hasside #histbtn{display:none}
 <div id="tip" role="tooltip" hidden></div>
 <div id="end" hidden><div><h2 id="endtitle"></h2><p id="endtext"></p><div id="endcard"></div><button class="big main" id="endok">Continuar</button></div></div>
 <div id="cover" hidden><h2 id="coverText"></h2><div class="bar"><button id="ready">Mostrar a minha mão</button></div></div>
-<div class="bar" id="devmoney" hidden><input id="devcoins" type="number" min="0" max="999999" inputmode="numeric" placeholder="Moedas" aria-label="Moedas (dev)"><button id="devsetcoins">🛠 Definir dinheiro (dev)</button></div>
+
 <script>const N=8,DIRS=[[-1,-1],[-1,1],[1,-1],[1,1]],PERM=9999;
 const inside=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
 const dark=(r,c)=>(r+c)%2===0;
@@ -1500,7 +1499,7 @@ function map(){
   if(!save.started)return chooseDeck();
   if(save.chest)return chest();
   if(save.altar)return altar();
-  ensureMap();show('map');$('devcoins').value=save.coins;const M=save.map,H=178,total=M.length*H;
+  ensureMap();show('map');const M=save.map,H=178,total=M.length*H;
   $('mtitle').textContent=`Mapa ${save.act} · Ficha ${STAKES[stake()-1][0]}`;
   $('progress').textContent=won()?'Mapa concluído! Sobe para o próximo.':`Escolhe o próximo passo, de baixo para cima · Cartas: ${save.unlocked.length}/${CARDS.length}`;
   $('nextmap').hidden=!won();$('restart').textContent='Nova campanha';
@@ -1792,7 +1791,16 @@ function drawEditor(){
   });
 }
 let matchNo=0;
-$('devsetcoins').onclick=()=>{const v=Math.floor(Number($('devcoins').value));if(!devOn||!(v>=0))return;save.coins=Math.min(v,999999);$('devcoins').value=save.coins;persist();stats();};
+// modo dev: dois cliques nas moedas para escrever o valor
+$('coins').ondblclick=()=>{
+  if(!devOn||$('coinsin'))return;
+  const c=$('coins'),i=el('input','');i.id='coinsin';i.type='number';i.min=0;i.max=999999;i.inputMode='numeric';i.value=save.coins;i.setAttribute('aria-label','Moedas (dev)');
+  let done=false;
+  const close=ok=>{if(done)return;done=true;const v=Math.floor(Number(i.value));i.remove();c.hidden=false;
+    if(ok&&devOn&&i.value!==''&&v>=0){save.coins=Math.min(v,999999);persist();stats();if(!$('shop').hidden)shop();if(!$('altar').hidden&&!$('apick').hidden)drawAltar();}};
+  i.onkeydown=e=>{if(e.key==='Enter')close(true);else if(e.key==='Escape')close(false);};i.onblur=()=>close(true);
+  c.hidden=true;c.after(i);i.focus();i.select();
+};
 function start(){
   matchNo++;
   shot=null;counts=null;playLog=[];histCount();
@@ -2354,7 +2362,6 @@ function tick(){
   const inMatch=!$('match').hidden,wide=innerWidth>=900;
   if(inMatch)follow();
   side.hidden=!(inMatch&&wide);document.body.classList.toggle('hasside',!side.hidden);
-  $('devmoney').hidden=!(devOn&&save.started&&['map','shop','altar','chest','prep'].some(s=>!$(s).hidden));
   fit('match','board','.foerow,.merow',1400);fit('watch','wboard','.wside',1300);
 }
 setInterval(tick,250);addEventListener('resize',tick);
