@@ -1506,16 +1506,17 @@ async function gamble(i,col){
       const b=el('button','big main',`Sou as ${NAME[c]}`);b.onclick=done;stage.append(b);});
     const choose=c=>new Promise(done=>{stage.innerHTML='';out.textContent=vsBot||net?`Tu contra ${net?'o adversário':foeName}: escolhe a tua jogada`:`${NAME[c]}: escolham em segredo`;
       RPSN.forEach(([icon,label],k)=>{const b=el('button','rps',icon);b.append(el('small','',label));b.onclick=()=>done(k);stage.append(b);});});
+    let tie;
     for(;;){
       if(!vsBot&&!net){await handoff(col);}
       const a=vsBot&&col==='b'?Math.random()*3|0:await choose(col);
       if(!vsBot&&!net){await handoff(other(col));}
       let b;
-      if(net){stage.innerHTML='';out.textContent='À espera do adversário…';b=await new Promise(done=>{rpsWait=done;netSend({t:'rps',i});});rpsWait=null;b=[0,1,2].includes(b)?b:0;}
+      if(net){stage.innerHTML='';out.textContent='À espera do adversário…';b=await new Promise(done=>{rpsWait=done;netSend({t:'rps',i,tie});});rpsWait=null;b=[0,1,2].includes(b)?b:0;}
       else b=vsBot&&col==='w'?Math.random()*3|0:await choose(other(col));
       out.textContent='Pedra… papel… tesoura!';await rpsReveal(stage,a,b);
-      if(a!==b){roll={win:(a-b+3)%3===1};const w=nameOf(roll.win?col:other(col));out.textContent=w==='Tu'?'Ganhaste!':`${w} ${vsBot||net?'ganha':'ganham'}!`;break;}
-      out.textContent='Empate, outra vez…';await pause(1100);
+      if(a!==b){roll={win:(a-b+3)%3===1,a,b};const w=nameOf(roll.win?col:other(col));out.textContent=w==='Tu'?'Ganhaste!':`${w} ${vsBot||net?'ganha':'ganham'}!`;break;}
+      tie=a;out.textContent='Empate, outra vez…';await pause(1100);
     }
   }
   await pause(1300);box.hidden=true;return roll;
@@ -2279,16 +2280,30 @@ async function receive(n,m){
   else if(m.t==='drawr'){drawWaiting=0;if(ended)return;if(m.ok)finish('draw');else toast('O adversário recusou o empate.');}
   else if(m.t==='state'){S=m.S;log=m.log||'';render();}
   else if(m.t==='rps'){
-    const pick=await askRps(m.i);if(net!==n||g!==gen)return;netSend({t:'rpsr',pick});
+    const pick=await askRps(m.i,m.tie);if(net!==n||g!==gen)return;netSend({t:'rpsr',pick});
   }else if(m.t==='play'&&CARDS[m.i]){
-    rolling=true;await castFx(m.i,'O adversário joga');if(net!==n||g!==gen)return;rolling=false;
+    rolling=true;await castFx(m.i,'O adversário joga');if(net!==n||g!==gen)return;if(CARDS[m.i][4]?.game&&m.roll){rolling=true;await showRoll(m.i,m.roll);if(net!==n||g!==gen)return;}
+    rolling=false;
     logPlay(m.i,other(n.color),m.roll,m.turn);log=`O adversário jogou ${CARDS[m.i][0]}.${playLog[playLog.length-1].res?' '+playLog[playLog.length-1].res+'.':''}`;S=m.S;render();
   }
 }
+// quem não jogou a carta também vê a moeda, o dado ou o pedra-papel-tesoura
+async function showRoll(i,roll){
+  const g=CARDS[i][4].game,box=$('gamble'),stage=$('gstage'),out=$('gresult');
+  box.hidden=false;$('gtitle').textContent=`Adversário: ${CARDS[i][0]}`;$('gdesc').textContent=CARDS[i][1];out.textContent='';stage.innerHTML='';
+  if(g==='coin'){stage.append(coin3d(roll.win));await pause(1650);out.textContent=roll.win?'Cara!':'Coroa!';}
+  else if(g==='dice'){await rollCube(stage,roll.face);out.textContent=`Saiu ${roll.face}`;}
+  else if(RPSN[roll.a]&&RPSN[roll.b]){
+    // a tua mão fica à esquerda
+    out.textContent='Pedra… papel… tesoura!';await rpsReveal(stage,roll.b,roll.a);
+    out.textContent=`Tu: ${RPSN[roll.b][1]} · Adversário: ${RPSN[roll.a][1]} — ${roll.win?'o adversário ganha!':'ganhaste!'}`;
+  }
+  await pause(1800);box.hidden=true;
+}
 // o adversário escolhe a sua mão no pedra-papel-tesoura
-function askRps(i){
+function askRps(i,tie){
   const box=$('gamble'),stage=$('gstage');box.hidden=false;
-  $('gtitle').textContent=`O adversário jogou ${CARDS[i][0]}`;$('gdesc').textContent=CARDS[i][1];$('gresult').textContent='Escolhe a tua jogada';stage.innerHTML='';
+  $('gtitle').textContent=`O adversário jogou ${CARDS[i][0]}`;$('gdesc').textContent=CARDS[i][1];$('gresult').textContent=RPSN[tie]?`Empate (${RPSN[tie][1]} contra ${RPSN[tie][1]}). Escolhe outra vez.`:'Escolhe a tua jogada';stage.innerHTML='';
   return new Promise(done=>RPSN.forEach(([icon,label],k)=>{const b=el('button','rps',icon);b.append(el('small','',label));b.onclick=()=>{box.hidden=true;done(k);};stage.append(b);}));
 }
 // ---- pedir empate ----
