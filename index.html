@@ -338,6 +338,21 @@ html[data-theme=dark]{--bg:#1c1916;--fg:#efe8dc;color-scheme:dark}
 html[data-theme=light]{--bg:#f3efe7;--fg:#2b251f;color-scheme:light}
 #nightbtn{position:fixed;top:8px;left:8px;z-index:1050;font-size:18px;padding:4px 9px}
 body.hasprofile #stats{top:48px}
+#chatbtn{top:48px;bottom:auto;right:12px}
+body.hasprofile #chatbtn{top:88px}
+#chat{top:84px;bottom:auto}
+body.hasprofile #chat{top:124px}
+.wside{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 10px;border-radius:12px;border:2px solid transparent}
+.wside.active{border-color:#3fbf7f}
+.winfo{font-size:13px}
+.whand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.whand .card{zoom:.42;pointer-events:none}
+#wboard{width:min(92vw,42vh,420px)}
+#watch h2{margin-top:20px}#watch .screen,#watch{gap:6px}
+#devmoney[hidden]{display:none}
+#devmoney input{width:110px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--dark);background:transparent;color:inherit}
+#wboard .sq.moved{box-shadow:inset 0 0 0 4px #f5c542}
+.wflash{position:fixed;inset:0;z-index:640;display:grid;place-items:center;pointer-events:none}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -352,6 +367,7 @@ body.hasprofile #stats{top:48px}
 <div id="modes" class="screen" hidden><h1 id="modetitle"></h1><button class="big main" id="vsbot">🤖 Contra o bot</button><button class="big main" id="vslink">🔗 Convidar por link</button><button class="big main" id="vslocal">👥 Neste ecrã</button><button class="big" data-menu>Voltar</button></div>
 <div id="lobby" class="screen" hidden><h1>Jogo online</h1><p id="lobbytext" aria-live="polite"></p><div id="linkbox" hidden><input id="roomlink" readonly aria-label="Link de convite"><button class="big main" id="copylink">Copiar link</button><p>À espera do adversário…</p></div><button class="big" data-menu>Cancelar</button></div>
 <div id="map" class="screen" hidden><h1 id="mtitle">Mapa</h1><p id="progress"></p><button class="big main" id="nextmap" hidden>▲ Próximo mapa</button><div id="nodes"></div>
+ <div class="bar" id="devmoney" hidden><input id="devcoins" type="number" min="0" max="999999" inputmode="numeric" placeholder="Moedas" aria-label="Moedas (dev)"><button id="devsetcoins">🛠 Definir dinheiro (dev)</button></div>
  <div class="bar mapbar"><button id="mapedit">🃏 Alterar baralho</button><button id="chalbtn">🏆 Desafios</button><button data-menu>Menu</button><button id="restart">Nova campanha</button></div></div>
 <div id="choose" class="screen" hidden><h1>Escolhe o teu baralho</h1><p>Toca num baralho. Desafios: numa só campanha.</p><div id="decks"></div><div class="bar"><button data-menu>Menu</button></div></div>
 <div id="prep" class="screen" hidden><div class="face" id="pface"></div><h1 id="pname"></h1><p id="pdesc"></p>
@@ -365,7 +381,7 @@ body.hasprofile #stats{top:48px}
  <div id="aresult" hidden><p>O altar deu-te:</p><div id="anew"></div><button class="big main" data-map>Voltar ao mapa</button></div></div>
 <div id="editor" class="screen" hidden><div class="sticky"><h2 id="etitle"></h2><span id="ecount"></span><div class="bar"><button id="eback">Cancelar</button><button id="erandom">Aleatório</button><button id="eclear">Limpar</button><button id="edone">Confirmar</button></div></div><div class="pool" id="pool"></div></div>
 <div id="live" class="screen" hidden><h1>Ao vivo</h1><div id="livelist"></div><button class="big" data-menu>Voltar</button></div>
-<div id="watch" class="screen" hidden><h2 id="wtitle"></h2><div id="wstatus" aria-live="polite"></div><div id="wboard"></div><button class="big" id="wback">Sair</button></div>
+<div id="watch" class="screen" hidden><h2 id="wtitle"></h2><div id="wstatus" aria-live="polite"></div><div id="wtop" class="wside"></div><div id="wboard"></div><div id="wbottom" class="wside"></div><button class="big" id="wback">Sair</button></div>
 <div id="match" class="screen" hidden>
  <div class="row foerow"><section class="hud" id="foe"></section><div id="foehand" tabindex="0"></div><div class="manabox" id="foemana"></div></div>
  <div class="game"><div id="status" aria-live="polite"></div><div id="log"></div><div id="board"></div></div>
@@ -1468,7 +1484,7 @@ function map(){
   if(!save.started)return chooseDeck();
   if(save.chest)return chest();
   if(save.altar)return altar();
-  ensureMap();show('map');const M=save.map,H=178,total=M.length*H;
+  ensureMap();show('map');$('devmoney').hidden=!devOn;$('devcoins').value=save.coins;const M=save.map,H=178,total=M.length*H;
   $('mtitle').textContent=`Mapa ${save.act} · Ficha ${STAKES[stake()-1][0]}`;
   $('progress').textContent=won()?'Mapa concluído! Sobe para o próximo.':`Escolhe o próximo passo, de baixo para cima · Cartas: ${save.unlocked.length}/${CARDS.length}`;
   $('nextmap').hidden=!won();$('restart').textContent='Nova campanha';
@@ -1759,7 +1775,10 @@ function drawEditor(){
     e.onclick=()=>{editing=editing.includes(n)?editing.filter(x=>x!==n):[...editing,n];drawEditor();};box.append(e);
   });
 }
+let matchNo=0;
+$('devsetcoins').onclick=()=>{const v=Math.floor(Number($('devcoins').value));if(!devOn||!(v>=0))return;save.coins=Math.min(v,999999);$('devcoins').value=save.coins;persist();stats();};
 function start(){
+  matchNo++;
   shot=null;counts=null;playLog=[];histCount();
   $('giveup').textContent='Sair da partida';document.body.classList.toggle('classic',classic);devButtons();$('hand').innerHTML='';log='';flipped=false;path=[];card=null;ended=false;show('match');
 }
@@ -2136,7 +2155,9 @@ form.onsubmit=e=>{e.preventDefault();send(input.value);input.value='';};
 // --- quem está a jogar publica a partida ---
 const playing=()=>!$('match').hidden&&!ended&&(net?net.started:vsBot&&boss>=0);
 function picture(){
-  return JSON.stringify({turn:S.turn,walls:Object.keys(S.walls||{}).filter(k=>S.walls[k]>0),
+  const side=c=>({hand:S.pl[c].hand,mana:S.pl[c].mana,deck:S.pl[c].deck.length});
+  const used=playLog[playLog.length-1];
+  return JSON.stringify({turn:S.turn,classic,result:result(S)||'',pl:{w:side('w'),b:side('b')},plays:playLog.length,card:used?used.i:-1,walls:Object.keys(S.walls||{}).filter(k=>S.walls[k]>0),
     b:S.b.map(r=>r.map(p=>p?[p.c,p.k||has(p,'tempKing')?1:0,powersOf(p).length?1:0]:0)),
     last:playLog.length?`${NAME[playLog[playLog.length-1].col]} jogaram ${CARDS[playLog[playLog.length-1].i][0]}`:''});
 }
@@ -2147,11 +2168,17 @@ async function beat(){
     const state=picture(),key=state+info.b;
     if(key!==g.last||Date.now()-g.sent>5000){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{...info,state});sync(r.at);g.last=key;g.sent=Date.now();}
   }else await dbCall(url(`/${g.id}/guest`),'PUT',myName());
+  if(Date.now()-g.polled<1200)return;g.polled=Date.now();
   const node=await dbCall(url('/'+g.id));if(game!==g||!node)return;
   if(typeof node.guest==='string')g.guest=node.guest.slice(0,20);
   eyes.textContent=`👁 ${count(node.spec)}`;showChat(node.chat);
 }
-function stopGame(){const g=game;game=null;if(g?.host)dbCall(url('/'+g.id),'DELETE').catch(()=>{});}
+function stopGame(){
+  const g=game;game=null;if(!g?.host)return;
+  const gone=()=>dbCall(url('/'+g.id),'DELETE').catch(()=>{});
+  // no fim da partida, os espetadores ainda veem a última jogada
+  if(ended&&g.no===matchNo&&result(S))dbCall(url(`/${g.id}/info`),'PATCH',{state:picture(),at:SV}).finally(()=>setTimeout(gone,6000));else gone();
+}
 
 // --- lista de jogos ---
 async function list(){
@@ -2176,28 +2203,67 @@ async function list(){
 function openLive(){netClose();show('live');$('livelist').innerHTML='<p>A procurar jogos…</p>';list();}
 
 // --- assistir ---
-function watch(id){watching={id};resetChat();show('watch');$('wboard').innerHTML='';$('wtitle').textContent='A ligar…';$('wstatus').textContent='';eyes.textContent='👁 1';spectate(watching);}
-async function spectate(w){
-  if(watching!==w||$('watch').hidden)return;
-  try{
-    const node=await dbCall(url('/'+w.id));if(watching!==w)return;
-    if(!node?.info){$('wstatus').textContent='A partida terminou.';return;}
-    sync((await dbCall(url(`/${w.id}/spec/${me}`),'PUT',SV)));
-    const i=node.info,s=JSON.parse(i.state);
-    $('wtitle').textContent=`${String(i.w).slice(0,20)} (brancas) vs ${String(i.b).slice(0,20)} (pretas)`;
-    $('wstatus').textContent=`${String(i.title).slice(0,30)} · Vez das ${NAME[s.turn]||''}${s.last?' · '+s.last:''}`;
-    const board=$('wboard');board.innerHTML='';
-    for(let n=0;n<64;n++){
-      const r=n>>3,c=n%8,q=el('div','sq'+(dark(r,c)?' d':'')),p=s.b[r]?.[c];
-      if(s.walls.includes(r+','+c))q.classList.add('wall');
-      if(p)q.append(el('span','p '+(p[0]==='w'?'w':'b')+(p[2]?' powered':''),p[1]?'♛':''));
-      board.append(q);
-    }
-    eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;showChat(node.chat);
-  }catch{$('wstatus').textContent='Ligação instável, a tentar outra vez…';}
-  setTimeout(()=>spectate(w),2000);
+function watch(id){
+  watching={id,plays:null,board:null,moved:[],hands:{}};resetChat();show('watch');
+  for(const x of ['wboard','wtop','wbottom'])$(x).innerHTML='';
+  $('wtitle').textContent='A ligar…';$('wstatus').textContent='';eyes.textContent='👁 1';
+  const w=watching;
+  // avisos em tempo real da base de dados; a cada aviso volta a ler a partida
+  w.es=new EventSource(url('/'+id));
+  for(const t of ['put','patch'])w.es.addEventListener(t,()=>refresh(w));
+  hello(w);refresh(w);
 }
-function leaveWatch(){const w=watching;watching=null;if(w)dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
+async function hello(w){
+  if(watching!==w||$('watch').hidden||w.over)return;
+  try{sync(await dbCall(url(`/${w.id}/spec/${me}`),'PUT',SV));}catch{}
+  setTimeout(()=>{refresh(w);hello(w);},3000);
+}
+async function refresh(w){
+  if(watching!==w||w.over)return;
+  if(w.busy){w.again=true;return;}
+  w.busy=true;
+  try{
+    const node=await dbCall(url('/'+w.id));
+    if(watching===w){
+      if(!node?.info){w.over=true;w.es.close();if(!w.result)$('wstatus').textContent='A partida terminou.';}
+      else draw_(w,node);
+    }
+  }catch{$('wstatus').textContent='Ligação instável, a tentar outra vez…';}
+  w.busy=false;if(w.again){w.again=false;refresh(w);}
+}
+function side(w,boxId,name,col,s){
+  const box=$(boxId),p=s.pl[col],key=JSON.stringify([name,p,s.turn===col,s.classic]);
+  if(w.hands[col]===key)return;w.hands[col]=key;box.innerHTML='';
+  box.classList.toggle('active',s.turn===col);
+  box.append(el('b','',`${name} (${NAME[col].toLowerCase()})`));
+  if(s.classic)return;
+  box.append(el('span','winfo',`💎 ${p.mana} de mana · 🂠 ${p.deck} no baralho · ${p.hand.length} na mão`));
+  const hand=el('div','whand');
+  for(const i of p.hand)if(CARDS[i]){const c=cardEl(i);c.tabIndex=-1;hand.append(c);}
+  box.append(hand);
+}
+function draw_(w,node){
+  const i=node.info,s=JSON.parse(i.state),names={w:String(i.w).slice(0,20),b:String(i.b).slice(0,20)};
+  $('wtitle').textContent=`${String(i.title).slice(0,30)}: ${names.w} vs ${names.b}`;
+  w.result=s.result;
+  $('wstatus').textContent=s.result==='draw'?'Empate!':s.result?`Vitória de ${names[s.result]||''}!`:`Vez de ${names[s.turn]||''}${s.last?' · '+s.last:''}`;
+  side(w,'wtop',names.b,'b',s);side(w,'wbottom',names.w,'w',s);
+  const flat=s.b.flat().map(p=>p?p.join(''):'');
+  if(w.board&&flat.some((v,n)=>v!==w.board[n]))w.moved=flat.map((v,n)=>v!==w.board[n]?n:-1).filter(n=>n>=0);
+  w.board=flat;
+  const board=$('wboard');board.innerHTML='';
+  for(let n=0;n<64;n++){
+    const r=n>>3,c=n%8,q=el('div','sq'+(dark(r,c)?' d':'')+(w.moved.includes(n)?' moved':'')),p=s.b[r]?.[c];
+    if(s.walls.includes(r+','+c))q.classList.add('wall');
+    if(p)q.append(el('span','p '+(p[0]==='w'?'w':'b')+(p[2]?' powered':''),p[1]?'♛':''));
+    board.append(q);
+  }
+  // carta acabada de jogar, em grande, durante um instante
+  if(w.plays!==null&&s.plays>w.plays&&CARDS[s.card]){const f=el('div','wflash');f.append(cardEl(s.card));document.body.append(f);setTimeout(()=>f.remove(),2000);}
+  w.plays=s.plays;
+  eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;showChat(node.chat);
+}
+function leaveWatch(){const w=watching;watching=null;if(!w)return;w.es?.close();dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
 $('livebtn').onclick=openLive;
 $('wback').onclick=openLive;
 
@@ -2206,12 +2272,12 @@ let busy=false;
 async function tick(){
   if(watching&&$('watch').hidden)leaveWatch();
   const on=playing();
-  if(game&&(!on||game.net!==net||(!net&&game.S!==S))){stopGame();resetChat();}
-  if(on&&!game){resetChat();game={id:net?net.room:code(8),net,S,host:!net||net.color==='w',sent:0,last:''};eyes.textContent='👁 0';}
+  if(game&&(!on||game.net!==net||game.no!==matchNo)){stopGame();resetChat();}
+  if(on&&!game){resetChat();game={id:net?net.room:code(8),net,no:matchNo,host:!net||net.color==='w',sent:0,polled:0,last:''};eyes.textContent='👁 0';}
   ui(!!game||!!watching);
   if(game&&!busy){busy=true;try{await beat();}catch{}busy=false;}
 }
-ui(false);label();setInterval(tick,1500);
+ui(false);label();setInterval(tick,300);
 addEventListener('pagehide',()=>{
   if(game?.host)fetch(url('/'+game.id),{method:'DELETE',keepalive:true});
   if(watching)fetch(url(`/${watching.id}/spec/${me}`),{method:'DELETE',keepalive:true});
