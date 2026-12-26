@@ -109,6 +109,54 @@ function action(label, fn, main) {
   b.onclick = fn;
   return b;
 }
+// botão da própria Google: não passa pela página do firebaseapp.com, que falha no iPhone
+const GOOGLE_CLIENT = '516288787298-ls86v7pmbc3qeiq3imp4gjtdqmbuh5ac.apps.googleusercontent.com';
+let gsiReady = null;
+function loadGoogle() {
+  return (gsiReady ||= (
+    window.google?.accounts?.id
+      ? Promise.resolve()
+      : Promise.race([
+          loadScript('https://accounts.google.com/gsi/client'),
+          new Promise((_, no) => setTimeout(no, 6000)),
+        ])
+  ).then(() =>
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT,
+      callback: (r) =>
+        firebase
+          .auth()
+          .signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential))
+          .catch((e) =>
+            loginScreen(
+              'Não deu para entrar (' + e.code + '). Tenta outra vez ou entra como visitante.',
+            ),
+          ),
+    }),
+  ));
+}
+// se o script da Google não carregar, fica o botão antigo
+function googleButton() {
+  const box = el('div', 'gbtn', 'A carregar o login…');
+  loadGoogle()
+    .then(() => {
+      box.textContent = '';
+      google.accounts.id.renderButton(box, {
+        theme: 'filled_black',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'rectangular',
+        locale: 'pt-PT',
+        width: 270,
+      });
+    })
+    .catch(() => {
+      gsiReady = null;
+      box.textContent = '';
+      box.append(action('Entrar com Google', signIn, true));
+    });
+  return box;
+}
 const signIn = () =>
   firebase
     .auth()
@@ -131,7 +179,7 @@ function guestPanel() {
   message(
     'Visitante',
     'O teu progresso fica só neste browser. Se entrares numa conta que já tem progresso, é esse que fica.',
-    ...(window.firebase ? [action('Entrar com Google', signIn, true)] : []),
+    ...(window.firebase ? [googleButton()] : []),
     action('Fechar', ready),
   );
 }
@@ -139,7 +187,7 @@ function loginScreen(error) {
   message(
     'Damas RogueLike',
     error || 'Entra com a tua conta Google para guardar o teu progresso.',
-    action('Entrar com Google', signIn, true),
+    googleButton(),
     guestButton(),
   );
 }

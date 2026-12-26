@@ -5,7 +5,10 @@ export default [
   js.configs.recommended,
   {
     files: ['src/**/*.js'],
-    languageOptions: { sourceType: 'module', globals: { ...globals.browser, firebase: 'readonly' } },
+    languageOptions: {
+      sourceType: 'module',
+      globals: { ...globals.browser, firebase: 'readonly', google: 'readonly' },
+    },
     rules: {
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-unused-vars': ['warn', { caughtErrors: 'none' }],
