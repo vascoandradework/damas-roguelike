@@ -712,6 +712,9 @@ html[data-theme=dark] :is(.node b,.node small){text-shadow:0 0 3px #cfb27a,0 0 3
 @media(max-width:999px),(max-height:479px){#match .merow #hand{min-height:172px}}
 :is(#end,#gamble,#drawask,#wend,#history,#chal)>div :is(h2,p){margin:0}#gamble>div{display:flex;flex-direction:column;gap:12px}
 .word,#unlock h2,.uface b,.cast>b,.otile strong{font-family:Gloock,Georgia,serif;font-weight:400}
+.gbtn{min-height:44px;min-width:270px;display:grid;place-items:center;color-scheme:light}
+#perk{position:fixed;inset:0;z-index:850;overflow:auto;background:#0b0402e6;display:flex;flex-direction:column;align-items:center;gap:20px;padding:62px 14px 20px}
+#perk>:first-child{margin:auto 0 0;color:#f7cf6b;font-size:30px;text-align:center}#perk>:last-child{margin-bottom:auto;flex:none}
 </style></head><body>
 <div id="topbar"></div>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
@@ -1074,7 +1077,7 @@ CARDS.push(
  ['Planta-mestra','Repete o efeito da última carta que jogaste, com alvos ao acaso, sem gastar a mana dela.',none,(s,col)=>{const i=lastPlayed(s.pl[col],2);if(copyable(i))replay(s,col,i);},{can:(s,col)=>copyable(lastPlayed(s.pl[col]))}],
  ['Críptida','Faz uma cópia de cada carta que tens na mão (máximo 10).',none,(s,col)=>{const h=s.pl[col].hand;h.push(...h.filter(i=>copyable(i)).slice(0,10-h.length));},{can:(s,col)=>s.pl[col].hand.some(copyable)}],
  ['Mímico','A próxima carta que jogares acontece 3 vezes. 1 vez por combate.',none,(s,col)=>{const P=s.pl[col];useOnce(P,'Mímico');P.mime=1;},{can:(s,col)=>!s.pl[col].once?.['Mímico']}],
- ['Perkeo','Copia uma carta ao acaso da tua mão e ganhas a mana que ela custa.',none,(s,col)=>{const h=s.pl[col].hand,i=anyOf(h.filter(copyable));if(i===undefined)return;h.push(i);gain(s,col,COST[i]);},{can:(s,col)=>s.pl[col].hand.some(copyable)}],
+ ['Perkeo','Escolhe uma carta da tua mão: ganhas uma cópia dela e a mana que ela custa.',none,(s,col,ch)=>{const h=s.pl[col].hand,i=h.includes(ch?.card)&&copyable(ch.card)?ch.card:h.filter(copyable).sort((a,b)=>COST[b]-COST[a])[0];if(i===undefined)return;h.push(i);gain(s,col,COST[i]);},{can:(s,col)=>s.pl[col].hand.some(copyable)}],
 );
 const COST=CARDS.map(c=>MYTHIC.includes(c[0])?4:LEGEND.includes(c[0])?3:RARE.includes(c[0])?2:1);
 const TIER=['','Comum','Rara','Lendária','Mítica'];
@@ -1634,7 +1637,7 @@ function render(){
   const res=result(S),col=S.turn,me=vsBot?'w':net?net.color:col,busy=botTurn()||!!res||!!(net&&col!==net.color);
   const moves=res?[]:legalMoves(S),cands=path.length?pathMoves():[];
   const tg=card?targets(S,card.i,card.ch).filter(q=>playable(S,card.i,[...card.ch,q])):[];
-  const board=$('board');board.innerHTML='';hideTip();
+  $('perk')?.remove();const board=$('board');board.innerHTML='';hideTip();
   const cur=path[path.length-1];
   for(let n=0;n<64;n++){
     const j=flipped?63-n:n,r=j>>3,c=j%8,q=[r,c];
@@ -1726,8 +1729,18 @@ function choose(h,i){
   if(rolling)return;
   if(card?.h===h){card=null;return render();}
   path=[];card={h,i,ch:[]};
+  if(CARDS[i][0]==='Perkeo')return pickCopy();
   if(!CARDS[i][2].length)return finishCard();
   render();
+}
+// Perkeo: escolher na mão a carta a copiar
+function pickCopy(){
+  // o tabuleiro desenha-se sem carta escolhida: o Perkeo não tem alvos no tabuleiro
+  const mine=card;card=null;render();card=mine;const now=S,list=[...new Set(S.pl[S.turn].hand.filter(copyable))];if(!list.length){card=null;return render();}
+  const box=el('div',''),row=el('div','pickrow'),end=()=>box.remove();box.id='perk';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Escolhe a carta a copiar');
+  for(const i of list){const c=cardEl(i,S.pl[S.turn].buffs?.[i]);c.onclick=()=>{end();if(S!==now||!card)return;card.ch.card=i;finishCard();};row.append(c);}
+  const back=el('button','big','Cancelar');back.onclick=()=>{end();card=null;render();};
+  box.append(el('h2','','Escolhe a carta a copiar'),row,back);document.body.append(box);
 }
 // mostra a moeda, o dado ou o pedra-papel-tesoura e devolve o resultado
 const RPSN=[['✊','Pedra'],['✋','Papel'],['✌','Tesoura']];
@@ -1920,7 +1933,7 @@ const newRun=()=>{const {speed,level}=save;save={...fresh(),speed,level};persist
 const firstBoss=i=>i===0&&save.act===1;
 const botDepth=()=>save.level==='facil'?2:save.level==='dificil'?5:boss<0?4:firstBoss(boss)?2:Math.min(5,(boss<2?3:boss<5?4:5)+save.act-1);
 const SCREENS=['menu','settings','quit','map','choose','prep','shop','chest','altar','editor','modes','lobby','match','live','watch'];
-function show(id){gen++;$('fxl').innerHTML='';$('gamble').hidden=true;rolling=false;hideTip();for(const s of SCREENS)$(s).hidden=s!==id;$('cover').hidden=true;$('end').hidden=true;$('history').hidden=true;$('outcome').hidden=true;$('unlock').hidden=true;$('chal').hidden=true;$('deckinfo').hidden=true;$('stats').hidden=!['map','prep','shop','chest','altar','match'].includes(id);stats();window.scrollTo(0,0);}
+function show(id){gen++;$('fxl').innerHTML='';$('gamble').hidden=true;rolling=false;hideTip();$('perk')?.remove();for(const s of SCREENS)$(s).hidden=s!==id;$('cover').hidden=true;$('end').hidden=true;$('history').hidden=true;$('outcome').hidden=true;$('unlock').hidden=true;$('chal').hidden=true;$('deckinfo').hidden=true;$('stats').hidden=!['map','prep','shop','chest','altar','match'].includes(id);stats();window.scrollTo(0,0);}
 function menu(){netClose();classic=false;show('menu');$('playinfo').textContent=save.started?`Campanha · Mapa ${save.act}`:'Nova campanha';
   if(!document.querySelector('.menucard'))for(const [n,s] of [['Chuva de meteoros','l'],['Perkeo','r']]){const w=el('div','menucard '+s);w.setAttribute('aria-hidden','true');w.inert=true;w.append(cardEl(idOf(n)));$('menu').append(w);}
 }
