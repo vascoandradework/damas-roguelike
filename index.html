@@ -734,7 +734,7 @@ const CARDS=[
  // Combinações
  ['Treino','Todos os teus recrutas passam a peças normais.',none,(s,col)=>{for(const q of mine(p=>has(p,'recruit'))(s,col))delete at(s,q).fx.recruit;}],
  ['Estandarte','Todos os teus recrutas ganham escudo.',none,(s,col)=>{for(const q of mine(p=>has(p,'recruit'))(s,col))at(s,q).fx.shield=PERM;}],
- ['Formação','Dá escudo a uma peça tua. Moeda: se sair cara, a aliada vizinha também ganha.',[mine((p,r,c,s)=>allies(s,[r,c]).length>0),(s,col,[a])=>allies(s,a)],(s,col,[a,b],r)=>{at(s,a).fx.shield=PERM;if(r.win)at(s,b).fx.shield=PERM;}],
+ ['Formação','Dá escudo a uma peça tua. Moeda: se sair cara, a aliada vizinha ganha escudo por 1 ronda.',[mine((p,r,c,s)=>allies(s,[r,c]).length>0),(s,col,[a])=>allies(s,a)],(s,col,[a,b],r)=>{at(s,a).fx.shield=PERM;if(r.win)at(s,b).fx.shield||=2;}],
  ['Oferenda','Sacrifica uma peça tua: ganhas 2 de mana e compras 1 carta.',[mine()],(s,col,[q])=>{kill(s,q[0],q[1]);s.pl[col].mana+=2;draw(s,col);}],
  ['Tributo','Ganhas 1 de mana por cada peça tua com escudo, bomba, herança ou herdeiro (máx. 3).',none,(s,col)=>{s.pl[col].mana+=Math.min(3,blessed(s,col));}],
  ['Detonar','Explode uma peça-bomba tua e destrói até 2 simples inimigas vizinhas.',[mine((p,r,c,s)=>has(p,'bomb')&&victims(s,[r,c],p.c).length>0)],(s,col,[q])=>{const v=shuffle(victims(s,q,col)).slice(0,2);kill(s,q[0],q[1]);for(const [r,c] of v)kill(s,r,c);}],
