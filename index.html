@@ -1667,7 +1667,9 @@ const here=()=>`${save.act}:${nodeId??save.at}`;
 const cleanSeed=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
 const newSeed=()=>Array.from({length:8},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const newRun=()=>{const {speed,level}=save;save={...fresh(),speed,level};persist();};
-const botDepth=()=>save.level==='facil'?2:save.level==='dificil'?5:boss<0?4:Math.min(5,(boss<2?3:boss<5?4:5)+save.act-1);
+// o Guardião do primeiro mapa é mais brando: pensa menos longe e começa sem mana
+const firstBoss=i=>i===0&&save.act===1;
+const botDepth=()=>save.level==='facil'?2:save.level==='dificil'?5:boss<0?4:firstBoss(boss)?2:Math.min(5,(boss<2?3:boss<5?4:5)+save.act-1);
 const SCREENS=['menu','settings','quit','map','choose','prep','shop','chest','altar','editor','modes','lobby','match','live','watch'];
 function show(id){gen++;$('fxl').innerHTML='';$('gamble').hidden=true;rolling=false;hideTip();for(const s of SCREENS)$(s).hidden=s!==id;$('cover').hidden=true;$('end').hidden=true;$('history').hidden=true;$('outcome').hidden=true;$('unlock').hidden=true;$('chal').hidden=true;$('deckinfo').hidden=true;$('stats').hidden=!['map','prep','shop','chest','altar','match'].includes(id);stats();window.scrollTo(0,0);}
 function menu(){netClose();classic=false;show('menu');}
@@ -1732,7 +1734,7 @@ function available(){
 // recompensa por boss, conforme a dificuldade (mana com que começa e força do baralho)
 const COINS=[25,30,30,40,45,45,50,75,45];
 const coinsFor=i=>Math.round(((BOSSES[i].final?75:COINS[i])+10*(save.act-1))*(stake()>=3?.75:1));
-const manaFor=i=>BOSSES[i].mana+Math.floor((save.act-1)/2)+(stake()>=2?1:0);
+const manaFor=i=>BOSSES[i].mana-(firstBoss(i)?1:0)+Math.floor((save.act-1)/2)+(stake()>=2?1:0);
 const SPOTS={altar:['Altar da Sorte','Troca cartas'],chest:['Baú','Uma carta ao acaso'],shop:['Loja','Gasta as tuas moedas'],heart:['Fonte','+1 vida']};
 const ICONS={
  altar:'<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#3b1d5e"/><ellipse cx="32" cy="30" rx="26" ry="20" fill="#8b4fd0" opacity=".45"/><path d="M12 58H52V52H47V42H50V36H14V42H17V52H12Z" fill="#b9b3c9" stroke="#f7f3ea" stroke-width="2" stroke-linejoin="round"/><path d="M28 42L32 39L36 42L32 49Z" fill="#59e0ff"/><g stroke="#f7f3ea" stroke-width="2"><rect x="15" y="10" width="14" height="20" rx="2" fill="#4a8fe0" transform="rotate(-14 22 20)"/><rect x="35" y="10" width="14" height="20" rx="2" fill="#e8b020" transform="rotate(14 42 20)"/></g><path d="M25 8Q32 2 39 8M39 8L33.500 8M39 8L39 2.500M39 31Q32 37 25 31M25 31L30.500 31M25 31L25 36" fill="none" stroke="#ffd257" stroke-width="2.500" stroke-linecap="round"/></svg>',
