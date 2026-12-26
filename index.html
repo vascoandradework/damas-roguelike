@@ -490,6 +490,11 @@ body.hasside #histbtn{display:none}
 #seedbtn[hidden]{display:none}
 #presets{flex-wrap:wrap;justify-content:center}
 #presets[hidden]{display:none}
+#clocks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-weight:700;font-variant-numeric:tabular-nums}
+#clocks[hidden]{display:none}
+#clocks span{padding:2px 10px;border:2px solid #8885;border-radius:8px}
+#clocks span.on{border-color:#2fbf71}
+#clocks span.low{color:#e0262f}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -521,7 +526,7 @@ body.hasside #histbtn{display:none}
 <div id="watch" class="screen" hidden><h2 id="wtitle"></h2><div id="wstatus" aria-live="polite"></div><div id="wtop" class="wside"></div><div id="wboard"></div><div id="wbottom" class="wside"></div><button class="big" id="wback">Sair</button></div>
 <div id="match" class="screen" hidden>
  <div class="row foerow"><section class="hud" id="foe"></section><div id="foehand" tabindex="0"></div><div class="manabox" id="foemana"></div></div>
- <div class="game"><div id="status" aria-live="polite"></div><div id="log"></div><div id="board"></div></div>
+ <div class="game"><div id="clocks" role="timer" hidden></div><div id="status" aria-live="polite"></div><div id="log"></div><div id="board"></div></div>
  <div class="row merow"><div class="manabox" id="memana"></div><div class="hand" id="hand"></div><section class="hud" id="me"></section></div>
  <div class="bar"><button id="cancel" hidden>Cancelar carta</button><button id="pass" hidden>Passar</button><button id="histbtn">📜 Cartas jogadas (0)</button><button id="flip">Rodar tabuleiro</button><button id="giveup">Sair da partida</button><button id="devwin" hidden>🛠 Ganhar (dev)</button><button id="devlose" hidden>🛠 Perder (dev)</button></div>
  <small>Passa o rato (ou toca) numa peça com aura para ver o poder.</small>
@@ -656,6 +661,7 @@ function applyMove(s0,m){
 // quem não pode mover: passa se estiver preso por cartas, caso contrário perde
 const stuckByCards=s=>Object.keys(s.walls).length>0||s.pl[s.turn].fx.peace>0||SQ.some(([r,c])=>{const p=s.b[r][c];return p&&p.c===s.turn&&(has(p,'frozen')||has(p,'pacified'));});
 function result(s){
+  if(s.timeout)return s.timeout;
   const alive=col=>SQ.some(([r,c])=>s.b[r][c]?.c===col);
   if(!alive(s.turn))return other(s.turn);
   if(!alive(other(s.turn)))return s.turn;
@@ -2190,6 +2196,7 @@ function netClose(){
 // envia por ordem e repete se a rede falhar; o estado vai como texto (o Firebase apaga nulos e listas vazias)
 function netSend(m){
   const n=net;if(!n?.room)return;
+  if(m.t==='state'||m.t==='play'){tick();m.clk={w:clk.w,b:clk.b};}
   const msg={from:n.id,d:JSON.stringify(m)};
   sendQueue=sendQueue.then(async()=>{
     for(let k=0;k<5;k++){try{await dbCall(roomURL(n.room,'/msgs'),'POST',msg);return;}catch{await new Promise(r=>setTimeout(r,600*(k+1)));}}
@@ -2276,6 +2283,7 @@ function left_(n){
 }
 async function receive(n,m){
   const g=gen;
+  if(m.t==='state'||m.t==='play'){if(ended)return;clockSync(m.clk);}
   if(m.t==='draw'){if(!ended)askDraw('O adversário pede empate.',ok=>{if(net!==n||ended)return;netSend({t:'drawr',ok});if(ok)finish('draw');});}
   else if(m.t==='drawr'){drawWaiting=0;if(ended)return;if(m.ok)finish('draw');else toast('O adversário recusou o empate.');}
   else if(m.t==='state'){S=m.S;log=m.log||'';render();}
@@ -2349,6 +2357,37 @@ if(invite.get('sala')&&!left){
   if(isClassic)join(id,[]);
   else{const all=CARDS.map(c=>c[0]);editor('Foste convidado: escolhe o teu baralho',all,shuffle(poolNames()).slice(0,15),d=>join(id,d.map(idOf)),menu);}
 }
+/* relógio de 10 minutos por jogador nos 1x1 (não há na campanha) */
+const CLOCK_MS=10*60*1000;
+let clk={no:0,w:CLOCK_MS,b:CLOCK_MS},clkAt=Date.now(),clkTurn=null;
+const timed=()=>!!S&&!$('match').hidden&&!(vsBot&&boss>=0);
+const clkText=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${s/60|0}:${String(s%60).padStart(2,'0')}`;};
+function tick(){
+  const now=Date.now(),spent=now-clkAt;clkAt=now;
+  if(clk.no!==matchNo){clk={no:matchNo,w:CLOCK_MS,b:CLOCK_MS};clkTurn=null;}
+  const box=$('clocks');box.hidden=!timed();
+  if(box.hidden){clkTurn=null;return;}
+  const running=!ended&&!result(S)&&$('cover').hidden;
+  // o tempo que passou é de quem tinha a vez no último registo
+  if(running&&clkTurn)clk[clkTurn]=Math.max(0,clk[clkTurn]-spent);
+  clkTurn=running?S.turn:null;
+  const me=net?net.color:'w',name=c=>net?(c===me?'Tu':'Adversário'):vsBot?(c==='w'?'Tu':foeName):NAME[c];
+  box.innerHTML='';
+  for(const c of [other(me),me]){const e=el('span',(clkTurn===c?'on':'')+(clk[c]<=60000?' low':''),`⏱ ${name(c)} ${clkText(clk[c])}`);box.append(e);}
+  // online é quem está a jogar que declara o fim; se desapareceu, o outro declara 5 s depois
+  if(running&&clk[S.turn]<=0){
+    if(net&&S.turn!==net.color){clk.gone=(clk.gone||now);if(now-clk.gone<5000)return;}
+    flagFall();
+  }
+}
+function flagFall(){
+  gen++;rolling=false;card=null;path=[];$('gamble').hidden=true;$('fxl').innerHTML='';
+  const loser=S.turn,n=clone(S);n.timeout=other(loser);S=n;log='⏱ Tempo esgotado!';
+  netSend({t:'state',S,log});render();
+}
+// online: fica com os tempos de quem acabou de jogar
+function clockSync(t){if(t&&clk.no===matchNo){clk.w=t.w;clk.b=t.b;delete clk.gone;clkAt=Date.now();clkTurn=null;}}
+setInterval(tick,200);
 /* contas Google (Firebase Auth) e perfis com progresso na nuvem */
 // Sem configuração o jogo funciona como antes, sem login.
 const FIREBASE_CONFIG=window.DAMAS_AUTH||{apiKey:'AIzaSyDtwQFn07hF3NFl__TmRKwBj61iyGOHyRk',authDomain:'damas-roguelike.firebaseapp.com',projectId:'damas-roguelike'};
