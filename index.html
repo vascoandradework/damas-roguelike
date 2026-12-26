@@ -1813,7 +1813,15 @@ function pickCopy(){
 }
 // mostra a moeda, o dado ou o pedra-papel-tesoura e devolve o resultado
 const RPSN=[['✊','Pedra'],['✋','Papel'],['✌','Tesoura']];
-const pause=ms=>new Promise(r=>setTimeout(r,ms));
+// os browsers quase param os temporizadores de separadores escondidos; os de um worker continuam certos
+const later=(()=>{
+  const jobs=new Map();let n=0,w=null;
+  try{w=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'],{type:'text/javascript'})));
+    w.onmessage=e=>{const f=jobs.get(e.data);jobs.delete(e.data);f?.();};w.onerror=()=>{w=null;for(const f of jobs.values())setTimeout(f,300);jobs.clear();};}catch{w=null;}
+  return (f,ms)=>{if(!w)return setTimeout(f,ms);jobs.set(++n,f);w.postMessage([n,ms]);};
+})();
+const every=(f,ms)=>{const go=()=>{try{f();}catch(e){console.error(e);}later(go,ms);};later(go,ms);};
+const pause=ms=>new Promise(r=>later(r,ms));
 async function gamble(i,col){
   const [name,desc]=CARDS[i],g=CARDS[i][4],box=$('gamble'),stage=$('gstage'),out=$('gresult');
   const nameOf=c=>net?(c===net.color?'Tu':'Adversário'):vsBot?(c==='w'?'Tu':foeName):NAME[c];
@@ -1929,7 +1937,7 @@ function after(col){
   else if(vsBot){render();if(botTurn())bot();}else if(classic)render();else cover();
 }
 function bot(){
-  const g=gen,wait=()=>new Promise(r=>setTimeout(r,SPEED[save.speed]));
+  const g=gen,wait=()=>new Promise(r=>later(r,SPEED[save.speed]));
   (async()=>{
     log='';
     await wait();
@@ -2744,7 +2752,7 @@ function flagFall(){
 }
 // online: fica com os tempos de quem acabou de jogar
 function clockSync(t){if(t&&clk.no===matchNo){clk.w=t.w;clk.b=t.b;delete clk.gone;clkAt=Date.now();clkTurn=null;}}
-setInterval(tick,200);
+every(tick,200);
 /* contas Google (Firebase Auth) e perfis com progresso na nuvem */
 // Sem configuração o jogo funciona como antes, sem login.
 const FIREBASE_CONFIG=window.DAMAS_AUTH||{apiKey:'AIzaSyDtwQFn07hF3NFl__TmRKwBj61iyGOHyRk',authDomain:'damas-roguelike.firebaseapp.com',projectId:'damas-roguelike'};
@@ -2918,7 +2926,7 @@ async function beat(){
   const g=game;if(!g)return;
   if(g.four){
     // publica quem trata dos bots; se sair, passa ao seguinte
-    if(driver4(g.four)){
+    if(driver4(g.four)||g.stale){
       const q=g.four,state=pack4(q),over=over4(q.f)?{res:q.f.draw?'draw':String(left4(q.f)[0]),quit:''}:null;
       if(state!==g.last||Date.now()-g.sent>5000){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{four:1,w:q.seats.map(s=>s.name).join(', ').slice(0,80),b:'',title:'Damas para 4',at:SV,state,clk:q.clk,...(over&&{over})});sync(r.at);g.last=state;g.sent=Date.now();}
     }
@@ -2926,9 +2934,16 @@ async function beat(){
     const info={w:myName(),b:g.net?g.guest||'Adversário':foeName,title:g.net?(classic?'1x1 Damas Clássicas':'1x1 Poderes'):'Campanha',at:SV};
     const state=picture(),key=state+info.b;
     if(key!==g.last||Date.now()-g.sent>5000){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{...info,state});sync(r.at);g.last=key;g.sent=Date.now();}
-  }else await dbCall(url(`/${g.id}/guest`),'PUT',myName());
+  }else{
+    await dbCall(url(`/${g.id}/guest`),'PUT',myName());
+    // quem criou a sala deixou de dar sinal (separador escondido, por exemplo): publica o convidado
+    if(g.stale){const r=await dbCall(url(`/${g.id}/info`),'PATCH',{...(g.stale===2&&{w:'Adversário',b:myName(),title:classic?'1x1 Damas Clássicas':'1x1 Poderes'}),state:picture(),at:SV});sync(r.at);}
+  }
   if(Date.now()-g.polled<1200)return;g.polled=Date.now();
-  const node=await dbCall(url('/'+g.id));if(game!==g||!node)return;
+  const node=await dbCall(url('/'+g.id));if(game!==g)return;
+  // anunciada há mais de 8 s, ou nunca: outro jogador passa a anunciar
+  const at=node?.info?.at;if(at>(g.seenAt||0)){g.seenAt=at;g.seenMs=Date.now();}g.stale=Date.now()-(g.seenMs||(g.seenMs=Date.now()))>8000?(node?.info?.w?1:2):0;
+  if(!node)return;
   if(typeof node.guest==='string')g.guest=node.guest.slice(0,20);
   eyes.textContent=`👁 ${count(node.spec)}`;showChat(node.chat);
 }
@@ -2957,8 +2972,8 @@ async function list(){
     for(const [id,g] of Object.entries(all)){
       if(id==='_clock')continue;
       const age=g.info?now()-g.info.at:Infinity;
-      if(age>60000){dbCall(url('/'+id),'DELETE').catch(()=>{});continue;}
-      if(age>20000||game?.id===id||g.info.over)continue;n++;
+      if(age>150000){dbCall(url('/'+id),'DELETE').catch(()=>{});continue;}
+      if(age>75000||game?.id===id||g.info.over)continue;n++;
       const b=el('button','big',g.info.four?String(g.info.w).slice(0,80):`${String(g.info.w).slice(0,20)} vs ${String(g.info.b).slice(0,20)}`);
       b.append(el('small','',`${String(g.info.title).slice(0,30)} · 👁 ${count(g.spec)} · Assistir`));b.onclick=()=>watch(id,!!g.info.four);box.append(b);
     }
@@ -3066,7 +3081,7 @@ async function tick(){
   ui(!!game||!!watching);
   if(game&&!busy){busy=true;try{await beat();}catch{}busy=false;}
 }
-ui(false);label();setInterval(tick,300);
+ui(false);label();every(tick,300);
 addEventListener('pagehide',()=>{
   if(game&&(game.four?!game.four.seats.some(s=>s.kind==='net'):game.host))fetch(url('/'+game.id),{method:'DELETE',keepalive:true});
   if(watching)fetch(url(`/${watching.id}/spec/${me}`),{method:'DELETE',keepalive:true});
@@ -3342,7 +3357,7 @@ function draw4(){
   $('f4note').textContent=f.note;plates4();
 }
 function plates4(){
-  const g=G4;if(!g)return;const f=g.f;
+  const g=G4;if(!g||document.hidden)return;const f=g.f;
   for(let s=0;s<4;s++){
     const x=$('f4p'+(s-g.view+4)%4),o=f.out.find(z=>z[0]===s),n=count4(f,s);
     x.className='plate s'+s+(f.turn===s&&!over4(f)?' on':'')+(o?' gone':'')+(g.clk[s]<=60000?' low':'');
@@ -3368,7 +3383,7 @@ function tick4(){
   g.late=g.late||now;const k=g.f.ply;
   if(g.flagged!==k&&(g.net.seat===s||(driver4(g)&&now-g.late>6000))){g.flagged=k;send4(g.net,{t:'out',n:k});}
 }
-setInterval(()=>{tick4();if(G4&&!$('f4game').hidden&&!$('four').hidden){plates4();fit4();}document.body.classList.toggle('infour',!$('four').hidden&&!$('f4game').hidden);},250);
+every(()=>{tick4();if(G4&&!$('f4game').hidden&&!$('four').hidden){plates4();fit4();}document.body.classList.toggle('infour',!$('four').hidden&&!$('f4game').hidden);},250);
 function fit4(){
   const w=$('f4wrap'),wide=innerWidth>=1000&&innerHeight>=480,top=$(wide?'f4stage':'f4table').getBoundingClientRect().top+scrollY;
   const size=Math.floor(Math.max(260,wide?Math.min(innerHeight-top-78,$('four').clientWidth-440,900):Math.min(innerWidth-14,innerHeight-top-190)));
