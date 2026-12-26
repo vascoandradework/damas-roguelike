@@ -2367,10 +2367,18 @@ function authBox(){
 }
 function message(title,text,...extra){const box=authBox();box.append(el('h1','',title),el('p','',text),...extra);return box;}
 function action(label,fn,main){const b=el('button','big'+(main?' main':''),label);b.onclick=fn;return b;}
+const signIn=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
+  .catch(e=>{if(e.code!=='auth/popup-closed-by-user')loginScreen('Não deu para entrar ('+e.code+'). Se abriste o link dentro de outra app, abre-o no browser.');});
+// visitante: joga sem conta, o progresso fica só neste browser
+function guest(){ls.set('damas-guest','1');ready();}
+const guestButton=()=>action('Entrar como visitante',guest);
+function guestPanel(){
+  message('Visitante','O teu progresso fica só neste browser. Se entrares numa conta que já tem progresso, é esse que fica.',
+    ...(window.firebase?[action('Entrar com Google',signIn,true)]:[]),action('Fechar',ready));
+}
 function loginScreen(error){
   message('Damas RogueLike',error||'Entra com a tua conta Google para guardar o teu progresso.',
-    action('Entrar com Google',()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
-      .catch(e=>{if(e.code!=='auth/popup-closed-by-user')loginScreen('Não deu para entrar ('+e.code+'). Se abriste o link dentro de outra app, abre-o no browser.');}),true));
+    action('Entrar com Google',signIn,true),guestButton());
 }
 const cleanName=s=>s.replace(/\s+/g,' ').trim().slice(0,20);
 function nameScreen(){
@@ -2386,7 +2394,7 @@ async function loadProfile(){
   const owner=ls.get('damas-owner');
   // progresso de outra conta neste browser não passa para esta
   if(owner&&owner!==me.uid){PKEYS.forEach(k=>ls.set(k,null));ls.set('damas-stamp',null);reloadState();}
-  ls.set('damas-owner',me.uid);
+  ls.set('damas-owner',me.uid);ls.set('damas-guest',null);
   if(!remote||!remote.name)return nameScreen();
   profile={name:remote.name};
   if(remote.updated>Number(ls.get('damas-stamp')||0)||owner!==me.uid){
@@ -2396,7 +2404,7 @@ async function loadProfile(){
   }
   await pushProgress();ready();
 }
-function ready(){$('authgate').hidden=true;const b=$('profilebtn');b.hidden=false;b.textContent='👤 '+profile.name;document.body.classList.add('hasprofile');}
+function ready(){$('authgate').hidden=true;const b=$('profilebtn');b.hidden=false;b.textContent='👤 '+(profile?.name||'Visitante');document.body.classList.add('hasprofile');}
 function profilePanel(){
   const won=Object.values(progress).reduce((s,p)=>s+(p.won||0),0),wins=Object.values(progress).reduce((s,p)=>s+(p.wins||0),0);
   const input=el('input','');input.maxLength=20;input.value=profile.name;input.setAttribute('aria-label','Nome do perfil');
@@ -2415,13 +2423,13 @@ async function logout(){
 const loadScript=src=>new Promise((ok,no)=>{const s=el('script','');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s);});
 async function startAccounts(){
   if(!FIREBASE_CONFIG.apiKey)return;
-  const b=el('button','');b.id='profilebtn';b.hidden=true;b.onclick=profilePanel;document.body.append(b);
+  const b=el('button','');b.id='profilebtn';b.hidden=true;b.onclick=()=>profile?profilePanel():guestPanel();document.body.append(b);
   message('Damas RogueLike','A carregar…');
   try{
     if(!window.firebase)for(const f of ['app','auth'])await loadScript(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${f}-compat.js`);
     firebase.initializeApp(FIREBASE_CONFIG);
-    firebase.auth().onAuthStateChanged(u=>{if(u){me=u;loadProfile();}else{me=null;profile=null;$('profilebtn').hidden=true;loginScreen();}});
-  }catch{message('Sem ligação','Não foi possível carregar o login. Verifica a internet.',action('Tentar outra vez',()=>location.reload(),true));return;}
+    firebase.auth().onAuthStateChanged(u=>{if(u){me=u;loadProfile();}else{me=null;profile=null;if(ls.get('damas-guest'))return ready();$('profilebtn').hidden=true;loginScreen();}});
+  }catch{message('Sem ligação','Não foi possível carregar o login. Verifica a internet.',action('Tentar outra vez',()=>location.reload(),true),guestButton());if(ls.get('damas-guest'))ready();return;}
   setInterval(pushProgress,3000);
   addEventListener('visibilitychange',()=>{if(document.hidden)pushProgress();});
 }
