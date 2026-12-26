@@ -364,6 +364,10 @@ body.hasside{padding-left:216px!important;box-sizing:border-box}
 body.hasside #histbtn{display:none}
 @media(max-height:820px){#match>small{display:none}#match,#watch,#match .game{gap:4px}#watch h2{margin:8px 0 0;font-size:15px}#wstatus{font-size:13px}}
 #devmoney{position:fixed;left:8px;bottom:8px;z-index:900;background:var(--bg);border:2px solid var(--dark);border-radius:12px;padding:6px;display:flex;gap:6px}
+#drawbtn[hidden]{display:none}
+#drawask{position:fixed;inset:0;z-index:960;background:#000a;display:grid;place-items:center;padding:16px}
+#drawask>div{background:var(--bg);color:var(--fg);border:3px solid var(--dark);border-radius:16px;padding:18px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#drawask h2{margin:0}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -1978,7 +1982,9 @@ function left_(n){
 }
 async function receive(n,m){
   const g=gen;
-  if(m.t==='state'){S=m.S;log=m.log||'';render();}
+  if(m.t==='draw'){if(!ended)askDraw('O adversário pede empate.',ok=>{if(net!==n||ended)return;netSend({t:'drawr',ok});if(ok)finish('draw');});}
+  else if(m.t==='drawr'){drawWaiting=0;if(ended)return;if(m.ok)finish('draw');else toast('O adversário recusou o empate.');}
+  else if(m.t==='state'){S=m.S;log=m.log||'';render();}
   else if(m.t==='rps'){
     const pick=await askRps(m.i);if(net!==n||g!==gen)return;netSend({t:'rpsr',pick});
   }else if(m.t==='play'&&CARDS[m.i]){
@@ -1992,6 +1998,25 @@ function askRps(i){
   $('gtitle').textContent=`O adversário jogou ${CARDS[i][0]}`;$('gdesc').textContent=CARDS[i][1];$('gresult').textContent='Escolhe a tua jogada';stage.innerHTML='';
   return new Promise(done=>RPSN.forEach(([icon,label],k)=>{const b=el('button','rps',icon);b.append(el('small','',label));b.onclick=()=>{box.hidden=true;done(k);};stage.append(b);}));
 }
+// ---- pedir empate ----
+let drawWaiting=0;
+function askDraw(text,answer){
+  $('drawask')?.remove();
+  const box=el('div','');box.id='drawask';box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',text);
+  const card=el('div',''),game=matchNo;card.append(el('h2','',text),el('p','','Queres acabar o jogo em empate?'));
+  for(const [label,ok] of [['🤝 Aceitar empate',true],['Continuar a jogar',false]]){
+    const b=el('button','big'+(ok?' main':''),label);b.onclick=()=>{box.remove();if(game===matchNo)answer(ok);};card.append(b);
+  }
+  box.append(card);document.body.append(box);
+}
+const drawBtn=el('button','','🤝 Pedir empate');drawBtn.id='drawbtn';drawBtn.hidden=true;$('giveup').before(drawBtn);
+drawBtn.onclick=()=>{
+  if(ended||vsBot)return;
+  if(!net)return askDraw(`As ${NAME[S.turn]} pedem empate.`,ok=>{if(ok&&!ended)finish('draw');});
+  if(drawWaiting===matchNo)return toast('Já pediste empate. Espera pela resposta.');
+  drawWaiting=matchNo;netSend({t:'draw'});toast('Pedido de empate enviado.');
+};
+setInterval(()=>{const on=!$('match').hidden&&!ended;drawBtn.hidden=!(on&&!vsBot&&(!net||net.started));if(!on)$('drawask')?.remove();},250);
 // ---- botões ----
 $('duel').onclick=()=>modes('powers');
 $('classic').onclick=()=>modes('classic');
