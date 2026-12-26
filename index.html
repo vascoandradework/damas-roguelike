@@ -2045,7 +2045,7 @@ function fight(){
 // duelo local: os dois escolhem entre todas as cartas
 function duel(){
   classic=false;
-  const all=poolNames(),rnd=()=>shuffle([...all]).slice(0,15);
+  const all=CARDS.map(c=>c[0]),rnd=()=>shuffle(poolNames()).slice(0,15);
   editor('Baralho das Brancas',all,rnd(),w=>editor('Baralho das Pretas',all,rnd(),b=>{
     vsBot=false;boss=-1;S=newGame(w.map(idOf),b.map(idOf));start();$('stats').hidden=true;cover();},menu),menu);
 }
@@ -2262,14 +2262,14 @@ $('duel').onclick=()=>modes('powers');
 $('classic').onclick=()=>modes('classic');
 $('vsbot').onclick=()=>{
   if(classic)return classicGame(true);
-  const all=poolNames(),rnd=()=>shuffle([...all]).slice(0,15);
+  const all=CARDS.map(c=>c[0]),rnd=()=>shuffle(poolNames()).slice(0,15);
   editor('O teu baralho',all,rnd(),d=>{vsBot=true;boss=-1;foeName='O bot';S=newGame(d.map(idOf),rnd().map(idOf));start();friendly();render();},()=>modes('powers'));
 };
 $('vslocal').onclick=()=>{if(classic)classicGame(false);else duel();};
 $('vslink').onclick=()=>{
   if(classic)return host([]);
-  const all=poolNames();
-  editor('O teu baralho',all,shuffle([...all]).slice(0,15),d=>host(d.map(idOf)),()=>modes('powers'));
+  const all=CARDS.map(c=>c[0]);
+  editor('O teu baralho',all,shuffle(poolNames()).slice(0,15),d=>host(d.map(idOf)),()=>modes('powers'));
 };
 $('copylink').onclick=async()=>{const i=$('roomlink');i.select();try{await navigator.clipboard.writeText(i.value);}catch{document.execCommand('copy');}$('copylink').textContent='Copiado ✓';};
 // quem abre um link de convite
@@ -2279,7 +2279,7 @@ if(invite.get('sala')&&!left){
   try{history.replaceState(null,'',location.pathname);}catch{}
   classic=isClassic;
   if(isClassic)join(id,[]);
-  else{const all=poolNames();editor('Foste convidado: escolhe o teu baralho',all,shuffle([...all]).slice(0,15),d=>join(id,d.map(idOf)),menu);}
+  else{const all=CARDS.map(c=>c[0]);editor('Foste convidado: escolhe o teu baralho',all,shuffle(poolNames()).slice(0,15),d=>join(id,d.map(idOf)),menu);}
 }
 /* contas Google (Firebase Auth) e perfis com progresso na nuvem */
 // Sem configuração o jogo funciona como antes, sem login.
