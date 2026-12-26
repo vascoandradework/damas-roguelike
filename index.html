@@ -1774,9 +1774,9 @@ function visit(id){
   if(n.type==='altar'){save.altar=true;persist();return altar();}
   if(n.type==='chest'){
     // as 3 opções ficam guardadas: recarregar a página não as muda
-    // cada opção sorteia primeiro a raridade: 34% comum, 33% rara, 33% lendária
+    // cada opção sorteia primeiro a raridade: 43% comum, 42% rara, 15% lendária
     let pool=locked();const options=[];
-    while(options.length<3&&pool.length){const n=altarRoll(1,[[34,33,33]],pool);options.push(n);pool=pool.filter(x=>x!==n);}
+    while(options.length<3&&pool.length){const n=altarRoll(1,[[43,42,15]],pool);options.push(n);pool=pool.filter(x=>x!==n);}
     if(options.length){save.chest=options;persist();return chest();}
     save.coins+=40;persist();map();return popup('Baú aberto!','Já tens todas as cartas. Levas 40 moedas.',null);
   }
@@ -2646,7 +2646,7 @@ function cardOffer(){
     return {n,buff:null};
   });
   const free=MYTHIC.filter(n=>!save.unlocked.includes(n));
-  if(free.length&&Math.random()*100<5)options[Math.random()*Math.max(1,options.length)|0]={n:sample(free),buff:null};
+  if(free.length&&Math.random()*100<3)options[Math.random()*Math.max(1,options.length)|0]={n:sample(free),buff:null};
   return options.length?{type:'cards',options}:null;
 }
 // resumo curto para o ecrã de escolha
