@@ -2076,7 +2076,7 @@ function visit(id){
 }
 // baralhos iniciais; o primeiro é sorteado
 const DECKS=[
- {name:'Sorte',icon:'Reciclar',desc:'15 cartas ao acaso: 10 comuns, 4 raras e 1 lendária.',cards:null},
+ {name:'Sorte',icon:'Reciclar',desc:'15 cartas ao acaso de todo o jogo, de qualquer raridade.',cards:null},
  {name:'Legião',icon:'Milícia',desc:'Exército: enche o tabuleiro de peças novas.',cards:["Recruta", "Alistamento", "Treino", "Herança", "Oferenda", "Investimento", "Salto em frente", "Último fôlego", "Paraquedista", "Herdeiro", "Estandarte", "Reforço incerto", "Cavalaria", "Milícia", "Reforço"]},
  {name:'Muralha de Ferro',icon:'Escudo',desc:'Defesa: protege as tuas peças e trava o adversário.',cards:["Muralha", "Herança", "Desarmar", "Retirada", "Purificação", "Rendição", "Escudo", "Fortaleza", "Trégua", "Barricada", "Formação", "Herdeiro", "Honra", "Falange", "Bênção"]},
  {name:'Lâmina',icon:'Investida',desc:'Ataque: força capturas e destrói peças.',cards:["Recuo tático", "Salto fantasma", "Sangue-frio", "Escolha livre", "Saque", "Puxão", "Empurrão", "Salto em frente", "Espólio", "Investida", "Desafio", "Raio", "Jogada dupla", "Golpe crítico", "Sacrifício"]},
@@ -2088,7 +2088,7 @@ const DECKS=[
  {name:'Oráculo',icon:'Arquivista',desc:'Saber: muitas cartas e muita mana para as jogar.',cards:["Investimento", "Biblioteca", "Dobro ou nada", "Cara ou coroa", "Dado de mana", "Reciclar", "Oferenda", "Estudo", "Colheita", "Tudo ou nada", "Sorte grande", "Arquivista", "Cofre real", "Jogada dupla", "Ressurreição"]},
  {name:'Cataclismo',icon:'Chuva de meteoros',desc:'Destruição: só as cartas mais devastadoras.',cards:["Investimento", "Saque", "Cara ou coroa", "Dado de mana", "Desarmar", "Estudo", "Chuva de meteoros", "Meteoro", "Terramoto", "Execução", "Roleta russa", "Duelo", "Destino", "Golpe de estado", "Raio"]},
 ];
-const randomStart=()=>[[1,10],[2,4],[3,1]].flatMap(([tier,n])=>shuffle(CARDS.map(c=>c[0]).filter(x=>COST[idOf(x)]===tier)).slice(0,n));
+const randomStart=()=>shuffle(CARDS.map(c=>c[0])).slice(0,15);
 // desafios: contam dentro de uma campanha; o desbloqueio fica para sempre
 const CHALLENGES={
  'Legião':{text:'Vence 2 combates.',goal:2,now:r=>r.wins},
