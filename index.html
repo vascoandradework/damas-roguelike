@@ -346,7 +346,7 @@ body.hasprofile #chat{top:124px}
 .wside.active{border-color:#3fbf7f}
 .winfo{font-size:13px}
 .whand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.whand .card{zoom:.42;pointer-events:none}
+.whand .card{zoom:.42;cursor:help}
 #wboard{width:min(92vw,42vh,420px)}
 #watch h2{margin-top:20px}#watch .screen,#watch{gap:6px}
 #wboard .sq.moved{box-shadow:inset 0 0 0 4px #f5c542}
@@ -367,6 +367,10 @@ body.hasside #histbtn{display:none}
 #drawask h2{margin:0}
 #coins{cursor:default;user-select:none;touch-action:manipulation}
 #coinsin{width:90px;font:inherit;background:transparent;color:inherit;border:1px solid var(--dark);border-radius:8px;padding:0 6px}
+#tip{z-index:1200!important}
+#sidelist .move{display:block;width:100%;text-align:left;font:inherit;color:inherit;border-width:0 0 0 4px;border-style:solid;cursor:help}
+#sidelist .move.w{border-left-color:#e8d5b0}
+#sidelist .move.b{border-left-color:#222}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -2278,13 +2282,13 @@ async function refresh(w){
 }
 function side(w,boxId,name,col,s){
   const box=$(boxId),p=s.pl[col],key=JSON.stringify([name,p,s.turn===col,s.classic]);
-  if(w.hands[col]===key)return;w.hands[col]=key;box.innerHTML='';
+  if(w.hands[col]===key)return;w.hands[col]=key;box.innerHTML='';hideTip();
   box.classList.toggle('active',s.turn===col);
   box.append(el('b','',`${name} (${NAME[col].toLowerCase()})`));
   if(s.classic)return;
   box.append(el('span','winfo',`💎 ${p.mana} de mana · 🂠 ${p.deck} no baralho · ${p.hand.length} na mão`));
   const hand=el('div','whand');
-  for(const i of p.hand)if(CARDS[i]){const c=cardEl(i);c.tabIndex=-1;hand.append(c);}
+  for(const i of p.hand)if(CARDS[i]){const c=cardEl(i),[n,d]=CARDS[i];tipOn(c,[[n,d,n]]);c.onclick=()=>showTip(c,c.tipLines);hand.append(c);}
   box.append(hand);
 }
 function draw_(w,node){
@@ -2330,24 +2334,17 @@ addEventListener('pagehide',()=>{
 })();
 /* lista de jogadas à esquerda e ajuste do jogo à altura da janela */
 (()=>{
-const side=el('aside','');side.id='side';side.hidden=true;side.setAttribute('aria-label','Últimas jogadas');
-const list=el('div','');list.id='sidelist';side.append(el('h3','','Últimas jogadas'),list);document.body.append(side);
-let no=-1,prev=null,plays=0;
-const sq=n=>'abcdefgh'[n%8]+(8-(n>>3));
-const add=(text,col,tip)=>{const e=el('div','move '+col,text);if(tip)e.title=tip;list.prepend(e);while(list.children.length>150)list.lastChild.remove();};
+const side=el('aside','');side.id='side';side.hidden=true;side.setAttribute('aria-label','Poderes usados');
+const list=el('div','');list.id='sidelist';side.append(el('h3','','Poderes usados'),list);document.body.append(side);
+let no=-1,plays=0;
+// só os poderes usados; passar o rato (ou tocar) mostra o que fazem
+function add(e){
+  const [name,desc]=CARDS[e.i],row=el('button','move '+e.col,`🃏 ${NAME[e.col]}: ${name}${e.res?' · '+e.res:''}`);row.type='button';
+  tipOn(row,[[name,desc,name]]);row.onclick=()=>showTip(row,row.tipLines);list.prepend(row);
+}
 function follow(){
-  if(no!==matchNo){no=matchNo;prev=null;plays=0;list.innerHTML='';}
-  if(rolling||!S)return;
-  const flat=S.b.flat().map(p=>p?p.c:'');
-  let card=false;
-  for(;plays<playLog.length;plays++){const e=playLog[plays];card=true;add(`🃏 ${NAME[e.col]}: ${CARDS[e.i][0]}${e.res?' · '+e.res:''}`,e.col,CARDS[e.i][1]);}
-  if(prev&&!card){
-    const from=[],to=[];
-    flat.forEach((v,n)=>{if(v===prev[n])return;if(prev[n]&&!v)from.push(n);else if(v)to.push(n);});
-    if(to.length===1){const c=flat[to[0]],start=from.find(n=>prev[n]===c),taken=from.filter(n=>prev[n]!==c).length;
-      if(start!==undefined)add(`${NAME[c]}: ${sq(start)} → ${sq(to[0])}${taken?` · capturou ${taken}`:''}`,c);}
-  }
-  prev=flat;
+  if(no!==matchNo){no=matchNo;plays=0;list.innerHTML='';}
+  for(;plays<playLog.length;plays++)add(playLog[plays]);
 }
 // encolhe as filas de cartas em ecrãs baixos e dá ao tabuleiro todo o espaço que sobra
 function fit(id,boardId,rows,base){
@@ -2361,7 +2358,7 @@ function fit(id,boardId,rows,base){
 function tick(){
   const inMatch=!$('match').hidden,wide=innerWidth>=900;
   if(inMatch)follow();
-  side.hidden=!(inMatch&&wide);document.body.classList.toggle('hasside',!side.hidden);
+  side.hidden=!(inMatch&&wide&&!classic);document.body.classList.toggle('hasside',!side.hidden);
   fit('match','board','.foerow,.merow',1400);fit('watch','wboard','.wside',1300);
 }
 setInterval(tick,250);addEventListener('resize',tick);
