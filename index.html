@@ -349,7 +349,7 @@ body.hasprofile #stats{top:48px}
  <label>Dificuldade<select id="level"><option value="facil">Fácil</option><option value="normal">Normal</option><option value="dificil">Difícil</option></select></label>
  <button class="big" id="wipe">Apagar progresso</button><button class="big main" data-menu>Voltar</button></div>
 <div id="quit" class="screen" hidden><h1>Até à próxima!</h1><p>Podes fechar a página. O progresso fica guardado neste browser.</p><button class="big main" data-menu>Voltar ao menu</button></div>
-<div id="modes" class="screen" hidden><h1 id="modetitle"></h1><button class="big main" id="vsbot">🤖 Contra o bot</button><button class="big main" id="vslocal">👥 Neste ecrã</button><button class="big main" id="vslink">🔗 Convidar por link</button><button class="big" data-menu>Voltar</button></div>
+<div id="modes" class="screen" hidden><h1 id="modetitle"></h1><button class="big main" id="vsbot">🤖 Contra o bot</button><button class="big main" id="vslink">🔗 Convidar por link</button><button class="big main" id="vslocal">👥 Neste ecrã</button><button class="big" data-menu>Voltar</button></div>
 <div id="lobby" class="screen" hidden><h1>Jogo online</h1><p id="lobbytext" aria-live="polite"></p><div id="linkbox" hidden><input id="roomlink" readonly aria-label="Link de convite"><button class="big main" id="copylink">Copiar link</button><p>À espera do adversário…</p></div><button class="big" data-menu>Cancelar</button></div>
 <div id="map" class="screen" hidden><h1 id="mtitle">Mapa</h1><p id="progress"></p><button class="big main" id="nextmap" hidden>▲ Próximo mapa</button><div id="nodes"></div>
  <div class="bar mapbar"><button id="mapedit">🃏 Alterar baralho</button><button id="chalbtn">🏆 Desafios</button><button data-menu>Menu</button><button id="restart">Nova campanha</button></div></div>
@@ -1880,7 +1880,6 @@ function listen(n,handle){
 function modes(kind){
   menu();show('modes');classic=kind==='classic';
   $('modetitle').textContent=classic?'Damas Clássicas':'1x1 Poderes';
-  $('vsbot').hidden=!classic;
 }
 function friendly(){$('stats').hidden=true;}
 function classicGame(bot){
@@ -1965,7 +1964,11 @@ function askRps(i){
 // ---- botões ----
 $('duel').onclick=()=>modes('powers');
 $('classic').onclick=()=>modes('classic');
-$('vsbot').onclick=()=>classicGame(true);
+$('vsbot').onclick=()=>{
+  if(classic)return classicGame(true);
+  const all=CARDS.map(c=>c[0]),rnd=()=>shuffle([...all]).slice(0,15);
+  editor('O teu baralho',all,rnd(),d=>{vsBot=true;boss=-1;foeName='O bot';S=newGame(d.map(idOf),rnd().map(idOf));start();friendly();render();},()=>modes('powers'));
+};
 $('vslocal').onclick=()=>{if(classic)classicGame(false);else duel();};
 $('vslink').onclick=()=>{
   if(classic)return host([]);
