@@ -314,6 +314,12 @@ body.classic .row{height:0;min-height:0;overflow:hidden;margin:0;padding:0}
 #authgate input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--dark);background:transparent;color:inherit;text-align:center}
 #profilebtn{position:fixed;top:8px;right:8px;z-index:900}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:1100;background:var(--dark);color:#fff;padding:10px 16px;border-radius:10px}
+#menu h1{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#authgate{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;overflow:auto}
+#authgate[hidden],#profilebtn[hidden]{display:none}
+#authgate input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--dark);background:transparent;color:inherit;text-align:center}
+#profilebtn{position:fixed;top:8px;right:8px;z-index:900}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:1100;background:var(--dark);color:#fff;padding:10px 16px;border-radius:10px}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -1958,7 +1964,7 @@ if(invite.get('sala')&&!left){
 }
 /* contas Google (Firebase Auth) e perfis com progresso na nuvem */
 // Sem configuração o jogo funciona como antes, sem login.
-const FIREBASE_CONFIG=window.DAMAS_AUTH||{apiKey:'',authDomain:'damas-roguelike.firebaseapp.com',projectId:'damas-roguelike'};
+const FIREBASE_CONFIG=window.DAMAS_AUTH||{apiKey:'AIzaSyDtwQFn07hF3NFl__TmRKwBj61iyGOHyRk',authDomain:'damas-roguelike.firebaseapp.com',projectId:'damas-roguelike'};
 const USERS='https://damas-roguelike-default-rtdb.europe-west1.firebasedatabase.app/users/';
 const PKEYS=['damas-save','damas-unlocks2','damas-progress'];
 const ls={get:k=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch{}}};
