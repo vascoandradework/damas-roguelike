@@ -1367,6 +1367,7 @@ function tilt(e){
 }
 // abre a mão em leque e sobrepõe as cartas quando não cabem
 function fan(){
+  hideTip();
   const hand=$('hand'),list=[...hand.children],n=list.length;if(!n)return;
   // no telemóvel a mão desliza de lado em vez de se sobrepor
   if(hand.clientWidth<500){list.forEach(c=>{c.style.marginLeft='0';c.style.setProperty('--rz','0deg');c.style.setProperty('--dy','0px');});return;}
@@ -1425,7 +1426,7 @@ function render(){
     if(!e.disabled)e.classList.add('ready');else if(short>0)e.classList.add('nomana');
     // etiqueta a dizer porque está (ou não) disponível
     e.append(el('span','state',!e.disabled?'✔ Pronta a jogar':short>0?`🔒 Falta ${short} de mana`:busy?'⏳ Espera':path.length>1?'⏳ Acaba a jogada':'✖ Sem alvo'));if(card?.h===h)e.classList.add('on');
-    e.onclick=()=>choose(h,i);hand.append(e);});
+    tipOn(e,buffTip(i,S.pl[me].buffs?.[i],`Custa ${costOf(S,me,i)} de mana. `));e.onclick=()=>choose(h,i);hand.append(e);});
   fan();
   boardFx();drawFx(me);
   $('cancel').hidden=!card;
