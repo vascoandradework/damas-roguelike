@@ -488,6 +488,8 @@ body.hasside #histbtn{display:none}
 .seedbox input::placeholder{text-transform:none;font-weight:400}
 #seedbtn{user-select:text}
 #seedbtn[hidden]{display:none}
+#presets{flex-wrap:wrap;justify-content:center}
+#presets[hidden]{display:none}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -514,7 +516,7 @@ body.hasside #histbtn{display:none}
  <div id="apick"><p>Entrega 2 ou 3 cartas e recebe outras ao acaso. Só podes usar o altar uma vez.</p><button class="big" id="aboost"></button><p id="aodds"></p>
   <div class="bar"><button class="big main" id="atrade"></button><button class="big" id="askip">Sair sem trocar</button></div><div class="pool" id="apool"></div></div>
  <div id="aresult" hidden><p>O altar deu-te:</p><div id="anew"></div><button class="big main" data-map>Voltar ao mapa</button></div></div>
-<div id="editor" class="screen" hidden><div class="sticky"><h2 id="etitle"></h2><span id="ecount"></span><div class="bar"><button id="eback">Cancelar</button><button id="erandom">Aleatório</button><button id="eclear">Limpar</button><button id="edone">Confirmar</button></div></div><div class="pool" id="pool"></div></div>
+<div id="editor" class="screen" hidden><div class="sticky"><h2 id="etitle"></h2><span id="ecount"></span><div class="bar"><button id="eback">Cancelar</button><button id="erandom">Aleatório</button><button id="eclear">Limpar</button><button id="edone">Confirmar</button></div><div class="bar" id="presets" aria-label="Baralhos prontos"></div></div><div class="pool" id="pool"></div></div>
 <div id="live" class="screen" hidden><h1>Ao vivo</h1><div id="livelist"></div><button class="big" data-menu>Voltar</button></div>
 <div id="watch" class="screen" hidden><h2 id="wtitle"></h2><div id="wstatus" aria-live="polite"></div><div id="wtop" class="wside"></div><div id="wboard"></div><div id="wbottom" class="wside"></div><button class="big" id="wback">Sair</button></div>
 <div id="match" class="screen" hidden>
@@ -2045,7 +2047,18 @@ function editor(title,pool,current,done,cancel){
   show('editor');editing=[...current];editPool=pool;onDone=done;$('etitle').textContent=title;
   $('eback').onclick=cancel;drawEditor();
 }
+// baralhos prontos do 1x1 Poderes: 8 comuns, 5 raras e 2 lendárias cada
+const PRESETS=[
+  ['🛡️ Muralha',['Moeda da sorte','Herança','Tributo','Desarmar','Muralha','Retirada','Recuo tático','Investimento','Escudo','Fortaleza','Formação','Herdeiro','Peça-bomba','Falange','Detonar']],
+  ['🪖 Exército',['Recruta','Treino','Investimento','Cara ou coroa','Salto em frente','Retirada','Passo lateral','Oferenda','Alistamento','Cavalaria','Estandarte','Colheita','Último fôlego','Milícia','Exército sombrio']],
+  ['❄️ Gelo',['Dreno','Empurrão','Puxão','Desarmar','Peso de chumbo','Moeda viciada','Purificação','Investimento','Congelar','Dado gelado','Estilhaçar','Correntes','Armadilha','Glaciar','Raio']],
+  ['⚔️ Assalto',['Saque','Salto fantasma','Escolha livre','Recuo tático','Passo lateral','Espólio','Investimento','Destronar','Investida','Exílio','Paraquedista','Estudo','Desafio','Jogada dupla','Golpe crítico']],
+  ['🎲 Sorte',['Aposta','Biblioteca','Cara ou coroa','Dado de mana','Dobro ou nada','Moeda da sorte','Lance de sorte','Rendição','Honra','Cavalaria','Reforço incerto','Tudo ou nada','Braço de ferro','Duelo','Execução']],
+];
 function drawEditor(){
+  const pre=$('presets');pre.innerHTML='';pre.hidden=editPool.length!==CARDS.length;
+  if(!pre.hidden)for(const [name,cards] of PRESETS){const b=el('button',cards.every(n=>editing.includes(n))&&editing.length===cards.length?'main':'',name);
+    b.onclick=()=>{editing=[...cards];drawEditor();};pre.append(b);}
   const mine_=onDone&&boss>=0&&!$('editor').hidden&&editPool===save.unlocked,extra=mine_?editing.filter(n=>save.buffs[n]==='negativa').length:0;
   $('ecount').textContent=`${editing.length-extra}/15 escolhidas${extra?` + ${extra} negativa${extra>1?'s':''}`:''} (mínimo 10) · toca numa carta para a pôr ou tirar`;
   $('edone').disabled=editing.length<10;
