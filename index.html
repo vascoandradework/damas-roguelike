@@ -476,6 +476,11 @@ body.hasside #histbtn{display:none}
 .title i.d{color:#221a4a;-webkit-text-stroke:.1em #221a4a;text-shadow:0.011em 0.011em 0 #221a4a,0.022em 0.022em 0 #221a4a,0.033em 0.033em 0 #221a4a,0.044em 0.044em 0 #221a4a,0.055em 0.055em 0 #221a4a,0.066em 0.066em 0 #221a4a,0.077em 0.077em 0 #221a4a,0.088em 0.088em 0 #221a4a,0.099em 0.099em 0 #221a4a,0.110em 0.110em 0 #221a4a,.15em .2em 0 #0003}
 .title i.f{position:absolute;inset:0;background:linear-gradient(#7ee8ff,#2f8cff 60%,#2457d6);-webkit-background-clip:text;background-clip:text;color:transparent}
 .title>span+span i.f{background-image:linear-gradient(#ffd75e,#ff8a1f 55%,#f0432c)}
+.seedbox{display:flex;gap:8px;align-items:center;font-weight:700}
+.seedbox input{font:inherit;padding:8px 10px;width:170px;text-transform:uppercase;border:2px solid var(--dark);border-radius:8px;background:var(--bg);color:var(--fg)}
+.seedbox input::placeholder{text-transform:none;font-weight:400}
+#seedbtn{user-select:text}
+#seedbtn[hidden]{display:none}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -489,10 +494,10 @@ body.hasside #histbtn{display:none}
 <div id="quit" class="screen" hidden><h1>Até à próxima!</h1><p>Podes fechar a página. O progresso fica guardado neste browser.</p><button class="big main" data-menu>Voltar ao menu</button></div>
 <div id="modes" class="screen" hidden><h1 id="modetitle"></h1><button class="big main" id="vsbot">🤖 Contra o bot</button><button class="big main" id="vslink">🔗 Convidar por link</button><button class="big main" id="vslocal">👥 Neste ecrã</button><button class="big" data-menu>Voltar</button></div>
 <div id="lobby" class="screen" hidden><h1>Jogo online</h1><p id="lobbytext" aria-live="polite"></p><div id="linkbox" hidden><input id="roomlink" readonly aria-label="Link de convite"><button class="big main" id="copylink">Copiar link</button><p>À espera do adversário…</p></div><button class="big" data-menu>Cancelar</button></div>
-<div id="map" class="screen" hidden><h1 id="mtitle">Mapa</h1><p id="progress"></p><button class="big main" id="nextmap" hidden>▲ Próximo mapa</button><div id="nodes"></div>
+<div id="map" class="screen" hidden><h1 id="mtitle">Mapa</h1><p id="progress"></p><button id="seedbtn" hidden></button><button class="big main" id="nextmap" hidden>▲ Próximo mapa</button><div id="nodes"></div>
  
  <div class="bar mapbar"><button id="mapedit">🃏 Alterar baralho</button><button id="chalbtn">🏆 Desafios</button><button data-menu>Menu</button><button id="restart">Nova campanha</button></div></div>
-<div id="choose" class="screen" hidden><h1>Escolhe o teu baralho</h1><p>Toca num baralho. Desafios: numa só campanha.</p><div id="decks"></div><div class="bar"><button data-menu>Menu</button></div></div>
+<div id="choose" class="screen" hidden><h1>Escolhe o teu baralho</h1><p>Toca num baralho. Desafios: numa só campanha.</p><label class="seedbox">🌱 Seed <input id="seedin" maxlength="12" autocomplete="off" spellcheck="false" placeholder="vazio = ao acaso"></label><div id="decks"></div><div class="bar"><button data-menu>Menu</button></div></div>
 <div id="prep" class="screen" hidden><div class="face" id="pface"></div><h1 id="pname"></h1><p id="pdesc"></p>
  <b>Cartas do boss</b><div class="chips" id="pboss"></div><p id="preward"></p><p id="pmine"></p>
  <button class="big" id="edit">Alterar baralho</button><button class="big main" id="fight">Lutar</button><div class="bar"><button data-map>Voltar ao mapa</button></div></div>
@@ -1637,12 +1642,23 @@ try{progress=JSON.parse(localStorage.getItem('damas-progress'))||{};}catch{}
 const saveProgress=()=>{try{localStorage.setItem('damas-progress',JSON.stringify(progress));}catch{}};
 const prog=name=>progress[name]||={won:0,wins:0,best:0};
 const topStake=name=>Math.min(STAKES.length,prog(name).won+1);
-const fresh=()=>({v:2,extra:{},buffs:{},pick:null,stake:1,started:false,deckName:'',chest:null,act:1,map:null,unlocked:[...STARTER],deck:[...STARTER],lives:LIVES,coins:0,at:null,path:[],offers:{},fighting:false,speed:'normal',level:'normal',run:{wins:0,caps:0,cards:0,luck:0,hurt:false}});
+const fresh=()=>({v:2,seed:'',extra:{},buffs:{},pick:null,stake:1,started:false,deckName:'',chest:null,act:1,map:null,unlocked:[...STARTER],deck:[...STARTER],lives:LIVES,coins:0,at:null,path:[],offers:{},fighting:false,speed:'normal',level:'normal',run:{wins:0,caps:0,cards:0,luck:0,hurt:false}});
 let save=fresh(),boss=0,nodeId=null,foeName='O bot',ended=true;
 try{const x=JSON.parse(localStorage.getItem('damas-save'));
   if(x&&x.v===2){save={...fresh(),...x};if(x.started===undefined&&x.path?.length)save.started=true;const ok=n=>idOf(n)>=0;save.unlocked=save.unlocked.filter(ok);save.deck=save.deck.filter(ok);}
   else if(x){save.speed=x.speed||'normal';save.level=x.level||'normal';}}catch{}
 const persist=()=>{try{localStorage.setItem('damas-save',JSON.stringify(save));}catch{}};
+// seeds: o acaso da campanha sai da seed + o sítio onde acontece (recarregar não muda nada)
+function seeded(key,fn){
+  if(!save.seed)return fn();
+  let h=2166136261;for(const c of `${save.seed}|${key}`)h=Math.imul(h^c.charCodeAt(0),16777619);
+  const real=Math.random;
+  Math.random=()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};
+  try{return fn();}finally{Math.random=real;}
+}
+const here=()=>`${save.act}:${nodeId??save.at}`;
+const cleanSeed=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
+const newSeed=()=>Array.from({length:8},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const newRun=()=>{const {speed,level}=save;save={...fresh(),speed,level};persist();};
 const botDepth=()=>save.level==='facil'?2:save.level==='dificil'?5:boss<0?4:Math.min(5,(boss<2?3:boss<5?4:5)+save.act-1);
 const SCREENS=['menu','settings','quit','map','choose','prep','shop','chest','altar','editor','modes','lobby','match','live','watch'];
@@ -1695,13 +1711,13 @@ function addAltar(rows,at,done=[]){
   const n=sample(pick).n;n.type='altar';delete n.boss;
 }
 const nodeAt=id=>{const [r,i]=id.split('-').map(Number);return save.map[r][i];};
-function ensureMap(){if(!save.map){save.map=makeMap(save.act);save.at=null;save.path=[];save.offers={};persist();}
+function ensureMap(){if(!save.map){save.map=seeded('map'+save.act,()=>makeMap(save.act));save.at=null;save.path=[];save.offers={};persist();}
   // mapas guardados antes das regras novas: primeiro boss e boss final
   const first=save.map[0][0],last=save.map[save.map.length-1][0];
   if(!save.path.includes('0-0'))first.boss=0;
   if(!last.rnd&&!save.path.includes(`${save.map.length-1}-0`)){last.boss=randomFinal();last.rnd=true;}
   // mapas guardados antes do altar existir
-  addAltar(save.map,save.at,save.path);markBuffNode();persist();}
+  seeded('altarmap'+save.act,()=>addAltar(save.map,save.at,save.path));seeded('mark'+save.act,markBuffNode);persist();}
 function available(){
   if(!save.at)return ['0-0'];
   const r=+save.at.split('-')[0];return nodeAt(save.at).next.map(i=>`${r+1}-${i}`);
@@ -1730,6 +1746,8 @@ function map(){
   ensureMap();show('map');const M=save.map,H=178,total=M.length*H;
   $('mtitle').textContent=`Mapa ${save.act} · Ficha ${STAKES[stake()-1][0]}`;
   $('progress').textContent=won()?'Mapa concluído! Sobe para o próximo.':`Escolhe o próximo passo, de baixo para cima · Cartas: ${save.unlocked.length}/${CARDS.length}`;
+  const sb=$('seedbtn');sb.hidden=!save.seed;sb.textContent=`🌱 Seed: ${save.seed} · copiar`;
+  sb.onclick=async()=>{try{await navigator.clipboard.writeText(save.seed);sb.textContent=`Seed ${save.seed} copiada ✓`;}catch{sb.textContent=`Seed: ${save.seed}`;}};
   $('nextmap').hidden=!won();$('restart').textContent='Nova campanha';
   const box=$('nodes'),open=available();box.style.height=total+'px';
   const y=(r,n)=>total-(r*H+H/2)+n.y;
@@ -1785,7 +1803,7 @@ function visit(id){
     // as 3 opções ficam guardadas: recarregar a página não as muda
     // cada opção sorteia primeiro a raridade: 43% comum, 42% rara, 15% lendária
     let pool=locked();const options=[];
-    while(options.length<3&&pool.length){const n=altarRoll(1,[[43,42,15]],pool);options.push(n);pool=pool.filter(x=>x!==n);}
+    seeded('chest'+here(),()=>{while(options.length<3&&pool.length){const n=altarRoll(1,[[43,42,15]],pool);options.push(n);pool=pool.filter(x=>x!==n);}});
     if(options.length){save.chest=options;persist();return chest();}
     save.coins+=40;persist();map();return popup('Baú aberto!','Já tens todas as cartas. Levas 40 moedas.',null);
   }
@@ -1908,7 +1926,9 @@ function deckInfo(d){
   if(!calm())box.animate([{transform:'rotateX(20deg) rotateY(-374deg) scale(.5)'},{transform:'rotateX(6deg) rotateY(-14deg) scale(1)'}],{duration:800,easing:'ease-out'});
 }
 function startRun(d){
-  const cards=d.cards?[...d.cards]:randomStart();newRun();
+  const seed=cleanSeed($('seedin').value)||newSeed();$('seedin').value='';
+  newRun();save.seed=seed;
+  const cards=d.cards?[...d.cards]:seeded('start',randomStart);
   save.stake=chosenStake;save.lives=maxLives();
   Object.assign(save,{started:true,deckName:d.name,unlocked:cards,deck:[...cards]});persist();map();
   if(!d.cards)popup('O teu baralho',cards.join(' · '),null,()=>{$('end').hidden=true;});
@@ -1938,7 +1958,7 @@ function chest(){
 function shop(){
   show('shop');
   // as ofertas ficam fixas para cada loja
-  if(!save.offers[save.at]){save.offers[save.at]=shuffle(poolNames().filter(n=>!save.unlocked.includes(n))).slice(0,3);persist();}
+  if(!save.offers[save.at]){save.offers[save.at]=seeded('shop'+here(),()=>shuffle(locked()).slice(0,3));persist();}
   const box=$('wares');box.innerHTML='';
   for(const n of save.offers[save.at]){
     const i=idOf(n),price=shopPrice(COST[i]),owned=save.unlocked.includes(n),w=el('div','ware');
@@ -1988,10 +2008,10 @@ function trade(){
   if(!save.altar||picked.length<2||picked.length>3)return;
   if(boosted){if(save.coins<BOOST_PRICE)return;save.coins-=BOOST_PRICE;}
   let pool=locked();const got=[];
-  for(const old of picked){
+  seeded('altar'+here()+boosted,()=>{for(const old of picked){
     const n=altarRoll(COST[idOf(old)],ODDS[boosted?'paid':'free'],pool);if(!n)break;
     pool=pool.filter(x=>x!==n);got.push([old,n]);
-  }
+  }});
   for(const [old,n] of got){
     save.unlocked=save.unlocked.map(x=>x===old?n:x);save.deck=save.deck.map(x=>x===old?n:x);
   }
@@ -2046,7 +2066,8 @@ function start(){
 }
 function fight(){
   const b=BOSSES[boss];vsBot=true;foeName=b.name;
-  S=newGame(save.deck.flatMap(n=>Array(1+(save.extra?.[n]||0)).fill(idOf(n))),b.deck.map(idOf));setupBuffs(S,save.buffs);S.pl.b.mana=manaFor(boss);
+  // a mesma seed dá a mesma ordem das cartas; muda se perderes uma vida e voltares a tentar
+  seeded(`fight${here()}:${save.lives}`,()=>{S=newGame(save.deck.flatMap(n=>Array(1+(save.extra?.[n]||0)).fill(idOf(n))),b.deck.map(idOf));setupBuffs(S,save.buffs);});S.pl.b.mana=manaFor(boss);
   if(stake()>=6)draw(S,'b');
   if(stake()>=7)S.pl.w.mana=0;
   save.fighting=true;persist();start();render();
@@ -2076,8 +2097,8 @@ function finish(res){
   if(res==='w'){
     save.fighting=false;save.coins+=coinsFor(boss);arrive(nodeId);
     const node=nodeId?nodeAt(nodeId):{},gold=S.pl.w.gold?10:0;save.coins+=gold;
-    save.pick=node.buff?buffOffer():b.final?cardOffer():null;
-    const reward=save.pick?null:unlock(b.deck);got=trackRun(res);const chip=trackDeck();persist();
+    save.pick=seeded('pick'+here(),()=>node.buff?buffOffer():b.final?cardOffer():null);
+    const reward=save.pick?null:seeded('win'+here(),()=>unlock(b.deck));got=trackRun(res);const chip=trackDeck();persist();
     return then(won()?`Mapa ${save.act} concluído!`:'Vitória!',`Derrotaste ${b.name}: +${coinsFor(boss)} moedas.`+(gold?' Carta dourada: +10.':'')+chip+(reward?' E uma carta nova:':save.pick?' Agora escolhe a recompensa.':''),reward);
   }
   got=trackRun(res);
