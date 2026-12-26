@@ -346,7 +346,7 @@ body.hasprofile #chat{top:124px}
 .wside.active{border-color:#3fbf7f}
 .winfo{font-size:13px}
 .whand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.whand .card{zoom:.42;cursor:help}
+.whand .card{zoom:.58;cursor:help}
 #wboard{width:min(92vw,42vh,420px)}
 #watch h2{margin-top:20px}#watch .screen,#watch{gap:6px}
 #wboard .sq.moved{box-shadow:inset 0 0 0 4px #f5c542}
@@ -358,7 +358,7 @@ body.hasprofile #chat{top:124px}
 .move{padding:5px 6px;border-radius:8px;margin-bottom:4px;background:#8881;border-left:4px solid #888}
 .move.w{border-left-color:#e8d5b0}
 .move.b{border-left-color:#222}
-body.hasside{padding-left:216px!important;box-sizing:border-box}
+body.hasside{padding-left:238px!important;box-sizing:border-box}
 body.hasside #histbtn{display:none}
 @media(max-height:820px){#match>small{display:none}#match,#watch,#match .game{gap:4px}#watch h2{margin:8px 0 0;font-size:15px}#wstatus{font-size:13px}}
 #drawbtn[hidden]{display:none}
@@ -371,6 +371,9 @@ body.hasside #histbtn{display:none}
 #sidelist .move{display:block;width:100%;text-align:left;font:inherit;color:inherit;border-width:0 0 0 4px;border-style:solid;cursor:help}
 #sidelist .move.w{border-left-color:#e8d5b0}
 #sidelist .move.b{border-left-color:#222}
+@media(min-width:900px){
+#watch:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"title title" "status status" "board top" "board bottom" "back bottom";column-gap:20px;row-gap:8px;justify-items:center;align-content:start}
+#wtitle{grid-area:title}#wstatus{grid-area:status}#wboard{grid-area:board;align-self:start}#wtop{grid-area:top}#wbottom{grid-area:bottom;align-self:start}#wback{grid-area:back}}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -2207,7 +2210,8 @@ function picture(){
   const side=c=>({hand:S.pl[c].hand,mana:S.pl[c].mana,deck:S.pl[c].deck.length});
   const used=playLog[playLog.length-1];
   return JSON.stringify({turn:S.turn,classic,result:result(S)||'',pl:{w:side('w'),b:side('b')},plays:playLog.length,card:used?used.i:-1,walls:Object.keys(S.walls||{}).filter(k=>S.walls[k]>0),
-    b:S.b.map(r=>r.map(p=>p?[p.c,p.k||has(p,'tempKing')?1:0,powersOf(p).length?1:0]:0)),
+    b:S.b.map(r=>r.map(p=>p?[p.c,p.k||has(p,'tempKing')?1:0,powersOf(p)]:0)),
+    traps:Object.entries(S.traps||{}),log:playLog.map(e=>[e.i,e.col,e.res]),
     last:playLog.length?`${NAME[playLog[playLog.length-1].col]} jogaram ${CARDS[playLog[playLog.length-1].i][0]}`:''});
 }
 async function beat(){
@@ -2253,7 +2257,7 @@ function openLive(){netClose();show('live');$('livelist').innerHTML='<p>A procur
 
 // --- assistir ---
 function watch(id){
-  watching={id,plays:null,board:null,moved:[],hands:{}};resetChat();show('watch');
+  window.watchLog=null;watching={id,plays:null,board:null,moved:[],hands:{}};resetChat();show('watch');
   for(const x of ['wboard','wtop','wbottom'])$(x).innerHTML='';
   $('wtitle').textContent='A ligar…';$('wstatus').textContent='';eyes.textContent='👁 1';
   const w=watching;
@@ -2288,7 +2292,7 @@ function side(w,boxId,name,col,s){
   if(s.classic)return;
   box.append(el('span','winfo',`💎 ${p.mana} de mana · 🂠 ${p.deck} no baralho · ${p.hand.length} na mão`));
   const hand=el('div','whand');
-  for(const i of p.hand)if(CARDS[i]){const c=cardEl(i),[n,d]=CARDS[i];tipOn(c,[[n,d,n]]);c.onclick=()=>showTip(c,c.tipLines);hand.append(c);}
+  for(const i of p.hand)if(CARDS[i]){const c=cardEl(i),[n,d]=CARDS[i];tipOn(c,[[n,`Custa ${COST[i]} de mana. ${d}`,n]]);c.onclick=()=>showTip(c,c.tipLines);hand.append(c);}
   box.append(hand);
 }
 function draw_(w,node){
@@ -2300,11 +2304,18 @@ function draw_(w,node){
   const flat=s.b.flat().map(p=>p?p.join(''):'');
   if(w.board&&flat.some((v,n)=>v!==w.board[n]))w.moved=flat.map((v,n)=>v!==w.board[n]?n:-1).filter(n=>n>=0);
   w.board=flat;
-  const board=$('wboard');board.innerHTML='';
+  window.watchLog={id:w.id,log:s.log||[]};
+  const board=$('wboard');board.innerHTML='';hideTip();
   for(let n=0;n<64;n++){
     const r=n>>3,c=n%8,q=el('div','sq'+(dark(r,c)?' d':'')+(w.moved.includes(n)?' moved':'')),p=s.b[r]?.[c];
-    if(s.walls.includes(r+','+c))q.classList.add('wall');
-    if(p)q.append(el('span','p '+(p[0]==='w'?'w':'b')+(p[2]?' powered':''),p[1]?'♛':''));
+    const tips=[];
+    if(s.walls.includes(r+','+c)){q.classList.add('wall');tips.push(['Muralha','Casa bloqueada durante mais alguns turnos.','Muralha']);}
+    const trap=(s.traps||[]).find(t=>t[0]===r+','+c);
+    if(trap){const t=el('span','tr');t.innerHTML=ART('Armadilha');q.append(t);tips.push([`Armadilha das ${NAME[trap[1]]||''}`,'Destrói a peça inimiga que aqui parar.','Armadilha']);}
+    if(p){const on=(Array.isArray(p[2])?p[2]:[]).filter(k=>POWERS[k]),d=el('span','p '+(p[0]==='w'?'w':'b')+(on.length?' powered':''),p[1]?'♛':'');
+      if(on.length){const f=el('span','badges');for(const k of on.slice(0,3)){const x=el('i','');x.innerHTML=ART(POWERS[k][0]);f.append(x);}d.append(f);}
+      for(const k of on)tips.push([POWERS[k][0],POWERS[k][1],POWERS[k][0]]);q.append(d);}
+    if(tips.length){tipOn(q,tips);q.onclick=()=>showTip(q,tips);}
     board.append(q);
   }
   // carta acabada de jogar, em grande, durante um instante
@@ -2312,7 +2323,7 @@ function draw_(w,node){
   w.plays=s.plays;
   eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;showChat(node.chat);
 }
-function leaveWatch(){const w=watching;watching=null;if(!w)return;w.es?.close();dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
+function leaveWatch(){const w=watching;watching=null;window.watchLog=null;hideTip();if(!w)return;w.es?.close();dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
 $('livebtn').onclick=openLive;
 $('wback').onclick=openLive;
 
@@ -2336,15 +2347,19 @@ addEventListener('pagehide',()=>{
 (()=>{
 const side=el('aside','');side.id='side';side.hidden=true;side.setAttribute('aria-label','Poderes usados');
 const list=el('div','');list.id='sidelist';side.append(el('h3','','Poderes usados'),list);document.body.append(side);
-let no=-1,plays=0;
+let plays=0;
 // só os poderes usados; passar o rato (ou tocar) mostra o que fazem
 function add(e){
   const [name,desc]=CARDS[e.i],row=el('button','move '+e.col,`🃏 ${NAME[e.col]}: ${name}${e.res?' · '+e.res:''}`);row.type='button';
   tipOn(row,[[name,desc,name]]);row.onclick=()=>showTip(row,row.tipLines);list.prepend(row);
 }
+let seen='';
 function follow(){
-  if(no!==matchNo){no=matchNo;plays=0;list.innerHTML='';}
-  for(;plays<playLog.length;plays++)add(playLog[plays]);
+  const w=!$('watch').hidden&&window.watchLog;
+  const log=w?w.log.map(([i,col,res])=>({i,col,res})).filter(e=>CARDS[e.i]):playLog;
+  const key=w?'w'+w.id:'m'+matchNo;
+  if(seen!==key||log.length<plays){seen=key;plays=0;list.innerHTML='';}
+  for(;plays<log.length;plays++)add(log[plays]);
 }
 // encolhe as filas de cartas em ecrãs baixos e dá ao tabuleiro todo o espaço que sobra
 function fit(id,boardId,rows,base){
@@ -2355,11 +2370,18 @@ function fit(id,boardId,rows,base){
   const wide=box.clientWidth*.96,size=Math.floor(Math.max(Math.min(200,wide),Math.min(innerHeight-top-others-30,wide,640)));
   if(Math.abs(size-b.width)>2)board.style.width=size+'px';
 }
+// a ver: em ecrãs largos o tabuleiro fica à esquerda e as mãos à direita, com as cartas legíveis
+function fitWatch(){
+  const box=$('watch');if(box.hidden)return;
+  const b=$('wboard'),wide=innerWidth>=900,top=b.getBoundingClientRect().top+scrollY;
+  const size=Math.floor(wide?Math.max(260,Math.min(innerHeight-top-96,box.clientWidth*.45,560)):Math.min(innerWidth*.92,420));
+  if(Math.abs(size-b.getBoundingClientRect().width)>2)b.style.width=size+'px';
+}
 function tick(){
-  const inMatch=!$('match').hidden,wide=innerWidth>=900;
-  if(inMatch)follow();
-  side.hidden=!(inMatch&&wide&&!classic);document.body.classList.toggle('hasside',!side.hidden);
-  fit('match','board','.foerow,.merow',1400);fit('watch','wboard','.wside',1300);
+  const inMatch=!$('match').hidden,watching=!$('watch').hidden,wide=innerWidth>=900;
+  if(inMatch||watching)follow();
+  side.hidden=!(wide&&((inMatch&&!classic)||(watching&&window.watchLog)));document.body.classList.toggle('hasside',!side.hidden);
+  fit('match','board','.foerow,.merow',1400);fitWatch();
 }
 setInterval(tick,250);addEventListener('resize',tick);
 })();
