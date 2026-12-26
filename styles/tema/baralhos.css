@@ -1,0 +1,10 @@
+/* baralhos */
+.deck b {
+  font:
+    400 20px Gloock,
+    serif;
+}
+.deck small {
+  font-size: 16px;
+  line-height: 1.1;
+}

@@ -1,0 +1,77 @@
+/* menu */
+.title {
+  font-family: Gloock, serif;
+  font-weight: 400;
+  font-size: clamp(56px, min(12vw, 19vh), 136px);
+  line-height: 1;
+  margin: 0;
+  filter: drop-shadow(0 2px 0 #7a4a10) drop-shadow(0 3px 0 #5e3407) drop-shadow(0 4px 0 #3b1f04)
+    drop-shadow(0 14px 14px #000c);
+  text-shadow: none;
+}
+.title i.d {
+  display: none;
+}
+.title i.f,
+.title > span + span i.f {
+  position: static;
+  padding: 0.04em 0.06em 0.16em;
+  margin-bottom: -0.18em;
+  background: linear-gradient(#fff0b8 20%, #efb93d 50%, #a5660f 56%, #f6cf6a 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#menu {
+  min-height: calc(100vh - 100px);
+  justify-content: center;
+  gap: min(5vh, 40px);
+}
+#menugrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: min(500px, 92vw);
+}
+#menugrid .big {
+  width: auto;
+  font-size: 23px;
+  padding: 12px 6px;
+}
+#menugrid .big small {
+  display: block;
+  font:
+    400 16px/1.15 Crimson,
+    serif;
+  color: #efd7a6;
+}
+#menugrid #play {
+  grid-column: 1/-1;
+  font-size: 44px;
+  padding: 11px;
+}
+#menugrid #play small {
+  font-size: 17px;
+}
+#menugrid :is(#livebtn, #opts) {
+  font-size: 20px;
+  padding: 10px;
+}
+.menucard {
+  position: absolute;
+  top: 52%;
+  pointer-events: none;
+}
+.menucard.l {
+  left: max(3vw, calc(50% - 590px));
+  rotate: -14deg;
+}
+.menucard.r {
+  right: max(3vw, calc(50% - 590px));
+  rotate: 13deg;
+}
+@media (max-width: 1000px), (max-height: 520px) {
+  .menucard {
+    display: none;
+  }
+}

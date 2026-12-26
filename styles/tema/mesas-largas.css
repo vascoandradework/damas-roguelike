@@ -1,0 +1,52 @@
+/* chat e espetadores nas mesas largas */
+@media (min-width: 1200px) {
+  body:is(.inmatch, .infour).chaton #chatbtn {
+    display: none;
+  }
+  body.infour.chaton #chat {
+    bottom: 126px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1199px) {
+  body:is(.inmatch, .infour).chaton #chat {
+    top: 106px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 480px) {
+  #f4table {
+    grid-template-columns: minmax(150px, 190px) auto minmax(150px, 190px);
+  }
+  .plate {
+    max-width: 190px;
+  }
+}
+@media (max-width: 999px), (max-height: 479px) {
+  body.infour #chatbtn {
+    top: 6px;
+    left: 8px;
+    right: auto;
+    bottom: auto;
+  }
+  body.infour #topbar {
+    background: none;
+  }
+  body.infour :is(#nightbtn, #profilebtn) {
+    display: none;
+  }
+}
+#livelist button {
+  max-width: min(420px, 92vw);
+  height: auto;
+  white-space: normal;
+}
+#chat h3 {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+}
+#chat h3 button {
+  background: none;
+  border: 0;
+  font-size: 19px;
+  padding: 2px 5px;
+}

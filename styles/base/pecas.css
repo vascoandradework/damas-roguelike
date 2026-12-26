@@ -1,0 +1,188 @@
+/* poderes nas peças */
+.p.powered {
+  --a: #fff;
+  box-shadow:
+    0 0 0 3px var(--a),
+    0 0 12px 5px var(--a);
+  animation: aura 1.6s ease-in-out infinite;
+}
+.p.fx-recruit {
+  --a: #6fdc8c;
+}
+.p.fx-heavy {
+  --a: #9aa0aa;
+}
+.p.fx-pacified {
+  --a: #ff9f43;
+}
+.p.fx-backStep,
+.p.fx-backCap {
+  --a: #c58bff;
+}
+.p.fx-bounty {
+  --a: #ffd257;
+}
+.p.fx-heir {
+  --a: #ff8fd0;
+}
+.p.fx-fort {
+  --a: #e8e0c8;
+}
+.p.fx-shield {
+  --a: #3fa9ff;
+}
+.p.fx-bomb {
+  --a: #ff4141;
+}
+.p.fx-frozen {
+  --a: #aef1ff;
+  filter: saturate(0.3) brightness(1.15);
+}
+@keyframes aura {
+  50% {
+    box-shadow:
+      0 0 0 3px var(--a),
+      0 0 5px 2px var(--a);
+  }
+}
+.badges {
+  position: absolute;
+  top: -12%;
+  right: -14%;
+  display: flex;
+  flex-direction: row-reverse;
+  pointer-events: none;
+}
+.badges i {
+  display: grid;
+  place-items: center;
+  width: clamp(16px, 3.4vw, 26px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #fff;
+  background: #222;
+  color: #fff;
+  font: 700 11px system-ui;
+  margin-left: -6px;
+  box-shadow: 0 1px 4px #000a;
+}
+.badges svg {
+  width: 100%;
+  height: 100%;
+}
+.sq .tr {
+  width: 70%;
+  height: 70%;
+  border-radius: 8px;
+  overflow: hidden;
+  opacity: 0.85;
+}
+.sq .tr svg {
+  width: 100%;
+  height: 100%;
+}
+#tip {
+  position: fixed;
+  z-index: 8;
+  background: #17130f;
+  color: #fff;
+  border: 2px solid #d9b45c;
+  border-radius: 10px;
+  padding: 8px;
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  pointer-events: none;
+  box-shadow: 0 6px 18px #0009;
+}
+.tiprow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tiprow b,
+.tiprow span {
+  display: block;
+}
+@media (max-width: 700px) {
+  .huds {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+  }
+  .hud {
+    width: 150px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p.powered {
+    animation: none;
+  }
+  .stack {
+    transition: none;
+  }
+}
+
+/* disponibilidade das cartas: mantêm a cor do tier */
+#hand .card {
+  width: 156px;
+  min-height: 250px;
+  padding-bottom: 36px;
+}
+#hand .card .art {
+  flex: none;
+}
+#hand {
+  padding-top: 24px;
+}
+#hand .card .state {
+  text-align: left;
+  padding-left: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#hand .card:disabled {
+  filter: brightness(0.82) saturate(0.85);
+}
+#hand .card:disabled:hover {
+  filter: none;
+}
+#hand .card .state {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  border-radius: 6px;
+  padding: 4px;
+  font: 700 12px system-ui;
+  background: #4a4038;
+  color: #fff;
+  border: 2px solid #fff8;
+}
+#hand .card.ready {
+  border-color: #39ff88;
+  box-shadow:
+    inset 0 0 0 2px #0006,
+    0 0 0 3px #39ff88,
+    0 0 22px 4px #39ff88aa;
+}
+#hand .card.ready .state {
+  background: #0f8a43;
+  border-color: #9dffc4;
+}
+#hand .card.nomana .state {
+  background: #c2222b;
+  border-color: #ffb3b3;
+}
+#hand .card.nomana .cost {
+  background: radial-gradient(circle at 35% 30%, #ffc2b8, #e0262f 55%, #6b060c);
+  animation: nomana 1.4s ease-in-out infinite;
+}
+@keyframes nomana {
+  50% {
+    box-shadow: 0 0 0 5px #ff3b4788;
+  }
+}

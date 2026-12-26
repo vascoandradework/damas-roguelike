@@ -1,0 +1,191 @@
+/* mesa ao estilo de um duelo */
+#match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 1100px;
+}
+#match > .game {
+  max-width: none;
+  width: 100%;
+  gap: 4px;
+}
+#match #board {
+  width: min(92vw, 46vh, 500px);
+}
+.row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 140px;
+  width: 100%;
+  align-items: center;
+  column-gap: 8px;
+}
+#match .hud {
+  width: auto;
+  gap: 0;
+  padding: 2px;
+}
+#match .hud h2 {
+  font-size: 14px;
+}
+.deck3d {
+  width: 120px;
+  height: 120px;
+}
+.stack {
+  top: 14px;
+  width: 64px;
+  height: 92px;
+  left: 28px;
+}
+#foehand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 96px;
+  padding-top: 8px;
+}
+#foehand .back {
+  width: 54px;
+  height: 78px;
+  border-width: 3px;
+  flex: none;
+  box-shadow:
+    0 0 0 1px #2a1206,
+    0 6px 10px #0007;
+  position: relative;
+}
+#foehand .back::after {
+  content: '';
+  position: absolute;
+  inset: 28% 24%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffe7a3 0 25%,
+    #b8860b 28% 45%,
+    #3a1a08 48% 62%,
+    #d9b45c 65% 70%,
+    transparent 72%
+  );
+}
+.manabox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.crystals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  perspective: 300px;
+  min-height: 40px;
+  max-width: 130px;
+}
+.crystals i {
+  width: 30px;
+  height: 45px;
+  margin: 0 -1px;
+  filter: drop-shadow(0 0 6px #3b9dffcc);
+  animation: float 2.4s ease-in-out infinite;
+}
+.crystals i svg {
+  width: 100%;
+  height: 100%;
+}
+.crystals i.none {
+  filter: grayscale(1) opacity(0.35);
+  animation: none;
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotateY(-22deg);
+  }
+  50% {
+    transform: translateY(-5px) rotateY(22deg);
+  }
+}
+.manacount {
+  font:
+    700 20px Georgia,
+    serif;
+  background: linear-gradient(#1d6fd6, #0a2f66);
+  color: #fff;
+  border: 2px solid #a9d8ff;
+  border-radius: 14px;
+  min-width: 34px;
+  text-align: center;
+  padding: 0 8px;
+  box-shadow: 0 0 10px #3b9dff88;
+}
+#match #hand {
+  width: 100%;
+  padding: 26px 6px 22px;
+}
+#hand .card {
+  width: 146px;
+  min-height: 236px;
+}
+.merow {
+  align-items: center;
+}
+@media (max-width: 700px) {
+  .row {
+    grid-template-columns: 76px minmax(0, 1fr) 76px;
+    column-gap: 2px;
+  }
+  .deck3d {
+    width: 76px;
+    height: 100px;
+  }
+  .stack {
+    width: 48px;
+    height: 68px;
+    left: 14px;
+  }
+  .crystals i {
+    width: 20px;
+    height: 30px;
+  }
+  #foehand .back {
+    width: 36px;
+    height: 52px;
+  }
+  #hand .card {
+    width: 132px;
+  }
+}
+@media (max-width: 700px) {
+  .merow {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'hand hand' 'mana deck';
+  }
+  #match .merow #hand {
+    grid-area: hand;
+    overflow-x: auto;
+    gap: 8px;
+    justify-content: safe center;
+    padding: 12px 8px;
+    perspective: none;
+  }
+  #memana {
+    grid-area: mana;
+  }
+  #me {
+    grid-area: deck;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hand .card.nomana .cost,
+  .crystals i {
+    animation: none;
+  }
+}
+
+#pool .card:disabled {
+  filter: brightness(0.8) saturate(0.85);
+}

@@ -1,0 +1,267 @@
+/* combate */
+.hud,
+.hud.active {
+  border: 0;
+  box-shadow: none;
+}
+.hud h2 {
+  color: #fbe7b8;
+  text-shadow: 0 2px 3px #000;
+}
+#match .hud h2 {
+  font-size: 21px;
+  line-height: 1.05;
+}
+.hud.active h2 {
+  color: #ffd867;
+}
+.manacount {
+  font:
+    400 21px Gloock,
+    serif;
+}
+#status {
+  font:
+    400 21px Gloock,
+    serif;
+  color: #f7cf6b;
+  text-shadow: 0 2px 3px #000;
+}
+#log {
+  font-size: 16px;
+  opacity: 1;
+}
+#clocks {
+  font:
+    400 17px Gloock,
+    serif;
+}
+#clocks span {
+  background: #24120ab0;
+  border-color: #d9a44155;
+  border-radius: 5px;
+}
+#clocks span.on {
+  border-color: #ffce5c;
+  color: #ffd867;
+}
+#clocks span.low {
+  color: #ff7a68;
+}
+.stack .back.top::after {
+  inset: 22% 24%;
+}
+@media (min-width: 1000px) and (min-height: 480px) {
+  body.inmatch {
+    padding: 10px 14px;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #match:not([hidden]) {
+    display: grid;
+    max-width: none;
+    height: calc(100vh - 20px);
+    grid-template: auto minmax(0, 1fr) auto/120px 120px minmax(0, 1fr) var(--rc, 250px);
+    gap: 0 0;
+    align-items: stretch;
+  }
+  #match > .foerow {
+    grid-area: 1/1/2/3;
+    display: grid;
+    grid-template: auto auto/1fr 1fr;
+    padding: 8px 8px 4px;
+  }
+  #match > .foerow,
+  #match::before {
+    background: linear-gradient(#7a4526, #542a14);
+    border: 2px solid var(--br);
+    border-radius: 7px;
+    box-shadow:
+      inset 0 2px 0 #ffffff30,
+      0 7px 14px #0009;
+    box-sizing: border-box;
+  }
+  #match::before {
+    content: '';
+    grid-area: 3/1/4/3;
+  }
+  #match > .foerow #foehand {
+    grid-area: 2/1/3/3;
+    min-height: 0;
+    padding: 6px 0 0;
+    height: 52px;
+    overflow: hidden;
+  }
+  #match > .foerow #foemana {
+    grid-area: 1/2;
+  }
+  #match > .merow {
+    display: contents;
+  }
+  #match #me {
+    grid-area: 3/1/4/2;
+    padding: 8px 0;
+  }
+  #match #memana {
+    grid-area: 3/2/4/3;
+    justify-content: center;
+    padding: 8px 0;
+  }
+  #match .deck3d {
+    width: 104px;
+    height: 100px;
+  }
+  #match .stack {
+    left: 20px;
+    top: 8px;
+    width: 58px;
+    height: 82px;
+  }
+  #match .crystals {
+    max-width: 112px;
+    min-height: 34px;
+  }
+  #match .crystals i {
+    width: 23px;
+    height: 35px;
+  }
+  #foehand .back {
+    width: 36px;
+    height: 52px;
+  }
+  #match > .game {
+    grid-area: 1/3/3/4;
+    justify-content: flex-start;
+    perspective: 1500px;
+    perspective-origin: 50% 30%;
+    min-height: 0;
+    gap: 3px;
+    padding-top: 2px;
+  }
+  #match #board {
+    transform: rotateX(24deg);
+    transform-origin: 50% 0;
+    flex: none;
+    margin-top: 4px;
+  }
+  #match #hand {
+    grid-area: 3/3/4/4;
+    width: 100%;
+    align-self: end;
+    padding: 18px 6px 6px;
+    z-index: 3;
+    margin: 0 auto;
+  }
+  #match > .bar {
+    grid-area: 3/4/4/5;
+    align-self: end;
+    justify-content: flex-end;
+    align-content: flex-end;
+    padding-bottom: 4px;
+    z-index: 2;
+  }
+  #match > .bar button {
+    font-size: 16px;
+    padding: 8px 11px;
+  }
+  #match > small {
+    display: none;
+  }
+  body.classic #match::before,
+  body.classic #match > .foerow,
+  body.classic #hand,
+  body.classic #me,
+  body.classic #memana {
+    display: none !important;
+  }
+  body.inmatch.hasside {
+    padding-left: 14px !important;
+  }
+  body.inmatch #side {
+    top: var(--st, 220px);
+    bottom: var(--sb, 150px);
+    left: 14px;
+    width: 240px;
+    box-sizing: border-box;
+  }
+  #chat,
+  body.hasprofile #chat {
+    width: 250px;
+  }
+  body.inmatch.chaton #chat {
+    bottom: var(--cb, 104px);
+  }
+  body.inmatch.chaton #chatmsgs {
+    height: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  body:is(.inmatch, .infour) #chatbtn {
+    bottom: auto;
+    top: 62px;
+  }
+  #chat h3 {
+    display: block;
+  }
+}
+@media (max-width: 999px), (max-height: 479px) {
+  #match > small {
+    font-size: 15px;
+  }
+  body.inmatch #profilebtn,
+  body.inmatch #nightbtn {
+    display: none;
+  }
+  #board,
+  #wboard {
+    border-width: 10px;
+  }
+}
+@media (max-width: 700px) {
+  h1 {
+    font-size: 31px;
+  }
+  #topbar {
+    gap: 8px;
+    right: 8px;
+  }
+  #stats {
+    font-size: 20px;
+    gap: 9px;
+  }
+  #hearts span {
+    font-size: 24px;
+  }
+  .card {
+    width: 152px;
+    min-height: 236px;
+  }
+  .big {
+    width: min(300px, 86vw);
+  }
+  #menugrid .big {
+    width: auto;
+    font-size: 19px;
+  }
+  #menugrid :is(#livebtn, #opts) {
+    font-size: 18px;
+  }
+  .node {
+    --f: 58px;
+    width: 104px;
+  }
+  .node.finalnode {
+    --f: 80px;
+  }
+  .p,
+  .p.w,
+  .p.b {
+    box-shadow:
+      0 3px 0 var(--e),
+      0 5px 5px #0009,
+      inset 0 0 0 2px var(--i),
+      inset 0 0 0 4px var(--c),
+      inset 0 0 0 5px var(--i);
+    translate: 0 -2px;
+  }
+}

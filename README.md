@@ -1,0 +1,41 @@
+# Damas RogueLike
+
+Jogo de damas portuguesas com baralhos, em JavaScript puro (ES modules), sem passo de build.
+
+Jogar: https://vascoandradework.github.io/damas-roguelike/
+
+## Correr no computador
+
+Os módulos não abrem com duplo clique no `index.html`; é preciso um servidor local:
+
+    npm run dev        # ou: python3 -m http.server
+
+Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
+
+## Onde está cada coisa
+
+| Pasta | Conteúdo |
+|---|---|
+| `index.html` | só a estrutura dos ecrãs |
+| `styles/base/` | layout, cartas, animações |
+| `styles/tema/` | aspeto "Taverna", um ficheiro por área |
+| `src/main.js` | ponto de entrada: importa e arranca os módulos |
+| `src/core/` | regras, cartas, buffs, bot e estado partilhado |
+| `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores |
+| `src/ui/` | desenho do tabuleiro, efeitos, painéis |
+| `src/online/` | salas, ao vivo, contas (Firebase) |
+| `src/art/`, `src/audio/` | ilustrações SVG e som |
+| `assets/` | fontes e sons |
+
+A ordem dos `<link>` no `index.html` conta (os de baixo sobrepõem-se).
+
+## Convenções
+
+- Cada ficheiro declara o que usa com `import`.
+- O que corre no arranque fica em `export function init()`, chamado pelo `main.js`.
+- Valores alterados por vários módulos vivem em `shared` (`src/core/state.js`).
+
+## Dívida conhecida
+
+`core/` não depende de mais nada, mas `ui/`, `game/` e `online/` ainda se importam em ciclo.
+O próximo passo é separar o estado do jogo do desenho no ecrã.

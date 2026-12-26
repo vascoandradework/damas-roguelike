@@ -1,0 +1,69 @@
+/* botões de madeira com latão */
+.big,
+.bar button,
+.buy,
+#chat button,
+#chatbtn,
+#nightbtn,
+#profilebtn,
+#seedbtn,
+#livelist button {
+  font:
+    400 18px/1.15 Gloock,
+    Georgia,
+    serif;
+  color: #fbe7b8;
+  background: linear-gradient(#7a4526, #542a14);
+  border: 2px solid var(--br);
+  border-radius: 7px;
+  box-shadow:
+    inset 0 2px 0 #ffffff30,
+    0 4px 9px #0008;
+  cursor: pointer;
+  padding: 9px 16px;
+  transition:
+    filter 0.12s,
+    transform 0.12s;
+}
+.big {
+  font-size: 21px;
+  padding: 13px 18px;
+  width: 270px;
+}
+.big.main,
+.bar button.main {
+  background: linear-gradient(#c2352b, #7c130f);
+  color: #fff0cd;
+}
+:is(
+    .big,
+    .bar button,
+    .buy,
+    #chat button,
+    #chatbtn,
+    #nightbtn,
+    #profilebtn,
+    #seedbtn,
+    #livelist button
+  ):hover:not(:disabled) {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+:is(.big, .bar button, .buy, #chat button, #livelist button):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 6px #0008;
+}
+:focus-visible {
+  outline: 3px solid #ffd867;
+  outline-offset: 2px;
+}
+.big:disabled,
+.bar button:disabled,
+.buy:disabled {
+  opacity: 0.5;
+  filter: saturate(0.5);
+}
+#seedbtn {
+  font-size: 15px;
+  padding: 5px 12px;
+}

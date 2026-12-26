@@ -1,0 +1,539 @@
+/* --- acertos --- */
+aside {
+  gap: 0;
+}
+#prep {
+  max-width: 720px;
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 9px 14px;
+  padding: 22px 28px;
+  margin-top: 0;
+}
+#prep > * {
+  flex: 0 0 100%;
+  margin: 0;
+  text-align: center;
+  max-width: none;
+}
+#prep > .big {
+  flex: 0 0 auto;
+}
+#prep #pface {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+}
+.sticky {
+  width: auto;
+  padding: 10px 18px;
+  gap: 8px;
+}
+.sticky h2 {
+  margin: 0;
+  font-size: 24px;
+  color: #f7cf6b;
+}
+#nodes.wide .node {
+  --f: 60px;
+  width: 134px;
+}
+#nodes.wide .node.finalnode {
+  --f: 82px;
+}
+#nodes.wide .node small {
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+#nodes.wide .node b {
+  font-size: 16.5px;
+}
+@media (min-width: 900px) {
+  #aodds {
+    width: min(980px, 96vw);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #apick {
+    gap: 12px;
+  }
+  #map h1 {
+    margin-top: -48px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 480px) {
+  #match > .foerow {
+    align-content: start;
+    padding: 8px 10px;
+  }
+  #match #foe {
+    align-items: flex-start;
+    padding: 0;
+  }
+  #match #foe h2,
+  #match #me h2 {
+    white-space: nowrap;
+    width: max-content;
+    font-size: 20px;
+    position: relative;
+    z-index: 1;
+  }
+  #match .deck3d {
+    height: 74px;
+    width: 96px;
+  }
+  #match .stack {
+    top: 12px;
+    left: 20px;
+    width: 46px;
+    height: 66px;
+  }
+  #match > .foerow #foemana {
+    padding-top: 22px;
+    justify-content: center;
+  }
+  #match::before,
+  #match #me,
+  #match #memana {
+    align-self: end;
+    height: 122px;
+    box-sizing: border-box;
+  }
+  #match #me {
+    padding: 8px 0 0 10px;
+    align-items: flex-start;
+  }
+  #match #memana {
+    padding-top: 24px;
+  }
+  #match > .foerow #foehand {
+    height: 44px;
+    padding-top: 4px;
+  }
+  #foehand .back {
+    width: 30px;
+    height: 44px;
+  }
+  #match #hand {
+    padding: 14px 6px 16px;
+  }
+}
+.node b,
+.node small {
+  text-shadow:
+    0 0 3px #ecd6a2,
+    0 0 3px #ecd6a2,
+    0 0 5px #ecd6a2,
+    0 0 7px #ecd6a2;
+}
+html[data-theme='dark'] :is(.node b, .node small) {
+  text-shadow:
+    0 0 3px #cfb27a,
+    0 0 3px #cfb27a,
+    0 0 5px #cfb27a,
+    0 0 7px #cfb27a;
+}
+.ware {
+  align-items: center;
+}
+#pick {
+  padding-top: 62px;
+}
+#altar p {
+  margin: 0;
+}
+#aboost {
+  width: auto;
+}
+@media (max-width: 999px), (max-height: 479px) {
+  #topbar {
+    background: #24120ad9;
+    border-radius: 9px;
+    padding: 4px 8px;
+    top: 5px;
+    right: 6px;
+  }
+  body.inmatch {
+    padding: 52px 8px 8px;
+  }
+  body.inmatch #chatbtn {
+    top: 6px;
+    left: 8px;
+    right: auto;
+    bottom: auto;
+  }
+  #match {
+    gap: 7px;
+  }
+  #match > small {
+    display: none;
+  }
+  #match > .foerow {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 14px;
+    background: linear-gradient(#7a4526, #542a14);
+    border: 2px solid var(--br);
+    border-radius: 7px;
+    padding: 3px 10px;
+    box-sizing: border-box;
+  }
+  #match .hud {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    justify-content: flex-start;
+  }
+  #match .hud h2 {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  #match .deck3d {
+    width: 100px;
+    height: 100px;
+    zoom: 0.42;
+    flex: none;
+  }
+  #match .stack {
+    left: 18px;
+    top: 16px;
+    width: 64px;
+    height: 90px;
+  }
+  #foehand {
+    min-height: 0;
+    padding: 3px 0 0;
+    height: 40px;
+    overflow: hidden;
+  }
+  #foehand .back {
+    width: 26px;
+    height: 38px;
+  }
+  #match .manabox {
+    flex-direction: row;
+    gap: 7px;
+  }
+  #match .crystals {
+    min-height: 0;
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  #match .crystals i {
+    width: 15px;
+    height: 23px;
+  }
+  #match .manacount {
+    font-size: 17px;
+  }
+  #match > .merow {
+    grid-template: 'mana deck' auto 'hand hand' auto/1fr 1fr;
+    gap: 4px;
+  }
+  #memana {
+    grid-area: mana;
+    justify-content: flex-start;
+  }
+  #me {
+    grid-area: deck;
+  }
+  #match .merow .hud {
+    justify-content: flex-end;
+  }
+  #match .merow #hand {
+    grid-area: hand;
+    padding: 12px 8px 6px;
+    gap: 14px;
+    overflow-x: auto;
+    justify-content: safe center;
+    perspective: none;
+  }
+  #hand .card {
+    zoom: 0.7;
+  }
+  #match > .bar {
+    gap: 6px;
+  }
+  #match > .bar button {
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+  body.classic #match > .row {
+    display: none;
+  }
+}
+#log:empty {
+  display: none;
+}
+@media (min-width: 900px) {
+  #side {
+    box-sizing: border-box;
+    width: 216px;
+  }
+  body.hasside:not(.inmatch) {
+    padding-left: 244px !important;
+  }
+}
+@media (min-width: 1200px) {
+  body.chaton:not(.inmatch) {
+    padding-right: 292px;
+    box-sizing: border-box;
+  }
+  body.chaton:not(.inmatch) #chat {
+    bottom: 70px;
+  }
+  body.chaton:not(.inmatch) #chatmsgs {
+    flex: 1;
+    height: auto;
+  }
+}
+@media (min-height: 880px) and (min-width: 1100px) {
+  #nodes.wide .node {
+    --f: 84px;
+    width: 150px;
+  }
+  #nodes.wide .node.finalnode {
+    --f: 112px;
+  }
+  #nodes.wide .node b {
+    font-size: 21px;
+  }
+  #nodes.wide .node small {
+    font-size: 17px;
+  }
+  #nodes.wide .bufftag {
+    font-size: 16px;
+  }
+  #nodes.wide .node.done::before {
+    font-size: 76px;
+  }
+  #side,
+  #chat {
+    font-size: 18px;
+  }
+}
+@media (max-width: 999px), (max-height: 479px) {
+  body.inmatch #topbar {
+    background: none;
+    padding: 4px 2px;
+  }
+  #match {
+    gap: 5px;
+  }
+  #match > .game {
+    gap: 3px;
+  }
+  #match #status {
+    min-height: 0;
+    font-size: 18px;
+  }
+  #hand .card {
+    zoom: 0.62;
+  }
+  #match .merow #hand {
+    padding: 9px 8px 4px;
+    gap: 16px;
+  }
+  #match > .bar {
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  #match > .bar button {
+    font-size: 13px;
+    padding: 6px 7px;
+    white-space: nowrap;
+  }
+  #match > .bar:has(#devwin:not([hidden])) {
+    flex-wrap: wrap;
+  }
+}
+/* a mão guarda o espaço mesmo vazia, para o tabuleiro não mudar de tamanho */
+@media (min-width: 1000px) and (min-height: 480px) {
+  #match #hand {
+    min-height: 290px;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 999px), (max-height: 479px) {
+  #match .merow #hand {
+    min-height: 172px;
+  }
+}
+:is(#end, #gamble, #drawask, #wend, #history, #chal) > div :is(h2, p) {
+  margin: 0;
+}
+#gamble > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.word,
+#unlock h2,
+.uface b,
+.cast > b,
+.otile strong {
+  font-family: Gloock, Georgia, serif;
+  font-weight: 400;
+}
+.gbtn {
+  min-height: 44px;
+  min-width: 270px;
+  display: grid;
+  place-items: center;
+  color-scheme: light;
+}
+#perk {
+  position: fixed;
+  inset: 0;
+  z-index: 850;
+  overflow: auto;
+  background: #0b0402e6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 62px 14px 20px;
+}
+#perk > :first-child {
+  margin: auto 0 0;
+  color: #f7cf6b;
+  font-size: 30px;
+  text-align: center;
+}
+#perk > :last-child {
+  margin-bottom: auto;
+  flex: none;
+}
+/* cópias: cartas de vidro, meio transparentes */
+.card.copy,
+.card.copy.on {
+  background: linear-gradient(#5f93b066, #1b3a4e80);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  border-style: dashed;
+  box-shadow:
+    0 0 14px #9fdcff70,
+    inset 0 0 20px #cfeeff80;
+  color: #fff;
+  text-shadow:
+    0 1px 3px #001a28,
+    0 0 5px #001a28;
+}
+.card.copy .art {
+  opacity: 0.6;
+}
+.card.copy .tier,
+.card.copy.t1 .tier,
+.card.copy.t3 .tier,
+.card.copy.t4 .tier {
+  color: #dff4ff;
+}
+.card.copy .cost {
+  opacity: 0.9;
+}
+.card.copy.t4 {
+  background: linear-gradient(#a0203066, #3a081080);
+}
+.card.copy .edition {
+  opacity: 0.55;
+}
+#hand .card.copy.ready {
+  box-shadow:
+    0 0 16px 3px #ffce5caa,
+    inset 0 0 20px #cfeeff80;
+}
+.copywrap {
+  position: relative;
+}
+.copywrap .card {
+  cursor: default;
+}
+.copywrap .times {
+  position: absolute;
+  right: -10px;
+  top: -12px;
+  z-index: 7;
+  font:
+    400 24px/1 Gloock,
+    serif;
+  color: #fbe7b8;
+  background: #542a14;
+  border: 2px solid var(--br);
+  border-radius: 7px;
+  padding: 5px 9px;
+  box-shadow: 0 4px 8px #0009;
+}
+/* cor da carta = raridade: cinzento, azul, dourado, vermelho */
+.card.t1 {
+  --a: #6d7a86;
+  --b: #333c45;
+  --l: #d3dde6;
+  --v: #8fa0af;
+}
+.card.t2 {
+  --a: #1f63c9;
+  --b: #0b2a66;
+  --l: #9accff;
+  --v: #2f7fee;
+}
+.card.t3 {
+  --a: #c67a08;
+  --b: #5e3000;
+  --l: #ffd95f;
+  --v: #f09a10;
+}
+.card.t4 {
+  --a: #a31722;
+  --b: #4a070d;
+  --l: #ff8a80;
+  --v: #e01f2d;
+}
+.card,
+.card.on,
+.card.t4,
+.card.t4.on {
+  --t: var(--l);
+  background: linear-gradient(var(--a), var(--b));
+  border-color: var(--l);
+  color: #fff6e0;
+}
+.card .tier,
+.card.t1 .tier,
+.card.t2 .tier,
+.card.t3 .tier,
+.card.t4 .tier {
+  color: var(--l);
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000a;
+}
+.card .name,
+.card .desc {
+  text-shadow: 0 1px 2px #0009;
+}
+#hand .card.ready {
+  border-color: var(--l);
+}
+.card.on,
+#pool .card.on,
+#hand .card.on {
+  border-color: #ffce5c;
+}
+/* cópias: o mesmo, em vidro */
+.card.copy,
+.card.copy.on,
+.card.copy.t4,
+.card.copy.t4.on {
+  background: linear-gradient(
+    color-mix(in srgb, var(--v) 42%, #0000),
+    color-mix(in srgb, var(--b) 62%, #0000)
+  );
+  border-style: dashed;
+  border-color: var(--l);
+}
+.card.copy .tier,
+.card.copy.t1 .tier,
+.card.copy.t2 .tier,
+.card.copy.t3 .tier,
+.card.copy.t4 .tier {
+  color: var(--l);
+}

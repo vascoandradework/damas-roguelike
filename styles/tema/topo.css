@@ -1,0 +1,45 @@
+/* topo: vidas, moedas, perfil */
+#topbar {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  z-index: 900;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+}
+#topbar > * {
+  position: static !important;
+  transform: none;
+}
+#stats {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 16px;
+  font:
+    400 25px Gloock,
+    serif;
+  color: #f7cf6b;
+  text-shadow: 0 2px 3px #000;
+}
+#hearts span {
+  font-size: 30px;
+  color: #0007;
+  text-shadow: none;
+}
+#hearts span.on {
+  color: #e8392e;
+  text-shadow: 0 2px 3px #000;
+}
+#nightbtn,
+#profilebtn {
+  font-size: 16px;
+  padding: 6px 11px;
+}
+#eyes {
+  background: #24120ae0;
+  border: 1px solid var(--br);
+  font-size: 16px;
+}

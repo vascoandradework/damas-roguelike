@@ -1,0 +1,481 @@
+/* edições dos buffs: a carta inteira fica envolvida num efeito */
+.card.buffed {
+  position: relative;
+  isolation: isolate;
+  outline: 2px solid var(--ed);
+  outline-offset: 1px;
+  box-shadow: 0 0 16px var(--ed);
+}
+.edition {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.edition::before,
+.edition::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+@keyframes edSweep {
+  from {
+    background-position:
+      180% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -80% 0,
+      0 0;
+  }
+}
+@keyframes edFlow {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+@keyframes edSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes edPulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes edFall {
+  from {
+    background-position:
+      0 0,
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      40px 120px,
+      -30px 90px,
+      0 0;
+  }
+}
+@keyframes edRise {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      30px -130px,
+      -20px -90px;
+  }
+}
+@keyframes edRing {
+  from {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.bx-polida {
+  --ed: #dfe9f5;
+}
+.bx-polida .edition::before {
+  background:
+    linear-gradient(110deg, #0000 35%, #fff0 40%, #ffffffd0 50%, #fff0 60%, #0000 65%),
+    linear-gradient(160deg, #cfe4ff55, #ffffff11, #cfe4ff55);
+  background-size:
+    250% 100%,
+    100% 100%;
+  animation: edSweep 2.4s linear infinite;
+  mix-blend-mode: screen;
+}
+.bx-reciclada {
+  --ed: #35d07f;
+}
+.bx-reciclada .edition::before {
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg, #2fd07a88 0 20deg, #0000 20deg 60deg);
+  animation: edSpin 7s linear infinite;
+  mix-blend-mode: hard-light;
+  opacity: 0.55;
+}
+.bx-madrugadora {
+  --ed: #ff9a3d;
+}
+.bx-madrugadora .edition::before {
+  background: radial-gradient(
+    circle at 50% 108%,
+    #fff3b0ee 0,
+    #ff9a3dcc 25%,
+    #ff4f8b77 50%,
+    #0000 72%
+  );
+  mix-blend-mode: hard-light;
+  animation: edPulse 1.6s ease-in-out infinite alternate;
+}
+.bx-curiosa {
+  --ed: #3fe0e8;
+}
+.bx-curiosa .edition::before {
+  inset: -50%;
+  background: radial-gradient(circle at 30% 30%, #9ffcffdd 0 7%, #3fe0e866 13%, #0000 22%);
+  animation: edSpin 4s linear infinite;
+  mix-blend-mode: screen;
+}
+.bx-curiosa .edition::after {
+  background: #3fe0e833;
+  mix-blend-mode: color;
+}
+.bx-dourada {
+  --ed: #ffcc33;
+}
+.bx-dourada .edition::before {
+  background: linear-gradient(
+    135deg,
+    #8a5a00,
+    #ffd84a,
+    #fff6b8,
+    #e0a100,
+    #8a5a00,
+    #ffd84a,
+    #fff6b8
+  );
+  background-size: 200% 200%;
+  animation: edFlow 4s ease-in-out infinite alternate;
+  mix-blend-mode: color;
+  opacity: 0.9;
+}
+.bx-dourada .edition::after {
+  background: linear-gradient(115deg, #0000 40%, #fff7c2aa 50%, #0000 60%);
+  background-size: 250% 100%;
+  animation: edSweep 3s linear infinite;
+  mix-blend-mode: screen;
+}
+.bx-trevo {
+  --ed: #63e03a;
+}
+.bx-trevo .edition::before {
+  background:
+    radial-gradient(circle, #d8ff9a 0 2px, #0000 4px) 0 0/34px 42px,
+    radial-gradient(circle, #63e03a 0 3px, #0000 5px) 0 0/55px 61px,
+    linear-gradient(#2fa01a55, #63e03a22);
+  animation: edRise 5s linear infinite;
+}
+.bx-blindada {
+  --ed: #9fb4c8;
+}
+.bx-blindada .edition::before {
+  background:
+    repeating-linear-gradient(60deg, #0000 0 11px, #e8f2ffaa 11px 13px),
+    repeating-linear-gradient(-60deg, #0000 0 11px, #43586eaa 11px 13px);
+  mix-blend-mode: overlay;
+}
+.bx-blindada .edition::after {
+  border: 7px solid #8fa3b8;
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    inset 0 0 14px #000a;
+  background: radial-gradient(circle, #fff 0 2px, #556 3px, #0000 4px) 3px 3px / calc(100% - 6px)
+    calc(100% - 6px);
+}
+.bx-gelida {
+  --ed: #8fdcff;
+}
+.bx-gelida .edition::before {
+  background:
+    radial-gradient(circle, #fff 0 2px, #0000 3px) 0 0/31px 37px,
+    radial-gradient(circle, #cfefff 0 1px, #0000 2px) 0 0/19px 23px,
+    radial-gradient(ellipse at center, #0000 40%, #bfeaffdd 100%);
+  animation: edFall 6s linear infinite;
+}
+.bx-gelida .edition::after {
+  box-shadow: inset 0 0 22px 8px #e6f8ff;
+  background: #8fdcff33;
+}
+.bx-vampira {
+  --ed: #d3123c;
+}
+.bx-vampira .edition::before {
+  background: radial-gradient(ellipse at center, #0000 30%, #7a0019dd 85%, #2b0009 100%);
+  animation: edPulse 1.1s ease-in-out infinite alternate;
+}
+.bx-vampira .edition::after {
+  background: #b0002a55;
+  mix-blend-mode: multiply;
+}
+.bx-ladra {
+  --ed: #7a3cff;
+}
+.bx-ladra .edition::before {
+  background: repeating-linear-gradient(
+    125deg,
+    #12002acc 0 14px,
+    #0000 14px 34px,
+    #7a3cff77 34px 40px,
+    #0000 40px 62px
+  );
+  background-size: 200% 200%;
+  animation: edFlow 9s ease-in-out infinite alternate;
+  mix-blend-mode: multiply;
+}
+.bx-negativa {
+  --ed: #b9f;
+  filter: invert(1) hue-rotate(180deg) saturate(1.3);
+}
+.bx-negativa .edition::before {
+  background: linear-gradient(120deg, #0000 35%, #40206088 50%, #0000 65%), #10002022;
+  background-size: 250% 100%;
+  animation: edSweep 3s linear infinite;
+}
+.bx-eco {
+  --ed: #ff6ad5;
+}
+.bx-eco .edition::before,
+.bx-eco .edition::after {
+  inset: auto;
+  left: -10%;
+  top: 12%;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 5px solid #ff6ad5;
+  box-shadow:
+    0 0 14px #ff6ad5,
+    inset 0 0 14px #ff6ad5;
+  animation: edRing 2.2s linear infinite;
+}
+.bx-eco .edition::after {
+  animation-delay: -1.1s;
+}
+.bx-fantasma {
+  --ed: #e4f6ff;
+}
+.bx-fantasma .edition::before {
+  background:
+    radial-gradient(ellipse at 30% 30%, #fffc, #0000 45%),
+    radial-gradient(ellipse at 75% 70%, #d8f0ffcc, #0000 45%);
+  background-size: 180% 180%;
+  animation: edFlow 5s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.bx-fantasma .edition::after {
+  background: #dff2ff55;
+  animation: edPulse 1.8s ease-in-out infinite alternate;
+}
+.bx-recrutadora {
+  --ed: #ff4d3d;
+}
+.bx-recrutadora .edition::before {
+  background:
+    repeating-linear-gradient(45deg, #ff3b2faa 0 12px, #0000 12px 30px),
+    repeating-linear-gradient(-45deg, #ffd24a88 0 6px, #0000 6px 30px);
+  background-size: 200% 200%;
+  animation: edFlow 8s ease-in-out infinite alternate;
+  mix-blend-mode: hard-light;
+  opacity: 0.6;
+}
+.bx-holografica {
+  --ed: #ff7ae0;
+}
+.bx-holografica .edition::before {
+  background: linear-gradient(
+    125deg,
+    #ff0066,
+    #ffb300,
+    #e6ff00,
+    #00ff99,
+    #00cfff,
+    #7a3cff,
+    #ff0066,
+    #ffb300
+  );
+  background-size: 200% 200%;
+  animation: edFlow 3.5s ease-in-out infinite alternate;
+  mix-blend-mode: color;
+  opacity: 0.85;
+}
+.bx-holografica .edition::after {
+  background: repeating-linear-gradient(115deg, #0000 0 9px, #ffffff66 10px 12px, #0000 13px 22px);
+  background-size: 200% 200%;
+  animation: edFlow 5s linear infinite alternate-reverse;
+  mix-blend-mode: overlay;
+}
+@media (prefers-reduced-motion: reduce) {
+  .edition::before,
+  .edition::after {
+    animation: none !important;
+  }
+}
+/* o efeito fica forte no desenho e suave no texto, para se ler bem */
+.edition {
+  -webkit-mask-image: linear-gradient(
+    #000b 0 7%,
+    #0005 9% 22%,
+    #000 26% 68%,
+    #0003 74% 96%,
+    #000b 98%
+  );
+  mask-image: linear-gradient(#000b 0 7%, #0005 9% 22%, #000 26% 68%, #0003 74% 96%, #000b 98%);
+}
+.bx-dourada .edition::before {
+  opacity: 0.75;
+}
+.bx-holografica .edition::before {
+  opacity: 0.7;
+}
+.bx-blindada .edition::before {
+  opacity: 0.65;
+}
+.bx-ladra .edition::before {
+  opacity: 0.75;
+}
+.bx-fantasma .edition {
+  opacity: 0.8;
+}
+.card.bx-blindada .edition {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.card.bx-blindada .edition::before {
+  opacity: 0.35;
+}
+.buffdesc {
+  display: block;
+}
+#pick {
+  justify-content: center;
+  padding-top: 20px;
+}
+.bufftile {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  perspective: 700px;
+  width: 190px;
+}
+.bufftile b {
+  font-size: 19px;
+  margin-top: 16px;
+}
+.bcard {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 150px;
+  height: 215px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #3a2f55, #15101f);
+  border: 4px solid var(--ed);
+  box-shadow:
+    0 0 22px var(--ed),
+    10px 14px 0 -2px #0006;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.15s;
+  animation: bflip 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.bufftile:hover .bcard,
+.bufftile:focus-visible .bcard {
+  scale: 1.08;
+}
+.bicon {
+  font-size: 76px;
+  position: relative;
+  z-index: 3;
+  transform: translateZ(45px);
+  filter: drop-shadow(0 8px 6px #0009);
+  animation: bfloat 2.4s ease-in-out infinite alternate;
+}
+.bcard .edition {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@keyframes bflip {
+  from {
+    transform: rotateY(180deg) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes bfloat {
+  from {
+    translate: 0 -6px;
+  }
+  to {
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcard,
+  .bicon {
+    animation: none;
+  }
+}
+.node.finalnode {
+  border: 4px solid #ff1f33 !important;
+  background: linear-gradient(160deg, #ff1f3355, #7a001855), var(--bg);
+  animation: finalglow 1.1s ease-in-out infinite alternate;
+  opacity: 1 !important;
+}
+@keyframes finalglow {
+  from {
+    box-shadow: 0 0 10px #ff1f33;
+  }
+  to {
+    box-shadow: 0 0 34px 10px #ff1f33cc;
+  }
+}
+.bufftag.finaltag {
+  background: #c4001d;
+}
+.card.t4 {
+  background: linear-gradient(160deg, #ff6b6b, #b30020 45%, #4a0010);
+  position: relative;
+  box-shadow: 0 0 22px #ff2b3d;
+  outline: 3px solid #ff2b3d;
+  outline-offset: 1px;
+}
+.card.t4 .tier {
+  color: #c4001d;
+  background: #fff;
+}
+.card.t4 .cost {
+  background: radial-gradient(circle at 35% 30%, #ffb3b3, #c4001d 55%, #5a000d);
+  color: #fff;
+}
+.chip.t4 {
+  border-color: #ff2b3d;
+  box-shadow: 0 0 8px #ff2b3d;
+}
+.mcost .tier4 {
+  background: #c4001d;
+}
+#pick {
+  justify-content: flex-start;
+}
+#pick > :first-child {
+  margin-top: auto;
+}
+#pick > :last-child {
+  margin-bottom: auto;
+}

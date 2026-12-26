@@ -1,0 +1,147 @@
+/* pergaminho */
+#side,
+#chat,
+#prep,
+#settings,
+#lobby,
+#nodes,
+#end > div,
+#gamble > div,
+#history > div,
+#chal > div,
+#deckinfo > div,
+#drawask > div,
+#wend > div {
+  --bg: #ecd6a2;
+  --fg: #3a2010;
+  background: var(--par);
+  color: var(--fg);
+  border: 0;
+  border-radius: 6px;
+  box-shadow:
+    0 14px 30px #000a,
+    inset 0 0 40px #8a5a2455;
+  color-scheme: light;
+}
+:is(
+    #side,
+    #chat,
+    #prep,
+    #settings,
+    #lobby,
+    #end > div,
+    #gamble > div,
+    #history > div,
+    #chal > div,
+    #deckinfo > div,
+    #drawask > div,
+    #wend > div
+  )
+  :is(h1, h2, h3) {
+  color: #3a2010;
+  text-shadow: none;
+}
+#end,
+#history,
+#chal,
+#deckinfo,
+#drawask,
+#wend {
+  background: #0b0402cc;
+}
+#end > div,
+#gamble > div,
+#drawask > div,
+#wend > div {
+  padding: 26px 30px;
+}
+#prep,
+#settings,
+#lobby {
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 30px 28px;
+}
+#prep,
+#settings,
+#lobby,
+#modes {
+  margin-top: min(6vh, 50px);
+}
+#pface {
+  border: 5px solid #7a4a1d;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 5px 12px #0008;
+}
+select,
+input {
+  font: inherit;
+  color: #3a2010;
+  background: #fbefcf;
+  border: 2px solid #7a4a1d;
+  border-radius: 5px;
+  padding: 7px 9px;
+}
+.seedbox input,
+#authgate input,
+#chatin {
+  background: #fbefcf;
+  color: #3a2010;
+  border: 2px solid #7a4a1d;
+}
+.seedbox input {
+  font-family: Crimson, serif;
+}
+#authgate,
+#pick,
+#cover {
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 45%, var(--edge) 105%),
+    radial-gradient(ellipse 60% 70% at 50% 42%, var(--glow), transparent 75%), var(--wood);
+}
+#toast,
+.emote {
+  background: linear-gradient(#7a4526, #542a14);
+  border: 2px solid var(--br);
+  color: #fbe7b8;
+}
+#tip {
+  background: #24120a;
+  border-color: var(--br);
+  font:
+    16px/1.2 Crimson,
+    serif;
+  color: #f6e6c8;
+}
+#tip b {
+  font:
+    400 18px Gloock,
+    serif;
+  color: #f7cf6b;
+}
+.sticky,
+.mapbar,
+#apick > .bar {
+  background: #24120aeb;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.mapbar {
+  width: auto;
+  padding: 8px 12px;
+}
+.chip {
+  background: #fbefcf;
+  color: #3a2010;
+  font-size: 16px;
+  border-width: 2px;
+}
+.chip.t1 {
+  border-color: #8b6b45;
+}
+.orow,
+.crow,
+.hrow {
+  border-color: #7a4a1d88;
+}

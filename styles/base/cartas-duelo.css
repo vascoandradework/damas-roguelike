@@ -1,0 +1,186 @@
+/* cartas estilo duelo */
+.card {
+  --edge: #c9ccd4;
+  --c1: #aeb3bd;
+  --c2: #5d626d;
+  --rx: 0deg;
+  --ry: 0deg;
+  --rz: 0deg;
+  --dy: 0px;
+  --gx: 30%;
+  --gy: 0%;
+  position: relative;
+  box-sizing: border-box;
+  width: 180px;
+  min-height: 276px;
+  padding: 9px;
+  gap: 5px;
+  border: 4px solid var(--edge);
+  border-radius: 10px;
+  color: #17130f;
+  text-align: center;
+  background: linear-gradient(155deg, var(--c1), var(--c2));
+  box-shadow:
+    inset 0 0 0 2px #0006,
+    inset 0 0 0 4px #fff5,
+    0 2px 0 #0007,
+    0 10px 18px #0007;
+  transform: perspective(700px) translateY(var(--dy)) rotateZ(var(--rz)) rotateX(var(--rx))
+    rotateY(var(--ry));
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s;
+  flex: none;
+}
+.card.t2 {
+  --edge: #7db7ff;
+  --c1: #5aa0ee;
+  --c2: #173f86;
+}
+.card.t3 {
+  --edge: #ffd96a;
+  --c1: #f4c64b;
+  --c2: #8a560b;
+}
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx) var(--gy), #fff8, #fff0 45%);
+}
+.card.t3::after {
+  background:
+    radial-gradient(circle at var(--gx) var(--gy), #fffa, #fff0 40%),
+    linear-gradient(115deg, #fff0 35%, #ff9bf033 45%, #9bf6ff44 55%, #fff0 65%);
+}
+.card .tier {
+  background: #ece9e2;
+  color: #111;
+  border: 1px solid #0008;
+}
+.card.t2 .tier {
+  background: #dcebff;
+  color: #0b3a80;
+}
+.card.t3 .tier {
+  background: #fff0b8;
+  color: #6b4200;
+}
+.card .cost {
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #aee0ff, #1769d6 55%, #06265c);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 4px #0008;
+}
+.card .name {
+  display: block;
+  font:
+    700 15px Georgia,
+    serif;
+  background: linear-gradient(#fffaf0, #e3d5b4);
+  border: 1px solid #0009;
+  border-radius: 3px;
+  padding: 3px 4px;
+  text-align: left;
+}
+.card .art {
+  padding: 0;
+  border: 3px solid #d9c9a0;
+  border-radius: 2px;
+  outline: 1px solid #000;
+  aspect-ratio: 84/66;
+  overflow: hidden;
+  background: #000;
+}
+.card .art svg {
+  width: 100%;
+  height: 100%;
+}
+.card .type {
+  display: block;
+  font:
+    700 11px Georgia,
+    serif;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+.card .desc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  background: #f6ecd2;
+  border: 2px solid #8a7445;
+  border-radius: 3px;
+  padding: 5px;
+  font:
+    12px/1.3 Georgia,
+    serif;
+  min-height: 52px;
+}
+.card:hover:not(:disabled) {
+  --dy: -14px;
+  box-shadow:
+    inset 0 0 0 2px #0006,
+    0 18px 28px #0008,
+    0 0 16px var(--edge);
+  z-index: 3;
+}
+.card.on {
+  border-color: #5dffa8;
+  background: linear-gradient(155deg, var(--c1), var(--c2));
+  --dy: -22px;
+  box-shadow:
+    0 0 0 3px #5dffa8,
+    0 0 24px #5dffa8;
+  z-index: 4;
+}
+.card:disabled {
+  opacity: 1;
+  filter: grayscale(0.75) brightness(0.7);
+}
+#hand {
+  flex-wrap: nowrap;
+  gap: 0;
+  align-items: flex-start;
+  width: min(96vw, 760px);
+  max-width: none;
+  padding: 30px 12px 34px;
+  box-sizing: border-box;
+  perspective: 900px;
+}
+#hand .card:hover {
+  --rz: 0deg;
+  --dy: -28px;
+  z-index: 6;
+  transform: perspective(700px) translateY(var(--dy)) rotateX(var(--rx)) rotateY(var(--ry))
+    scale(1.1);
+}
+#hand .card:disabled:hover {
+  filter: grayscale(0.4) brightness(0.9);
+}
+#match > .game {
+  max-width: 760px;
+}
+#match #board {
+  width: min(92vw, 52vh, 500px);
+}
+#pool {
+  gap: 14px;
+}
+#pool .card.on {
+  --dy: 0px;
+  box-shadow:
+    0 0 0 2px #5dffa8,
+    0 0 14px #5dffa8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
