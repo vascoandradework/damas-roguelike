@@ -821,7 +821,7 @@ const lastPlayed=(P,no=1)=>P.played[P.played.length-no];
 const copyable=i=>i!==undefined&&!isMythic(CARDS[i][0]);
 const useOnce=(P,n)=>{(P.once||={})[n]=1;};
 CARDS.push(
- ['ADN','Copia a última carta que jogaste, com o buff: fica na tua mão e no teu baralho até ao fim da run. 1 vez por combate.',none,(s,col)=>{const P=s.pl[col],i=lastPlayed(P,2);if(!copyable(i))return;useOnce(P,'ADN');if(P.used)delete P.used[i];P.hand.push(i);(P.dna||=[]).push(i);},{can:(s,col)=>!s.pl[col].once?.ADN&&copyable(lastPlayed(s.pl[col]))}],
+ ['ADN','Copia a última carta que jogaste para o teu baralho até ao fim da run. 1 vez por combate.',none,(s,col)=>{const P=s.pl[col],i=lastPlayed(P,2);if(!copyable(i))return;useOnce(P,'ADN');if(P.used)delete P.used[i];P.deck.splice(Math.random()*(P.deck.length+1)|0,0,i);(P.dna||=[]).push(i);},{can:(s,col)=>!s.pl[col].once?.ADN&&copyable(lastPlayed(s.pl[col]))}],
  ['Planta-mestra','Repete o efeito da última carta que jogaste, com alvos ao acaso, sem gastar a mana dela.',none,(s,col)=>{const i=lastPlayed(s.pl[col],2);if(copyable(i))replay(s,col,i);},{can:(s,col)=>copyable(lastPlayed(s.pl[col]))}],
  ['Críptida','Faz uma cópia de cada carta que tens na mão (máximo 10).',none,(s,col)=>{const h=s.pl[col].hand;h.push(...h.filter(i=>copyable(i)).slice(0,10-h.length));},{can:(s,col)=>s.pl[col].hand.some(copyable)}],
  ['Mímico','A próxima carta que jogares acontece 3 vezes. 1 vez por combate.',none,(s,col)=>{const P=s.pl[col];useOnce(P,'Mímico');P.mime=1;},{can:(s,col)=>!s.pl[col].once?.['Mímico']}],
