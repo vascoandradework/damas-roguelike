@@ -495,6 +495,10 @@ body.hasside #histbtn{display:none}
 #clocks span{padding:2px 10px;border:2px solid #8885;border-radius:8px}
 #clocks span.on{border-color:#2fbf71}
 #clocks span.low{color:#e0262f}
+.spr.jaw{pointer-events:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 4px #000a)}
+.spr.jaw svg{width:100%}
+.spr.trapring{pointer-events:none;border-radius:50%;border:6px solid #ff3b30;background:radial-gradient(#ff3b3088,transparent 70%);opacity:0}
+.spr.trapmsg{pointer-events:none;white-space:nowrap;max-width:96vw;font:900 clamp(16px,4.5vw,28px) system-ui;color:#fff;background:#c2222b;border:3px solid #fff;border-radius:14px;padding:12px 20px;box-shadow:0 10px 30px #000a}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -559,7 +563,7 @@ const SQ=squares();
 function clone(s){
   const cp=o=>({deck:[...o.deck],hand:[...o.hand],mana:o.mana,lost:o.lost,lostK:o.lostK,fx:{...o.fx},turns:o.turns,played:[...o.played],mime:o.mime||0,...(o.once&&{once:{...o.once}}),...(o.dna&&{dna:[...o.dna]}),...(o.buffs&&{buffs:o.buffs,used:{...o.used},gold:o.gold})});
   return {b:s.b.map(row=>row.map(p=>p&&{c:p.c,k:p.k,fx:{...p.fx}})),turn:s.turn,quiet:s.quiet,
-    walls:{...s.walls},traps:{...s.traps},pl:{w:cp(s.pl.w),b:cp(s.pl.b)}};
+    walls:{...s.walls},traps:{...s.traps},boom:s.boom,pl:{w:cp(s.pl.w),b:cp(s.pl.b)}};
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function draw(s,col,n=1){const P=s.pl[col];while(n-->0&&P.deck.length)P.hand.push(P.deck.pop());}
@@ -654,7 +658,7 @@ function applyMove(s0,m){
     kill(s,a,d);P.mana+=1+(P.fx.loot>0?2:0);delete P.fx.loot;
   }
   const trap=s.traps[y+','+x];
-  if(trap&&trap!==col){bombed=true;delete s.traps[y+','+x];}
+  if(trap&&trap!==col){bombed=true;delete s.traps[y+','+x];s.boom={r:y,c:x,by:col,n:(s.boom?.n||0)+1};}
   if(bombed)kill(s,y,x);else if(y===last(col)){if(!p.k)P.mana+=KING_MANA;p.k=true;delete p.fx.recruit;}
   s.quiet=wasKing&&!m.taken.length?s.quiet+1:0;
   if(P.fx.extra>0){delete P.fx.extra;if(legalMoves(s).length)return s;}
@@ -1173,6 +1177,25 @@ function fly(e,frames,ms,opts={}){const a=e.animate(frames,{duration:ms,easing:'
 const centre=r=>[r.left+r.width/2,r.top+r.height/2];
 const squareEl=i=>$('board').children[flipped?63-i:i];
 
+// ---- armadilha disparada ----
+const JAWS=up=>`<svg viewBox="0 0 100 50"><path d="M2 ${up?48:2}L8 ${up?22:28}L20 ${up?40:10}L32 ${up?8:42}L44 ${up?38:12}L50 ${up?4:46}L56 ${up?38:12}L68 ${up?8:42}L80 ${up?40:10}L92 ${up?22:28}L98 ${up?48:2}Z" fill="#c9ced6" stroke="#3a3f47" stroke-width="3" stroke-linejoin="round"/></svg>`;
+let boomSeen='';
+function trapFx(me){
+  const b=S.boom;if(!b||$('match').hidden)return;
+  const key=matchNo+':'+b.n;if(key===boomSeen)return;boomSeen=key;
+  const sq=squareEl(b.r*8+b.c);if(!sq)return;
+  const rect=sq.getBoundingClientRect(),[x,y]=centre(rect),s=rect.width*1.7,still=calm();
+  const text=!vsBot&&!net?`As ${NAME[b.by]} caíram numa armadilha!`:b.by===me?'Caíste numa armadilha!':'O adversário caiu na tua armadilha!';
+  const banner=sprite('trapmsg',`🪤 ${text}`,innerWidth/2,innerHeight*.4);
+  fly(banner,[{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:'translate(-50%,-50%) scale(1.12)',opacity:1,offset:.12},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.85},{transform:'translate(-50%,-80%) scale(1)',opacity:0}],2300);
+  if(still)return;
+  fly(sprite('trapring','',x,y,s),[{transform:'scale(.2)',opacity:1},{transform:'scale(2)',opacity:0}],900,{delay:350});
+  // as mandíbulas abrem e fecham sobre a casa
+  for(const up of [true,false]){const d=up?1:-1,j=sprite('jaw',JAWS(up),x,y,s);
+    fly(j,[{transform:`translateY(${d*60}%)`,opacity:0},{transform:`translateY(${d*65}%)`,opacity:1,offset:.15},{transform:`translateY(${d*14}%)`,opacity:1,offset:.28},{transform:`translateY(${d*14}%)`,opacity:1,offset:.75},{transform:`translateY(${d*14}%) scale(1.15)`,opacity:0}],1500);}
+  $('board').animate([0,-9,8,-6,5,-3,0].map(v=>({transform:`translateX(${v}px)`})),{duration:450,delay:380,composite:'add'});
+}
+
 // ---- tabuleiro: compara o antes e o depois ----
 let shot=null;
 const snapshot=()=>({b:S.b.flat().map(p=>p&&{c:p.c,k:p.k,on:powersOf(p)}),walls:Object.keys(S.walls)});
@@ -1436,7 +1459,7 @@ function render(){
     e.append(el('span','state',!e.disabled?'✔ Pronta a jogar':short>0?`🔒 Falta ${short} de mana`:busy?'⏳ Espera':path.length>1?'⏳ Acaba a jogada':'✖ Sem alvo'));if(card?.h===h)e.classList.add('on');
     tipOn(e,buffTip(i,S.pl[me].buffs?.[i],`Custa ${costOf(S,me,i)} de mana. `));e.onclick=()=>choose(h,i);hand.append(e);});
   fan();
-  boardFx();drawFx(me);
+  boardFx();drawFx(me);trapFx(me);
   $('cancel').hidden=!card;
   $('pass').hidden=busy||moves.length>0;
   if(res)finish(res);
