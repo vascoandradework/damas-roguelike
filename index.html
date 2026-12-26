@@ -374,6 +374,12 @@ body.hasside #histbtn{display:none}
 @media(min-width:900px){
 #watch:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"title title" "status status" "board top" "board bottom" "back bottom";column-gap:20px;row-gap:8px;justify-items:center;align-content:start}
 #wtitle{grid-area:title}#wstatus{grid-area:status}#wboard{grid-area:board;align-self:start}#wtop{grid-area:top}#wbottom{grid-area:bottom;align-self:start}#wback{grid-area:back}}
+#wend{position:fixed;inset:0;z-index:960;background:#000a;display:grid;place-items:center;padding:16px}
+#wend>div{background:var(--bg);color:var(--fg);border:3px solid var(--dark);border-radius:16px;padding:18px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#wend h2,#wend p{margin:0}
+.mcost{display:block;font-size:12px;margin-top:2px}
+.mcost b{color:#fff;border-radius:6px;padding:0 6px}
+.mcost .tier1{background:#6f747c}.mcost .tier2{background:#2f6fd0}.mcost .tier3{background:#a87a14}
 </style></head><body>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
 <div id="menu" class="screen">
@@ -620,7 +626,7 @@ const CARDS=[
  // Combinações
  ['Treino','Todos os teus recrutas passam a peças normais.',none,(s,col)=>{for(const q of mine(p=>has(p,'recruit'))(s,col))delete at(s,q).fx.recruit;}],
  ['Estandarte','Todos os teus recrutas ganham escudo.',none,(s,col)=>{for(const q of mine(p=>has(p,'recruit'))(s,col))at(s,q).fx.shield=PERM;}],
- ['Formação','Dá escudo a uma peça tua e a uma aliada vizinha na diagonal.',[mine((p,r,c,s)=>allies(s,[r,c]).length>0),(s,col,[a])=>allies(s,a)],(s,col,[a,b])=>{at(s,a).fx.shield=PERM;at(s,b).fx.shield=PERM;}],
+ ['Formação','Dá escudo a uma peça tua. Moeda: se sair cara, a aliada vizinha também ganha.',[mine((p,r,c,s)=>allies(s,[r,c]).length>0),(s,col,[a])=>allies(s,a)],(s,col,[a,b],r)=>{at(s,a).fx.shield=PERM;if(r.win)at(s,b).fx.shield=PERM;}],
  ['Oferenda','Sacrifica uma peça tua: ganhas 2 de mana e compras 1 carta.',[mine()],(s,col,[q])=>{kill(s,q[0],q[1]);s.pl[col].mana+=2;draw(s,col);}],
  ['Tributo','Ganhas 1 de mana por cada peça tua com escudo, bomba, herança ou herdeiro (máx. 3).',none,(s,col)=>{s.pl[col].mana+=Math.min(3,blessed(s,col));}],
  ['Detonar','Explode uma peça-bomba tua e destrói até 2 simples inimigas vizinhas.',[mine((p,r,c,s)=>has(p,'bomb')&&victims(s,[r,c],p.c).length>0)],(s,col,[q])=>{const v=shuffle(victims(s,q,col)).slice(0,2);kill(s,q[0],q[1]);for(const [r,c] of v)kill(s,r,c);}],
@@ -642,6 +648,7 @@ const BAD=['frozen','pacified','heavy'],GOOD=['shield','fort','bomb','bounty','h
 const cursed=(s,col)=>mine(p=>BAD.some(n=>has(p,n)))(s,col);
 const two=(f)=>[f,(s,col,[a])=>f(s,col).filter(q=>''+q!==''+a)];
 const COIN={game:'coin'},D=need=>({game:'dice',need}),RPS={game:'rps'};
+CARDS.find(c=>c[0]==='Formação')[4]=COIN;
 const hasMen=(s,col)=>foeMen(s,col).length>0, hasDeck=(s,col)=>s.pl[col].deck.length>0, room=(s,col)=>homeFree(s,col).length>0, foeHand=(s,col)=>s.pl[other(col)].hand.length>0;
 CARDS.push(
  // moeda ao ar
@@ -1797,7 +1804,7 @@ function drawEditor(){
     e.onclick=()=>{editing=editing.includes(n)?editing.filter(x=>x!==n):[...editing,n];drawEditor();};box.append(e);
   });
 }
-let matchNo=0;
+let matchNo=0,lastEnd=null;
 // modo dev: dois cliques nas moedas para escrever o valor
 $('coins').ondblclick=()=>{
   if(!devOn||$('coinsin'))return;
@@ -1834,7 +1841,7 @@ function loseLife(){
 }
 const overText='Ficaste sem vidas. Escolhe um baralho e começa uma campanha nova.';
 function finish(res){
-  if(ended)return;ended=true;
+  if(ended)return;ended=true;lastEnd={no:matchNo,res};
   const mine=net?net.color:vsBot?'w':null;
   const kind=res==='draw'?'draw':!mine||res===mine?'win':'lose';
   let got=[];
@@ -1993,7 +2000,7 @@ addEventListener('pagehide',()=>{const n=net;if(!n?.room)return;
   else if(n.color==='w'&&!n.started)fetch(roomURL(n.room),{method:'DELETE',keepalive:true});});
 function left_(n){
   if(net!==n||ended)return;
-  ended=true;netClose();$('gamble').hidden=true;popup('Vitória!','O adversário saiu da partida.',null,menu);
+  ended=true;lastEnd={no:matchNo,res:n.color,quit:true};netClose();$('gamble').hidden=true;popup('Vitória!','O adversário saiu da partida.',null,menu);
 }
 async function receive(n,m){
   const g=gen;
@@ -2228,9 +2235,10 @@ async function beat(){
 }
 function stopGame(){
   const g=game;game=null;if(!g?.host)return;
-  const gone=()=>dbCall(url('/'+g.id),'DELETE').catch(()=>{});
-  // no fim da partida, os espetadores ainda veem a última jogada
-  if(ended&&g.no===matchNo&&result(S))dbCall(url(`/${g.id}/info`),'PATCH',{state:picture(),at:SV}).finally(()=>setTimeout(gone,6000));else gone();
+  // como acabou: resultado, adversário que saiu ou quem estava a jogar a abandonar
+  const e=lastEnd?.no===g.no?lastEnd:null,same=g.no===matchNo;
+  const over=e?{res:e.res,quit:e.quit?(e.res==='w'?'b':'w'):''}:same&&result(S)?{res:result(S),quit:''}:{res:g.net?'b':'',quit:'w'};
+  dbCall(url(`/${g.id}/info`),'PATCH',{over,...(same?{state:picture()}:{}),at:SV}).catch(()=>{}).finally(()=>setTimeout(()=>dbCall(url('/'+g.id),'DELETE').catch(()=>{}),20000));
 }
 
 // --- lista de jogos ---
@@ -2245,7 +2253,7 @@ async function list(){
       if(id==='_clock')continue;
       const age=g.info?now()-g.info.at:Infinity;
       if(age>60000){dbCall(url('/'+id),'DELETE').catch(()=>{});continue;}
-      if(age>20000||game?.id===id)continue;n++;
+      if(age>20000||game?.id===id||g.info.over)continue;n++;
       const b=el('button','big',`${String(g.info.w).slice(0,20)} vs ${String(g.info.b).slice(0,20)}`);
       b.append(el('small','',`${String(g.info.title).slice(0,30)} · 👁 ${count(g.spec)} · Assistir`));b.onclick=()=>watch(id);box.append(b);
     }
@@ -2256,6 +2264,19 @@ async function list(){
 function openLive(){netClose();show('live');$('livelist').innerHTML='<p>A procurar jogos…</p>';list();}
 
 // --- assistir ---
+function announce(i){
+  const names={w:String(i.w).slice(0,20),b:String(i.b).slice(0,20)},{res,quit}=i.over;
+  const title=res==='draw'?'🤝 Empate!':names[res]?`🏆 Vitória de ${names[res]}!`:'A partida terminou.';
+  const why=names[quit]?`${names[quit]} saiu da partida.`:res==='draw'?`${names.w} e ${names.b} empataram.`:names[res]?`${names[res]} (${NAME[res].toLowerCase()}) venceu ${names[res==='w'?'b':'w']}.`:'';
+  $('wstatus').textContent=title;endBox(title,why);
+}
+function endBox(title,text){
+  $('wend')?.remove();if($('watch').hidden)return;$('wstatus').textContent=title;
+  const box=el('div',''),card=el('div','');box.id='wend';box.setAttribute('role','alertdialog');box.setAttribute('aria-label',title);
+  const back=el('button','big main','👁 Ver outros jogos'),stay=el('button','big','Ver o tabuleiro final');
+  back.onclick=()=>{box.remove();openLive();};stay.onclick=()=>box.remove();
+  card.append(el('h2','',title),el('p','',text),back,stay);box.append(card);document.body.append(box);
+}
 function watch(id){
   window.watchLog=null;watching={id,plays:null,board:null,moved:[],hands:{}};resetChat();show('watch');
   for(const x of ['wboard','wtop','wbottom'])$(x).innerHTML='';
@@ -2278,8 +2299,8 @@ async function refresh(w){
   try{
     const node=await dbCall(url('/'+w.id));
     if(watching===w){
-      if(!node?.info){w.over=true;w.es.close();if(!w.result)$('wstatus').textContent='A partida terminou.';}
-      else draw_(w,node);
+      if(!node?.info){w.over=true;w.es.close();endBox('A partida terminou.','Os jogadores saíram.');}
+      else{draw_(w,node);if(node.info.over){w.over=true;w.es.close();announce(node.info);}}
     }
   }catch{$('wstatus').textContent='Ligação instável, a tentar outra vez…';}
   w.busy=false;if(w.again){w.again=false;refresh(w);}
@@ -2323,7 +2344,7 @@ function draw_(w,node){
   w.plays=s.plays;
   eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;showChat(node.chat);
 }
-function leaveWatch(){const w=watching;watching=null;window.watchLog=null;hideTip();if(!w)return;w.es?.close();dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
+function leaveWatch(){const w=watching;watching=null;window.watchLog=null;hideTip();$('wend')?.remove();if(!w)return;w.es?.close();dbCall(url(`/${w.id}/spec/${me}`),'DELETE').catch(()=>{});}
 $('livebtn').onclick=openLive;
 $('wback').onclick=openLive;
 
@@ -2351,7 +2372,8 @@ let plays=0;
 // só os poderes usados; passar o rato (ou tocar) mostra o que fazem
 function add(e){
   const [name,desc]=CARDS[e.i],row=el('button','move '+e.col,`🃏 ${NAME[e.col]}: ${name}${e.res?' · '+e.res:''}`);row.type='button';
-  tipOn(row,[[name,desc,name]]);row.onclick=()=>showTip(row,row.tipLines);list.prepend(row);
+  const k=COST[e.i],info=el('span','mcost');info.append(el('b','tier'+k,TIER[k]),el('span','',` · 💎 ${k} de mana`));row.append(info);
+  tipOn(row,[[name,`${TIER[k]} · ${k} de mana. ${desc}`,name]]);row.onclick=()=>showTip(row,row.tipLines);list.prepend(row);
 }
 let seen='';
 function follow(){
