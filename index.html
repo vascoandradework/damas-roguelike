@@ -715,6 +715,21 @@ html[data-theme=dark] :is(.node b,.node small){text-shadow:0 0 3px #cfb27a,0 0 3
 .gbtn{min-height:44px;min-width:270px;display:grid;place-items:center;color-scheme:light}
 #perk{position:fixed;inset:0;z-index:850;overflow:auto;background:#0b0402e6;display:flex;flex-direction:column;align-items:center;gap:20px;padding:62px 14px 20px}
 #perk>:first-child{margin:auto 0 0;color:#f7cf6b;font-size:30px;text-align:center}#perk>:last-child{margin-bottom:auto;flex:none}
+/* cópias: cartas de vidro, meio transparentes */
+.card.copy,.card.copy.on{background:linear-gradient(#5f93b066,#1b3a4e80);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border-style:dashed;box-shadow:0 0 14px #9fdcff70,inset 0 0 20px #cfeeff80;color:#fff;text-shadow:0 1px 3px #001a28,0 0 5px #001a28}
+.card.copy .art{opacity:.6}.card.copy .tier,.card.copy.t1 .tier,.card.copy.t3 .tier,.card.copy.t4 .tier{color:#dff4ff}.card.copy .cost{opacity:.9}
+.card.copy.t4{background:linear-gradient(#a0203066,#3a081080)}.card.copy .edition{opacity:.55}
+#hand .card.copy.ready{box-shadow:0 0 16px 3px #ffce5caa,inset 0 0 20px #cfeeff80}
+.copywrap{position:relative}.copywrap .card{cursor:default}.copywrap .times{position:absolute;right:-10px;top:-12px;z-index:7;font:400 24px/1 Gloock,serif;color:#fbe7b8;background:#542a14;border:2px solid var(--br);border-radius:7px;padding:5px 9px;box-shadow:0 4px 8px #0009}
+/* cor da carta = raridade: cinzento, azul, dourado, vermelho */
+.card.t1{--a:#6d7a86;--b:#333c45;--l:#d3dde6;--v:#8fa0af}.card.t2{--a:#1f63c9;--b:#0b2a66;--l:#9accff;--v:#2f7fee}.card.t3{--a:#c67a08;--b:#5e3000;--l:#ffd95f;--v:#f09a10}.card.t4{--a:#a31722;--b:#4a070d;--l:#ff8a80;--v:#e01f2d}
+.card,.card.on,.card.t4,.card.t4.on{--t:var(--l);background:linear-gradient(var(--a),var(--b));border-color:var(--l);color:#fff6e0}
+.card .tier,.card.t1 .tier,.card.t2 .tier,.card.t3 .tier,.card.t4 .tier{color:var(--l);font-size:13px;text-shadow:0 1px 2px #000a}
+.card .name,.card .desc{text-shadow:0 1px 2px #0009}
+#hand .card.ready{border-color:var(--l)}.card.on,#pool .card.on,#hand .card.on{border-color:#ffce5c}
+/* cópias: o mesmo, em vidro */
+.card.copy,.card.copy.on,.card.copy.t4,.card.copy.t4.on{background:linear-gradient(color-mix(in srgb,var(--v) 42%,#0000),color-mix(in srgb,var(--b) 62%,#0000));border-style:dashed;border-color:var(--l)}
+.card.copy .tier,.card.copy.t1 .tier,.card.copy.t2 .tier,.card.copy.t3 .tier,.card.copy.t4 .tier{color:var(--l)}
 </style></head><body>
 <div id="topbar"></div>
 <div id="stats" hidden><div id="hearts"></div><div id="coins"></div></div>
@@ -778,7 +793,7 @@ const has=(p,n)=>p.fx[n]>0;
 const squares=()=>{const l=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(dark(r,c))l.push([r,c]);return l;};
 const SQ=squares();
 function clone(s){
-  const cp=o=>({deck:[...o.deck],hand:[...o.hand],mana:o.mana,lost:o.lost,lostK:o.lostK,fx:{...o.fx},turns:o.turns,played:[...o.played],mime:o.mime||0,...(o.once&&{once:{...o.once}}),...(o.dna&&{dna:[...o.dna]}),...(o.buffs&&{buffs:o.buffs,used:{...o.used},gold:o.gold})});
+  const cp=o=>({deck:[...o.deck],hand:[...o.hand],mana:o.mana,lost:o.lost,lostK:o.lostK,fx:{...o.fx},turns:o.turns,played:[...o.played],...(o.free&&{free:{...o.free}}),...(o.once&&{once:{...o.once}}),...(o.made&&{made:[...o.made]}),...(o.buffs&&{buffs:o.buffs,used:{...o.used},gold:o.gold})});
   return {b:s.b.map(row=>row.map(p=>p&&{c:p.c,k:p.k,fx:{...p.fx}})),turn:s.turn,quiet:s.quiet,
     walls:{...s.walls},traps:{...s.traps},boom:s.boom,pl:{w:cp(s.pl.w),b:cp(s.pl.b)}};
 }
@@ -855,7 +870,7 @@ function endTurn(s){
   const col=s.turn;
   for(const row of s.b)for(const p of row)if(p)for(const k in p.fx)if(p.fx[k]<PERM&&--p.fx[k]<=0)delete p.fx[k];
   for(const k in s.walls)if(--s.walls[k]<=0)delete s.walls[k];
-  for(const c of ['w','b']){const f=s.pl[c].fx;for(const k of ['charge','ghost','calm','anyCap','peace','extra','loot'])if(f[k]>0&&--f[k]<=0)delete f[k];}
+  for(const c of ['w','b']){const f=s.pl[c].fx;for(const k of ['charge','ghost','calm','anyCap','peace','extra','loot','mimic'])if(f[k]>0&&--f[k]<=0)delete f[k];}
   s.pl[col].turns++;
   s.turn=other(col);
   const P=s.pl[s.turn];
@@ -1055,7 +1070,7 @@ const LEGEND=['Jogada dupla','Raio','Nevasca','Milícia','Detonar','Reforço','C
 const RARE=['Peça-bomba','Trégua','Armadilha','Investida','Congelar','Carteirista','Paraquedista','Herdeiro','Formação','Estandarte','Estilhaçar','Barricada','Escudo','Fortaleza','Estudo','Último fôlego',
  'Tudo ou nada','Salto de fé','Reforço incerto','Dado gelado','Cavalaria','Sorte grande','Braço de ferro','Desafio','Honra','Ilusão','Exílio','Correntes','Fosso','Dissipar','Amnésia','Colheita','Alistamento'];
 // ---- míticas: só saem no boss final ----
-const MYTHIC=['ADN','Planta-mestra','Críptida','Mímico','Perkeo'];
+const MYTHIC=['ADN','Planta-mestra','Espelho','Mímico','Perkeo'];
 const isMythic=n=>MYTHIC.includes(n);
 const poolNames=()=>CARDS.map(c=>c[0]).filter(n=>!isMythic(n));
 // alvos válidos ao acaso, para repetir uma carta
@@ -1070,16 +1085,24 @@ function replay(s,col,i){
 }
 // a última carta jogada antes desta (no = posição a contar do fim)
 const lastPlayed=(P,no=1)=>P.played[P.played.length-no];
-const copyable=i=>i!==undefined&&!isMythic(CARDS[i][0]);
-const useOnce=(P,n)=>{(P.once||={})[n]=1;};
+const copyable=i=>i!==undefined;
+// limites só para o jogo não encravar: 20 cartas na mão e 5 repetições
+const HAND_CAP=20,ECHO_CAP=5;
+// a carta da mão que o jogador escolheu; o bot escolhe a mais cara
+const fromHand=(P,ch)=>P.hand.includes(ch?.card)?ch.card:[...P.hand].sort((a,b)=>COST[b]-COST[a])[0];
+// uma cópia é a mesma carta com o número negativo (-1-i): distingue-se no visual e fica no baralho da run
+const isCopy=i=>i<0,baseOf=i=>i<0?-1-i:i,copyOf=i=>i<0?i:-1-i;
+const keep=(P,i)=>{(P.made||=[]).push(baseOf(i));};
+const toHand=(P,...l)=>{for(const i of l.slice(0,Math.max(0,HAND_CAP-P.hand.length))){P.hand.push(copyOf(i));keep(P,i);}};
 CARDS.push(
- ['ADN','Copia a última carta que jogaste para o teu baralho até ao fim da run. 1 vez por combate.',none,(s,col)=>{const P=s.pl[col],i=lastPlayed(P,2);if(!copyable(i))return;useOnce(P,'ADN');if(P.used)delete P.used[i];P.deck.splice(Math.random()*(P.deck.length+1)|0,0,i);(P.dna||=[]).push(i);},{can:(s,col)=>!s.pl[col].once?.ADN&&copyable(lastPlayed(s.pl[col]))}],
- ['Planta-mestra','Repete o efeito da última carta que jogaste, com alvos ao acaso, sem gastar a mana dela.',none,(s,col)=>{const i=lastPlayed(s.pl[col],2);if(copyable(i))replay(s,col,i);},{can:(s,col)=>copyable(lastPlayed(s.pl[col]))}],
- ['Críptida','Faz uma cópia de cada carta que tens na mão (máximo 10).',none,(s,col)=>{const h=s.pl[col].hand;h.push(...h.filter(i=>copyable(i)).slice(0,10-h.length));},{can:(s,col)=>s.pl[col].hand.some(copyable)}],
- ['Mímico','A próxima carta que jogares acontece 3 vezes. 1 vez por combate.',none,(s,col)=>{const P=s.pl[col];useOnce(P,'Mímico');P.mime=1;},{can:(s,col)=>!s.pl[col].once?.['Mímico']}],
- ['Perkeo','Escolhe uma carta da tua mão: ganhas uma cópia dela e a mana que ela custa.',none,(s,col,ch)=>{const h=s.pl[col].hand,i=h.includes(ch?.card)&&copyable(ch.card)?ch.card:h.filter(copyable).sort((a,b)=>COST[b]-COST[a])[0];if(i===undefined)return;h.push(i);gain(s,col,COST[i]);},{can:(s,col)=>s.pl[col].hand.some(copyable)}],
+ ['ADN','Escolhe uma carta da tua mão: ganhas 1 cópia dela.',none,(s,col,ch)=>{const P=s.pl[col],i=fromHand(P,ch);if(i!==undefined)toHand(P,i);},{pick:1,can:(s,col)=>s.pl[col].hand.length>1}],
+ ['Planta-mestra','Até ao fim do combate, todas as cartas que jogares acontecem mais 1 vez. Acumula.',none,(s,col)=>{const f=s.pl[col].fx;f.echo=Math.min(ECHO_CAP,(f.echo||0)+1);},{can:(s,col)=>(s.pl[col].fx.echo||0)<ECHO_CAP}],
+ ['Espelho','Escolhe uma carta da tua mão: todas as outras tornam-se cópias dela.',none,(s,col,ch)=>{const P=s.pl[col],i=fromHand(P,ch);if(i===undefined)return;P.hand=P.hand.map(c=>{if(baseOf(c)===baseOf(i))return c;keep(P,i);return copyOf(i);});},{pick:1,can:(s,col)=>s.pl[col].hand.length>1}],
+ ['Mímico','Neste turno, todas as cartas que jogares voltam à tua mão.',none,(s,col)=>{s.pl[col].fx.mimic=1;},{can:(s,col)=>!s.pl[col].fx.mimic}],
+ ['Perkeo','Escolhe uma carta da tua mão: ganhas 2 cópias e ela custa 0 até ao fim do combate.',none,(s,col,ch)=>{const P=s.pl[col],i=fromHand(P,ch);if(i===undefined)return;toHand(P,i,i);(P.free||={})[baseOf(i)]=1;},{pick:1,can:(s,col)=>s.pl[col].hand.length>1}],
 );
 const COST=CARDS.map(c=>MYTHIC.includes(c[0])?4:LEGEND.includes(c[0])?3:RARE.includes(c[0])?2:1);
+CARDS.forEach((c,i)=>{CARDS[-1-i]=c;COST[-1-i]=COST[i];});
 const TIER=['','Comum','Rara','Lendária','Mítica'];
 function targets(s,i,chosen){return CARDS[i][2][chosen.length](s,s.turn,chosen);}
 // há pelo menos uma forma de completar os alvos?
@@ -1100,8 +1123,11 @@ function canPlay(s,i){
 function playCard(s0,h,chosen,roll){
   const s=clone(s0),P=s.pl[s.turn],[i]=P.hand.splice(h,1);
   const col=s.turn,buff=P.buffs?.[i];P.mana-=costOf(s,col,i);P.played.push(i);const g=CARDS[i][4];if(g?.game&&!roll){const l=outcomes(g);roll=l[Math.random()*l.length|0];}
-  const mime=P.mime;CARDS[i][3](s,s.turn,chosen,roll);if(buff)applyBuff(s,col,i,buff,chosen);
-  if(mime&&!isMythic(CARDS[i][0])){P.mime=0;replay(s,col,i);replay(s,col,i);crown(s);}
+  // Planta-mestra repete, Mímico devolve à mão (contam só as que já estavam ativas)
+  const echo=P.fx.echo||0,back=P.fx.mimic>0;CARDS[i][3](s,s.turn,chosen,roll);if(buff)applyBuff(s,col,i,buff,chosen);
+  for(let k=0;k<echo;k++){if(!CARDS[i][2].length&&!CARDS[i][4]?.game){if(!CARDS[i][4]?.can||CARDS[i][4].can(s,col))CARDS[i][3](s,col,chosen);}else replay(s,col,i);}
+  if(back)P.hand.push(i);
+  if(echo)crown(s);
   return s;
 }
 /* buffs: melhorias presas a uma carta até a run acabar. id: [nome, ícone, raridade, descrição] */
@@ -1132,6 +1158,7 @@ function buffFits(id,i){
 }
 function costOf(s,col,i){
   const P=s.pl[col],b=P.buffs?.[i];
+  if(P.free?.[baseOf(i)])return 0;
   if(b==='fantasma'&&!P.used?.[i])return 0;
   return b==='polida'?Math.max(1,COST[i]-1):COST[i];
 }
@@ -1163,14 +1190,14 @@ function applyBuff(s,col,i,b,chosen){
 }
 // linhas da dica: a carta e o buff
 function buffTip(i,id,extra=''){
-  const [n,d]=CARDS[i],lines=[[n,extra+d,n]];
+  const [n,d]=CARDS[i],lines=[[n+(isCopy(i)?' (cópia)':''),extra+d,n]];
   if(BUFFS[id])lines.push([`${BUFFS[id][1]} Buff ${BUFFS[id][0]} (${TIER[BUFFS[id][2]]})`,BUFFS[id][3]]);
   return lines;
 }
 // prepara o combate com os buffs da run
 function setupBuffs(s,names){
   const P=s.pl.w;P.buffs={};P.used={};
-  for(const [n,id] of Object.entries(names||{})){const i=idOf(n);if(i>=0&&BUFFS[id])P.buffs[i]=id;}
+  for(const [n,id] of Object.entries(names||{})){const i=idOf(n);if(i>=0&&BUFFS[id])P.buffs[i]=P.buffs[copyOf(i)]=id;}
   for(const [k,id] of Object.entries(P.buffs)){
     const i=+k,at_=P.deck.indexOf(i);if(id!=='madrugadora'||at_<0)continue;
     P.deck.splice(at_,1);const out=P.hand.findIndex(h=>P.buffs[h]!=='madrugadora');
@@ -1310,11 +1337,10 @@ let ART=(()=>{
 (()=>{
   const svg=body=>`<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="80" fill="#6d0014"/><circle cx="50" cy="34" r="46" fill="#ff4b4b" opacity=".45"/>${body}</svg>`;
   let dna='';for(let i=0;i<10;i++){const x=18*Math.sin(i*.8),y=8+i*7;dna+=`<path d="M${50+x} ${y}H${50-x}" stroke="#fff8" stroke-width="1.5"/><circle cx="${50+x}" cy="${y}" r="4" fill="#fff"/><circle cx="${50-x}" cy="${y}" r="4" fill="#ffd24a"/>`;}
-  const card=(x,y,a)=>`<g transform="rotate(${a} ${x+14} ${y+40})"><rect x="${x}" y="${y}" width="28" height="42" rx="4" fill="#2b1030" stroke="#ffd24a" stroke-width="2"/><circle cx="${x+14}" cy="${y+21}" r="7" fill="#ff5a5a"/></g>`;
   const art={
     'ADN':svg(dna),
     'Planta-mestra':svg('<g fill="none" stroke="#fff" stroke-width="2"><rect x="18" y="14" width="42" height="52" rx="4" stroke-dasharray="4 3"/><rect x="42" y="20" width="40" height="50" rx="4" fill="#fff2"/><path d="M50 34h24M50 44h24M50 54h16"/></g>'),
-    'Críptida':svg(card(18,22,-18)+card(54,22,18)+card(36,16,0)),
+    'Espelho':svg('<g stroke="#ffd24a" stroke-width="4" fill="#d9f1ff"><ellipse cx="50" cy="34" rx="20" ry="26"/></g><path d="M50 60v14M40 76h20" stroke="#ffd24a" stroke-width="5" stroke-linecap="round"/><path d="M40 26l12-10M42 38l20-17" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'),
     'Mímico':svg('<path d="M16 16Q34 8 48 20Q52 58 32 68Q14 56 16 16Z" fill="#fff"/><path d="M84 16Q66 8 52 20Q48 58 68 68Q86 56 84 16Z" fill="#ffd24a"/><g fill="#2a0008"><ellipse cx="26" cy="32" rx="5" ry="3"/><ellipse cx="40" cy="32" rx="5" ry="3"/><ellipse cx="60" cy="32" rx="5" ry="3"/><ellipse cx="74" cy="32" rx="5" ry="3"/></g><path d="M24 48q8 9 16 0M60 52q8-9 16 0" fill="none" stroke="#2a0008" stroke-width="3"/>'),
     'Perkeo':svg('<path d="M30 20h40l-4 20q-4 14-16 14T34 40Z" fill="#ffd24a" stroke="#7a4b00" stroke-width="2"/><path d="M50 54v14M36 70h28" stroke="#ffd24a" stroke-width="5" stroke-linecap="round"/><ellipse cx="50" cy="24" rx="18" ry="5" fill="#8a0a2a"/><g fill="#fff"><circle cx="24" cy="18" r="2"/><circle cx="78" cy="14" r="3"/><circle cx="82" cy="44" r="2"/></g>'),
   };
@@ -1623,7 +1649,7 @@ function fan(){
   list.forEach((c,i)=>{const d=i-(n-1)/2;c.style.marginLeft=i?gap+'px':'0';c.style.setProperty('--rz',d*Math.min(5,28/n)+'deg');c.style.setProperty('--dy',Math.abs(d)*Math.min(7,40/n)+'px');});
 }
 function cardEl(i,buff){
-  const [n,d]=CARDS[i],k=COST[i],e=document.createElement('button');e.className='card t'+k;
+  const [n,d]=CARDS[i],k=COST[i],e=document.createElement('button');e.className='card t'+k+(isCopy(i)?' copy':'');
   const top=el('span','top'),art=el('span','art'),cost=el('span','cost',k);
   cost.title=`Custa ${k} de mana`;top.append(el('span','tier',TIER[k]),cost);art.innerHTML=ART(n);
   e.append(top,el('b','name',n),art,el('span','type',`[ ${ART.family(n)} ]`),el('span','desc',d));
@@ -1686,7 +1712,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 const POWERS={shield:['Escudo','Aguenta a próxima captura.'],fort:['Fortaleza','Não pode ser capturada na próxima jogada do adversário.'],bomb:['Peça-bomba','Quem a capturar é destruído.'],
   bounty:['Herança','Se for capturada, o dono ganha 2 de mana.'],heir:['Herdeiro','Se for capturada, nasce outra na última linha do dono.'],backCap:['Recuo tático','Pode capturar para trás.'],
   backStep:['Retirada','Pode andar para trás.'],frozen:['Congelar','Congelada: não se mexe.'],pacified:['Desarmar','Não pode capturar.'],heavy:['Peso de chumbo','Só anda uma casa.'],recruit:['Recruta','Não pode capturar.']};
-const TURNFX={charge:'Investida',ghost:'Salto fantasma',calm:'Sangue-frio',anyCap:'Escolha livre',extra:'Jogada dupla',loot:'Saque',peace:'Trégua',invest:'Investimento'};
+const TURNFX={charge:'Investida',ghost:'Salto fantasma',calm:'Sangue-frio',anyCap:'Escolha livre',extra:'Jogada dupla',loot:'Saque',peace:'Trégua',invest:'Investimento',mimic:'Mímico',echo:'Planta-mestra'};
 const powersOf=p=>Object.keys(POWERS).filter(k=>has(p,k));
 function hideTip(){$('tip').hidden=true;}
 // lines: [título, texto, carta para o ícone]
@@ -1708,7 +1734,7 @@ function hud(col,mine){
   const deck=el('button','deck3d'),stack=el('span','stack'),n=P.deck.length;
   deck.setAttribute('aria-label',`Baralho de ${name}: ${n} cartas`);
   if(!n)stack.append(el('span','empty'));
-  for(let i=0;i<n;i++){const c=el('span','back'+(i===n-1?' top':''));c.style.transform=`translateZ(${i*3}px)`;stack.append(c);}
+  for(let i=Math.max(0,n-24);i<n;i++){const c=el('span','back'+(i===n-1?' top':''));c.style.transform=`translateZ(${(i-Math.max(0,n-24))*3}px)`;stack.append(c);}
   deck.append(stack,el('span','left',n===1?'1 carta':`${n} cartas`));box.append(el('h2','',name),deck);
   // mana
   const mana=$(pre+'mana');mana.innerHTML='';
@@ -1729,14 +1755,14 @@ function choose(h,i){
   if(rolling)return;
   if(card?.h===h){card=null;return render();}
   path=[];card={h,i,ch:[]};
-  if(CARDS[i][0]==='Perkeo')return pickCopy();
+  if(CARDS[i][4]?.pick)return pickCopy();
   if(!CARDS[i][2].length)return finishCard();
   render();
 }
-// Perkeo: escolher na mão a carta a copiar
+// Perkeo, ADN e Espelho: escolher na mão a carta a copiar
 function pickCopy(){
   // o tabuleiro desenha-se sem carta escolhida: o Perkeo não tem alvos no tabuleiro
-  const mine=card;card=null;render();card=mine;const now=S,list=[...new Set(S.pl[S.turn].hand.filter(copyable))];if(!list.length){card=null;return render();}
+  const mine=card;card=null;render();card=mine;const now=S,hand=S.pl[S.turn].hand.filter((_,k)=>k!==mine.h),list=[...new Set(hand.map(baseOf))].map(b=>hand.includes(b)?b:copyOf(b));if(!list.length){card=null;return render();}
   const box=el('div',''),row=el('div','pickrow'),end=()=>box.remove();box.id='perk';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Escolhe a carta a copiar');
   for(const i of list){const c=cardEl(i,S.pl[S.turn].buffs?.[i]);c.onclick=()=>{end();if(S!==now||!card)return;card.ch.card=i;finishCard();};row.append(c);}
   const back=el('button','big','Cancelar');back.onclick=()=>{end();card=null;render();};
@@ -1911,10 +1937,10 @@ try{progress=JSON.parse(localStorage.getItem('damas-progress'))||{};}catch{}
 const saveProgress=()=>{try{localStorage.setItem('damas-progress',JSON.stringify(progress));}catch{}};
 const prog=name=>progress[name]||={won:0,wins:0,best:0};
 const topStake=name=>Math.min(STAKES.length,prog(name).won+1);
-const fresh=()=>({v:2,seed:'',extra:{},buffs:{},pick:null,stake:1,started:false,deckName:'',chest:null,act:1,map:null,unlocked:[...STARTER],deck:[...STARTER],lives:LIVES,coins:0,at:null,path:[],offers:{},fighting:false,speed:'normal',level:'normal',run:{wins:0,caps:0,cards:0,luck:0,hurt:false}});
+const fresh=()=>({v:2,seed:'',copies:[],buffs:{},pick:null,stake:1,started:false,deckName:'',chest:null,act:1,map:null,unlocked:[...STARTER],deck:[...STARTER],lives:LIVES,coins:0,at:null,path:[],offers:{},fighting:false,speed:'normal',level:'normal',run:{wins:0,caps:0,cards:0,luck:0,hurt:false}});
 let save=fresh(),boss=0,nodeId=null,foeName='O bot',ended=true;
-try{const x=JSON.parse(localStorage.getItem('damas-save'));
-  if(x&&x.v===2){save={...fresh(),...x};if(x.started===undefined&&x.path?.length)save.started=true;const ok=n=>idOf(n)>=0;save.unlocked=save.unlocked.filter(ok);save.deck=save.deck.filter(ok);}
+try{const x=JSON.parse((localStorage.getItem('damas-save')||'null').replaceAll('Críptida','Espelho'));
+  if(x&&x.v===2){save={...fresh(),...x};if(!x.copies)save.copies=Object.entries(x.extra||{}).flatMap(([n,k])=>Array(k).fill(n)).filter(n=>idOf(n)>=0);delete save.extra;if(x.started===undefined&&x.path?.length)save.started=true;const ok=n=>idOf(n)>=0;save.unlocked=save.unlocked.filter(ok);save.deck=save.deck.filter(ok);}
   else if(x){save.speed=x.speed||'normal';save.level=x.level||'normal';}}catch{}
 const persist=()=>{try{localStorage.setItem('damas-save',JSON.stringify(save));}catch{}};
 // seeds: o acaso da campanha sai da seed + o sítio onde acontece (recarregar não muda nada)
@@ -2305,7 +2331,7 @@ function prep(i){
   $('preward').textContent=`Recompensa: ${coinsFor(i)} moedas e ${nodeId&&nodeAt(nodeId).buff?'✨ 1 BUFF para uma carta tua':b.final?'👑 1 de 3 cartas novas, com buffs':'1 carta do estilo dele'}. Se perderes, perdes 1 vida.`;
   $('pface').innerHTML=ART(b.icon);
   $('pboss').innerHTML='';for(const n of b.deck){const s=el('span','chip t'+COST[idOf(n)],n);s.title=CARDS[idOf(n)][1];$('pboss').append(s);}
-  $('pmine').textContent=`O teu baralho: ${save.deck.length} cartas`+(save.deck.length<10?' (precisas de pelo menos 10)':'');
+  $('pmine').textContent=`O teu baralho: ${save.deck.length} cartas${save.copies.length?' + '+plural(save.copies.length):''}`+(save.deck.length<10?' (precisas de pelo menos 10)':'');
   $('fight').disabled=save.deck.length<10;
 }
 let editing=[],onDone=null,editMin=10,editPool=[];
@@ -2326,9 +2352,13 @@ function drawEditor(){
   if(!pre.hidden)for(const [name,cards] of PRESETS){const b=el('button',cards.every(n=>editing.includes(n))&&editing.length===cards.length?'main':'',name);
     b.onclick=()=>{editing=[...cards];drawEditor();};pre.append(b);}
   const mine_=onDone&&boss>=0&&!$('editor').hidden&&editPool===save.unlocked,extra=mine_?editing.filter(n=>save.buffs[n]==='negativa').length:0;
-  $('ecount').textContent=`${editing.length-extra}/15 escolhidas${extra?` + ${extra} negativa${extra>1?'s':''}`:''} (mínimo 10) · toca numa carta para a pôr ou tirar`;
+  $('ecount').textContent=`${editing.length-extra}/15 escolhidas${extra?` + ${extra} negativa${extra>1?'s':''}`:''}${mine_&&save.copies.length?' + '+plural(save.copies.length):''} (mínimo 10) · toca numa carta para a pôr ou tirar`;
   $('edone').disabled=editing.length<10;
   const box=$('pool');box.innerHTML='';let tier=0;
+  if(mine_&&save.copies.length){
+    box.append(el('h3','','Cópias — ficam até ao fim da run'));
+    for(const [n,k] of copyGroups()){const w=el('div','copywrap'),c=cardEl(copyOf(idOf(n)),save.buffs[n]);c.tabIndex=-1;w.append(c);if(k>1)w.append(el('b','times','×'+k));box.append(w);}
+  }
   editPool.map(idOf).sort((a,b)=>COST[a]-COST[b]).forEach(i=>{
     if(COST[i]!==tier){tier=COST[i];box.append(el('h3','',`${['','Comuns','Raras','Lendárias','Míticas'][tier]} — ${tier} de mana`));}
     const n=CARDS[i][0],buff=editPool===save.unlocked?save.buffs[n]:null,e=cardEl(i,buff);
@@ -2355,7 +2385,7 @@ function start(){
 function fight(){
   const b=BOSSES[boss];vsBot=true;foeName=b.name;
   // a mesma seed dá a mesma ordem das cartas; muda se perderes uma vida e voltares a tentar
-  seeded(`fight${here()}:${save.lives}`,()=>{S=newGame(save.deck.flatMap(n=>Array(1+(save.extra?.[n]||0)).fill(idOf(n))),b.deck.map(idOf));setupBuffs(S,save.buffs);});S.pl.b.mana=manaFor(boss);
+  seeded(`fight${here()}:${save.lives}`,()=>{S=newGame([...save.deck.map(idOf),...save.copies.map(n=>copyOf(idOf(n)))],b.deck.map(idOf));setupBuffs(S,save.buffs);});S.pl.b.mana=manaFor(boss);
   if(stake()>=6)draw(S,'b');
   if(stake()>=7)S.pl.w.mana=0;
   save.fighting=true;persist();start();render();
@@ -2373,6 +2403,12 @@ function loseLife(){
   newRun();return true;
 }
 const overText='Ficaste sem vidas. Escolhe um baralho e começa uma campanha nova.';
+// as cópias feitas num combate ficam no baralho até ao fim da run (até 60, para o jogo não encravar)
+const COPY_CAP=60;
+function keepCopies(){save.copies=[...save.copies,...(S.pl.w.made||[]).map(i=>CARDS[i][0])].slice(0,COPY_CAP);S.pl.w.made=[];}
+// cópias agrupadas: [nome, quantas]
+const copyGroups=()=>Object.entries(save.copies.reduce((o,n)=>(o[n]=(o[n]||0)+1,o),{}));
+const plural=n=>n===1?'1 cópia':`${n} cópias`;
 function finish(res){
   if(ended)return;ended=true;lastEnd={no:matchNo,res};
   const mine=net?net.color:vsBot?'w':null;
@@ -2380,7 +2416,7 @@ function finish(res){
   let got=[];
   const then=(...a)=>outcomeFx(kind,!mine&&res!=='draw'?`Vitória das ${NAME[res]}`:null).then(()=>unlockFx(got)).then(()=>popup(...a));
   if(!vsBot||boss<0)return then(res==='draw'?'Empate':!mine?`Vitória das ${NAME[res]}`:res===mine?'Vitória!':'Derrota','',null,menu);
-  for(const i of S.pl.w.dna||[]){const n=CARDS[i][0];save.extra[n]=(save.extra[n]||0)+1;}
+  keepCopies();
   const b=BOSSES[boss];
   if(res==='w'){
     save.fighting=false;save.coins+=coinsFor(boss);arrive(nodeId);
@@ -2429,7 +2465,7 @@ $('giveup').onclick=()=>{
   if(!vsBot||boss<0)return menu();
   if(ended)return map();
   const b=$('giveup');if(b.textContent!=='Perder 1 vida e sair?'){b.textContent='Perder 1 vida e sair?';return;}
-  ended=true;const over=loseLife();map();if(over)popup('Fim da aventura',overText);
+  keepCopies();ended=true;const over=loseLife();map();if(over)popup('Fim da aventura',overText);
 };
 // recarregar a meio de um combate também
 const left=save.fighting;
@@ -2656,7 +2692,7 @@ const localData=()=>Object.fromEntries(PKEYS.map(k=>[k,ls.get(k)]).filter(([,v])
 let me=null,profile=null,synced='',pushing=false;
 // volta a ler o progresso guardado, sem recarregar a página
 function reloadState(){
-  save=fresh();try{const x=JSON.parse(ls.get('damas-save'));if(x&&x.v===2){save={...fresh(),...x};const ok=n=>idOf(n)>=0;save.unlocked=save.unlocked.filter(ok);save.deck=save.deck.filter(ok);}}catch{}
+  save=fresh();try{const x=JSON.parse((ls.get('damas-save')||'null').replaceAll('Críptida','Espelho'));if(x&&x.v===2){save={...fresh(),...x};if(!x.copies)save.copies=Object.entries(x.extra||{}).flatMap(([n,k])=>Array(k).fill(n)).filter(n=>idOf(n)>=0);delete save.extra;const ok=n=>idOf(n)>=0;save.unlocked=save.unlocked.filter(ok);save.deck=save.deck.filter(ok);}}catch{}
   try{progress=JSON.parse(ls.get('damas-progress'))||{};}catch{progress={};}
   try{unlocks=JSON.parse(ls.get('damas-unlocks2')).filter(n=>CHALLENGES[n]);}catch{unlocks=[];}
 }
@@ -2808,7 +2844,7 @@ const playing=()=>!$('match').hidden&&!ended&&(net?net.started:vsBot&&boss>=0);
 function picture(){
   const side=c=>({hand:S.pl[c].hand,mana:S.pl[c].mana,deck:S.pl[c].deck.length,buffs:S.pl[c].buffs});
   const used=playLog[playLog.length-1];
-  return JSON.stringify({turn:S.turn,classic,result:result(S)||'',pl:{w:side('w'),b:side('b')},plays:playLog.length,card:used?used.i:-1,walls:Object.keys(S.walls||{}).filter(k=>S.walls[k]>0),
+  return JSON.stringify({turn:S.turn,classic,result:result(S)||'',pl:{w:side('w'),b:side('b')},plays:playLog.length,card:used?used.i:null,walls:Object.keys(S.walls||{}).filter(k=>S.walls[k]>0),
     b:S.b.map(r=>r.map(p=>p?[p.c,p.k||has(p,'tempKing')?1:0,powersOf(p)]:0)),
     traps:Object.entries(S.traps||{}),log:playLog.map(e=>[e.i,e.col,e.res,e.buff||'']),
     last:playLog.length?`${NAME[playLog[playLog.length-1].col]} jogaram ${CARDS[playLog[playLog.length-1].i][0]}`:''});
@@ -2932,7 +2968,7 @@ function draw_(w,node){
     board.append(q);
   }
   // carta acabada de jogar, em grande, durante um instante
-  if(w.plays!==null&&s.plays>w.plays&&CARDS[s.card]){const f=el('div','wflash');f.append(cardEl(s.card));document.body.append(f);setTimeout(()=>f.remove(),2000);}
+  if(w.plays!==null&&s.plays>w.plays&&s.card!==null&&CARDS[s.card]){const f=el('div','wflash');f.append(cardEl(s.card));document.body.append(f);setTimeout(()=>f.remove(),2000);}
   w.plays=s.plays;
   eyes.textContent=`👁 ${Math.max(1,count(node.spec))}`;showChat(node.chat);
 }
