@@ -648,7 +648,7 @@ select,input{font:inherit;color:#3a2010;background:#fbefcf;border:2px solid #7a4
  body.inmatch.hasside{padding-left:14px!important}
  body.inmatch #side{top:var(--st,220px);bottom:var(--sb,150px);left:14px;width:240px;box-sizing:border-box}
  #chat,body.hasprofile #chat{width:250px}
- body.inmatch.chaton #chat{bottom:104px}body.inmatch.chaton #chatmsgs{height:auto;flex:1;min-height:0}
+ body.inmatch.chaton #chat{bottom:var(--cb,104px)}body.inmatch.chaton #chatmsgs{height:auto;flex:1;min-height:0}
  body.inmatch.chaton #chatbtn{display:none}body.inmatch #chatbtn{bottom:auto;top:62px}
  #chat h3{display:block}
 }
@@ -1120,11 +1120,15 @@ function canPlay(s,i){
     ||((n==='Treino'||n==='Estandarte')&&!mine(p=>has(p,'recruit'))(s,col).length))return false;
   return true;
 }
-function playCard(s0,h,chosen,roll){
+// repetição da Planta-mestra feita pelo jogador: alvos e sorte novos
+const canEcho=(s,i)=>(!CARDS[i][4]?.can||CARDS[i][4].can(s,s.turn))&&playable(s,i);
+function echoCard(s0,i,chosen,roll){const s=clone(s0);CARDS[i][3](s,s.turn,chosen,roll);crown(s);return s;}
+// manual: as repetições são pedidas ao jogador depois (ver repeats)
+function playCard(s0,h,chosen,roll,manual){
   const s=clone(s0),P=s.pl[s.turn],[i]=P.hand.splice(h,1);
   const col=s.turn,buff=P.buffs?.[i];P.mana-=costOf(s,col,i);P.played.push(i);const g=CARDS[i][4];if(g?.game&&!roll){const l=outcomes(g);roll=l[Math.random()*l.length|0];}
   // Planta-mestra repete, Mímico devolve à mão (contam só as que já estavam ativas)
-  const echo=P.fx.echo||0,back=P.fx.mimic>0;CARDS[i][3](s,s.turn,chosen,roll);if(buff)applyBuff(s,col,i,buff,chosen);
+  const echo=manual?0:P.fx.echo||0,back=P.fx.mimic>0;CARDS[i][3](s,s.turn,chosen,roll);if(buff)applyBuff(s,col,i,buff,chosen);
   for(let k=0;k<echo;k++){if(!CARDS[i][2].length&&!CARDS[i][4]?.game){if(!CARDS[i][4]?.can||CARDS[i][4].can(s,col))CARDS[i][3](s,col,chosen);}else replay(s,col,i);}
   if(back)P.hand.push(i);
   if(echo)crown(s);
@@ -1689,13 +1693,12 @@ function render(){
     }
     el.onclick=()=>{const tip=el.tipLines;click(q);if(tip&&matchMedia('(hover:none)').matches){const now=board.children[n];if(now)showTip(now,tip);}};board.append(el);
   }
-  $('status').textContent=res==='draw'?'Empate!':res?`Vitória das ${NAME[res]}!`:botTurn()?`${foeName} está a pensar…`:net?(col===net.color?`É a tua vez (${NAME[col]})`:'Vez do adversário…')+(col===net.color&&moves[0]?.taken.length&&moves.every(m=>m.taken.length)?' — captura obrigatória':''):
-    card?`${CARDS[card.i][0]}: escolhe ${card.ch.length?'o segundo alvo':'um alvo'}`:
+  $('status').textContent=res==='draw'?'Empate!':res?`Vitória das ${NAME[res]}!`:botTurn()?`${foeName} está a pensar…`:card?`${card.echo?'🔁 ':''}${CARDS[card.i][0]}${card.echo?' outra vez':''}: escolhe ${card.ch.length?'o segundo alvo':'um alvo'}`:net?(col===net.color?`É a tua vez (${NAME[col]})`:'Vez do adversário…')+(col===net.color&&moves[0]?.taken.length&&moves.every(m=>m.taken.length)?' — captura obrigatória':''):
     `Vez das ${NAME[col]}${S.pl[col].fx.extra?' — jogada dupla':''}${moves[0]?.taken.length&&moves.every(m=>m.taken.length)?' — captura obrigatória':''}`;
   $('log').textContent=log;
   hud(other(me),false);hud(me,true);
   const hand=$('hand');hand.innerHTML='';
-  if(!res)S.pl[me].hand.forEach((i,h)=>{const e=cardEl(i,S.pl[me].buffs?.[i]);if(S.pl[me].buffs?.[i])e.querySelector('.cost').textContent=costOf(S,me,i);e.disabled=busy||path.length>1||!canPlay(S,i);
+  if(!res)S.pl[me].hand.forEach((i,h)=>{const e=cardEl(i,S.pl[me].buffs?.[i]);e.querySelector('.cost').textContent=costOf(S,me,i);e.disabled=busy||path.length>1||!canPlay(S,i);
     const short=costOf(S,me,i)-S.pl[me].mana;
     if(!e.disabled)e.classList.add('ready');else if(short>0)e.classList.add('nomana');
     // etiqueta a dizer porque está (ou não) disponível
@@ -1703,8 +1706,8 @@ function render(){
     tipOn(e,buffTip(i,S.pl[me].buffs?.[i],`Custa ${costOf(S,me,i)} de mana. `));e.onclick=()=>choose(h,i);hand.append(e);});
   fan();
   boardFx();drawFx(me);trapFx(me);
-  $('cancel').hidden=!card;
-  $('pass').hidden=busy||moves.length>0;
+  $('cancel').hidden=!card;$('cancel').textContent=card?.echo?'Saltar repetição':'Cancelar carta';
+  $('pass').hidden=busy||!!card||moves.length>0;
   if(res)finish(res);
 }
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
@@ -1752,7 +1755,7 @@ function hud(col,mine){
     h.setAttribute('aria-label',`${name}: ${k} cartas na mão`);tipOn(h,[[`${k} na mão`,`Cartas de ${name}.`]]);}
 }
 function choose(h,i){
-  if(rolling)return;
+  if(rolling||card?.echo)return;
   if(card?.h===h){card=null;return render();}
   path=[];card={h,i,ch:[]};
   if(CARDS[i][4]?.pick)return pickCopy();
@@ -1762,11 +1765,11 @@ function choose(h,i){
 // Perkeo, ADN e Espelho: escolher na mão a carta a copiar
 function pickCopy(){
   // o tabuleiro desenha-se sem carta escolhida: o Perkeo não tem alvos no tabuleiro
-  const mine=card;card=null;render();card=mine;const now=S,hand=S.pl[S.turn].hand.filter((_,k)=>k!==mine.h),list=[...new Set(hand.map(baseOf))].map(b=>hand.includes(b)?b:copyOf(b));if(!list.length){card=null;return render();}
+  const mine=card;card=null;render();card=mine;const now=S,hand=S.pl[S.turn].hand.filter((_,k)=>k!==mine.h),list=[...new Set(hand.map(baseOf))].map(b=>hand.includes(b)?b:copyOf(b));if(!list.length)return dropCard();
   const box=el('div',''),row=el('div','pickrow'),end=()=>box.remove();box.id='perk';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Escolhe a carta a copiar');
-  for(const i of list){const c=cardEl(i,S.pl[S.turn].buffs?.[i]);c.onclick=()=>{end();if(S!==now||!card)return;card.ch.card=i;finishCard();};row.append(c);}
-  const back=el('button','big','Cancelar');back.onclick=()=>{end();card=null;render();};
-  box.append(el('h2','','Escolhe a carta a copiar'),row,back);document.body.append(box);
+  for(const i of list){const c=cardEl(i,S.pl[S.turn].buffs?.[i]);c.querySelector('.cost').textContent=costOf(S,S.turn,i);c.onclick=()=>{end();if(S!==now||!card)return;card.ch.card=i;finishCard();};row.append(c);}
+  const back=el('button','big',mine.echo?'Saltar repetição':'Cancelar');back.onclick=()=>{end();dropCard();};
+  box.append(el('h2','',mine.echo?`🔁 ${CARDS[mine.i][0]}: escolhe outra vez`:'Escolhe a carta a copiar'),row,back);document.body.append(box);
 }
 // mostra a moeda, o dado ou o pedra-papel-tesoura e devolve o resultado
 const RPSN=[['✊','Pedra'],['✋','Papel'],['✌','Tesoura']];
@@ -1808,9 +1811,10 @@ async function gamble(i,col){
 let rolling=false;
 // cartas jogadas nesta partida, por ordem
 let playLog=[];
-function logPlay(i,col,roll,turn){
+function logPlay(i,col,roll,turn,echo){
   const g=CARDS[i][4]?.game;
   playLog.push({i,col,turn,buff:S.pl[col].buffs?.[i],res:!g||!roll?'':g==='dice'?`Saiu ${roll.face}`:g==='coin'?(roll.win?'Cara':'Coroa'):(roll.win?'Ganhou o pedra-papel-tesoura':'Perdeu o pedra-papel-tesoura')});
+  if(echo){const e=playLog[playLog.length-1];e.res='🔁 Repetição'+(e.res?' · '+e.res:'');}
   histCount();
 }
 const histCount=()=>{$('histbtn').textContent=`📜 Cartas jogadas (${playLog.length})`;};
@@ -1830,14 +1834,33 @@ function showHistory(){
 $('histbtn').onclick=showHistory;
 $('histclose').onclick=()=>{$('history').hidden=true;};
 async function resolve(h,ch){
-  const i=S.pl[S.turn].hand[h],g=gen,col=S.turn;let roll;
+  const i=S.pl[S.turn].hand[h],g=gen,col=S.turn,echoes=S.pl[col].fx.echo||0;let roll;
   rolling=true;
   await castFx(i,net?'Tu jogas':vsBot?(col==='w'?'Tu jogas':`${foeName} joga`):`${NAME[col]} jogam`);if(g!==gen)return false;
   if(CARDS[i][4]?.game){roll=await gamble(i,col);if(g!==gen)return false;}
-  rolling=false;const turn=S.pl[col].turns+1;S=playCard(S,h,ch,roll);logPlay(i,col,roll,turn);netSend({t:'play',i,roll,turn,S});return true;
+  rolling=false;const turn=S.pl[col].turns+1;S=playCard(S,h,ch,roll,true);logPlay(i,col,roll,turn);netSend({t:'play',i,roll,turn,S});
+  return echoes?repeats(i,col,g,echoes,turn):true;
 }
+// Planta-mestra: cada repetição pede alvos novos e volta a lançar a moeda, o dado ou o pedra-papel-tesoura
+async function repeats(i,col,g,times,turn){
+  const c=CARDS[i],auto=vsBot&&col==='b',aim=c[2].length||c[4]?.pick;
+  for(let k=0;k<times;k++){
+    render();if(result(S))break;
+    if(!canEcho(S,i)){toast(`🔁 ${c[0]}: não há como repetir.`);break;}
+    let ch=[],roll;
+    if(aim&&auto)ch=randomTargets(S,i)||[];
+    else if(aim){ch=await new Promise(done=>{path=[];card={h:-1,i,ch:[],echo:done};if(c[4]?.pick)pickCopy();else render();});if(g!==gen)return false;if(!ch)break;}
+    else if(!c[4]?.game){toast(`🔁 ${c[0]} outra vez`);rolling=true;await pause(600);if(g!==gen)return false;rolling=false;}
+    if(c[4]?.game){rolling=true;roll=await gamble(i,col);if(g!==gen)return false;rolling=false;}
+    S=echoCard(S,i,ch,roll);logPlay(i,col,roll,turn,true);netSend({t:'play',i,roll,turn,S,echo:1});
+  }
+  return true;
+}
+// larga a carta escolhida; numa repetição, salta-a
+function dropCard(){const e=card?.echo;card=null;render();if(e)e(null);}
 async function finishCard(){
   if(rolling)return;
+  if(card.echo){const c=card;card=null;return c.echo(c.ch);}
   const {h,ch,i}=card;log=`${NAME[S.turn]} jogaram ${CARDS[i][0]}.`;card=null;path=[];
   if(await resolve(h,ch))render();
 }
@@ -1884,7 +1907,7 @@ function bot(){
     }
   })();
 }
-$('cancel').onclick=()=>{card=null;render();};
+$('cancel').onclick=dropCard;
 $('pass').onclick=()=>{const col=S.turn,n=clone(S);endTurn(n);S=n;path=[];card=null;after(col);};
 $('flip').onclick=()=>{flipped=!flipped;render();};
 $('ready').onclick=()=>{$('cover').hidden=true;};
@@ -2584,9 +2607,9 @@ async function receive(n,m){
   else if(m.t==='rps'){
     const pick=await askRps(m.i,m.tie);if(net!==n||g!==gen)return;netSend({t:'rpsr',pick});
   }else if(m.t==='play'&&CARDS[m.i]){
-    rolling=true;await castFx(m.i,'O adversário joga');if(net!==n||g!==gen)return;if(CARDS[m.i][4]?.game&&m.roll){rolling=true;await showRoll(m.i,m.roll);if(net!==n||g!==gen)return;}
+    rolling=true;if(m.echo)toast(`🔁 O adversário repete ${CARDS[m.i][0]}`);else await castFx(m.i,'O adversário joga');if(net!==n||g!==gen)return;if(CARDS[m.i][4]?.game&&m.roll){rolling=true;await showRoll(m.i,m.roll);if(net!==n||g!==gen)return;}
     rolling=false;
-    logPlay(m.i,other(n.color),m.roll,m.turn);log=`O adversário jogou ${CARDS[m.i][0]}.${playLog[playLog.length-1].res?' '+playLog[playLog.length-1].res+'.':''}`;S=m.S;render();
+    logPlay(m.i,other(n.color),m.roll,m.turn,m.echo);log=`O adversário jogou ${CARDS[m.i][0]}.${playLog[playLog.length-1].res?' '+playLog[playLog.length-1].res+'.':''}`;S=m.S;render();
   }
 }
 // quem não jogou a carta também vê a moeda, o dado ou o pedra-papel-tesoura
@@ -3038,6 +3061,7 @@ function fitTable(){
   const k=calm()||!b.offsetHeight?.9:Math.max(.7,Math.min(1,b.getBoundingClientRect().height/b.offsetHeight)),size=Math.floor(Math.max(230,Math.min(free/k,r.width*.88,760)));
   if(Math.abs(size-b.offsetWidth)>2)b.style.width=size+'px';
   if(!classic){const f=m.querySelector('.foerow').getBoundingClientRect(),e=$('me').getBoundingClientRect(),s=document.body.style;s.setProperty('--st',f.bottom+14+'px');s.setProperty('--sb',innerHeight-e.top+14+'px');}
+  document.body.style.setProperty('--cb',innerHeight-m.querySelector('.bar').getBoundingClientRect().top+10+'px');
 }
 function tick(){
   const inMatch=!$('match').hidden,watching=!$('watch').hidden,wide=innerWidth>=900;
