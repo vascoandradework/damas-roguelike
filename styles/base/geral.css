@@ -683,3 +683,17 @@ select {
   max-width: 86vw;
   text-align: center;
 }
+
+/* jogo: arrastar ou manter o dedo não seleciona texto por cima do tabuleiro */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
