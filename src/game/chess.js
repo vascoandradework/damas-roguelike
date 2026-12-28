@@ -20,7 +20,8 @@ import { CLOCK_MS, clkText } from './clock.js';
 import { SPEED } from './config.js';
 import { popup } from './map.js';
 import { calm } from '../ui/fx.js';
-import { toast } from '../online/account.js';
+import { myUid, toast } from '../online/account.js';
+import { endRanked, rankNote, rankTag, startRanked } from '../online/ranking.js';
 import { code, dbCall, invite, roomURL } from '../online/net.js';
 
 /* Xadrez clássico: contra o bot, por link ou no mesmo ecrã. Lugares: 0 brancas, 1 pretas */
@@ -120,7 +121,11 @@ function afterX(g, slide) {
   g.wait = false;
   g.pre = null;
   g.at = Date.now();
-  if (g.f.end) $('xask').hidden = true;
+  if (g.f.end) {
+    $('xask').hidden = true;
+    const { res } = g.f.end;
+    if (g.net) endRanked(g.rated, res === 'draw' ? 0.5 : res === g.net.seat ? 1 : 0);
+  }
   drawX();
   if (slide) slideX(g);
   sayEnd(g);
@@ -146,7 +151,7 @@ function sayEnd(g) {
     if (GX === g && !$('xadrez').hidden)
       popup(
         res === 'draw' ? 'Empate' : me < 0 ? titleX(g) : me === res ? 'Vitória!' : 'Derrota',
-        why,
+        `${why} ${rankNote(g.rated)}`,
         null,
         () => {
           $('end').hidden = true;
@@ -238,7 +243,10 @@ function platesX() {
     x.className =
       'plate' + (f.s.t === s && !f.end ? ' on' : '') + (g.clk[s] <= 60000 ? ' low' : '');
     const t = el('div', '');
-    t.append(el('b', '', g.seats[s].name + (g.net && seatX(g) === s ? ' (tu)' : '')), lost);
+    const name = el('b', '', g.seats[s].name + (g.net && seatX(g) === s ? ' (tu)' : '')),
+      tag = rankTag(g.rated, s);
+    if (tag) name.append(' ', el('span', 'xrate', tag));
+    t.append(name, lost);
     x.replaceChildren(pieceX((s << 3) | 6), t, el('span', 'time', clkText(g.clk[s])));
   }
 }
@@ -478,7 +486,7 @@ async function joinX(room) {
   if (LX !== n) return;
   if (!h) return failX('Esta sala já não existe. Pede um link novo.');
   listenX(n);
-  sendX(n, { t: 'hello', name: nameX() });
+  sendX(n, { t: 'hello', name: nameX(), uid: myUid() });
   n.timer = setTimeout(() => {
     if (LX === n) failX('Não consegui entrar. Quem criou a sala ainda tem a página aberta?');
   }, 20000);
@@ -487,13 +495,20 @@ const cleanName = (x) =>
   String(x || '')
     .trim()
     .slice(0, 16);
+const cleanUid = (x) => String(x || '').slice(0, 128);
+// conta para o rating se as duas contas forem conhecidas logo no início
+function rateX(g) {
+  const uids = g.seats.map((s) => s.uid);
+  if (g.rated || g.f.end || plyX(g) > 10 || !uids[0] || !uids[1]) return;
+  g.rated = startRanked('xadrez', g.net.room, uids, g.net.seat, () => plyX(g));
+}
 function gotX(n, m, from) {
   if (n.host && m.t === 'hello' && from !== n.id) {
     if (n.guest) return n.guest === from ? undefined : sendX(n, { t: 'full', to: from });
     n.guest = from;
     const seats = [
-      { id: n.id, name: nameX() || 'Jogador 1' },
-      { id: from, name: cleanName(m.name) || 'Jogador 2' },
+      { id: n.id, name: nameX() || 'Jogador 1', uid: myUid() },
+      { id: from, name: cleanName(m.name) || 'Jogador 2', uid: cleanUid(m.uid) },
     ];
     if (Math.random() < 0.5) seats.reverse();
     return sendX(n, { t: 'start', seats }, () => {
@@ -509,12 +524,17 @@ function gotX(n, m, from) {
     clearTimeout(n.timer);
     n.seat = seat;
     n.ids = m.seats.map((s) => s.id);
-    n.name = nameX();
-    startX(
-      m.seats.map((s, i) => ({ kind: i === seat ? 'me' : 'net', name: cleanName(s.name) || '?' })),
+    n.said = m.seats[seat].uid ? nameX() : '';
+    const g = startX(
+      m.seats.map((s, i) => ({
+        kind: i === seat ? 'me' : 'net',
+        name: cleanName(s.name) || '?',
+        uid: cleanUid(s.uid),
+      })),
       seat,
       { net: n },
     );
+    rateX(g);
     return;
   }
   const g = GX,
@@ -523,6 +543,8 @@ function gotX(n, m, from) {
   const t = g.f.s.t;
   if (m.t === 'name') {
     g.seats[seat].name = cleanName(m.name) || g.seats[seat].name;
+    g.seats[seat].uid ||= cleanUid(m.uid);
+    rateX(g);
     return drawX();
   }
   if (g.f.end) return;
@@ -560,7 +582,10 @@ export function leaveX() {
   if (!ended && me >= 0)
     g.f = { ...g.f, end: { res: me ^ 1, why: `${g.seats[me].name} desistiu.` } };
   if (!n || n.closed) return;
-  if (!ended) sendX(n, { t: 'gone' });
+  if (!ended) {
+    endRanked(g.rated, 0);
+    sendX(n, { t: 'gone' });
+  }
   n.closed = true;
   n.es.close();
   if (n.host || !ended) setTimeout(() => wipeX(n), 15000);
@@ -576,9 +601,9 @@ export function init() {
     if (!g) return;
     if (!document.hidden) platesX();
     // o nome do perfil pode chegar depois do login
-    if (g.net && !g.net.closed && nameX() && nameX() !== g.net.name) {
-      g.net.name = nameX();
-      sendX(g.net, { t: 'name', name: g.net.name });
+    if (g.net && !g.net.closed && nameX() && nameX() !== g.net.said) {
+      g.net.said = nameX();
+      sendX(g.net, { t: 'name', name: nameX(), uid: myUid() });
     }
   }, 250);
   addEventListener('pagehide', () => {

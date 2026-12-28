@@ -11,6 +11,7 @@ import { setupBuffs } from '../core/buffs.js';
 import { editor } from './editor.js';
 import { heartFx, outcomeFx, unlockFx } from '../ui/fx.js';
 import { buffOffer, cardOffer } from '../ui/picks.js';
+import { endRanked, rankNote } from '../online/ranking.js';
 import { trackDeck, trackRun } from './decks.js';
 
 export let matchNo = 0;
@@ -113,6 +114,8 @@ export function finish(res) {
   shared.ended = true;
   shared.lastEnd = { no: matchNo, res };
   const mine = shared.net ? shared.net.color : shared.vsBot ? 'w' : null;
+  const rated = shared.net?.rated;
+  endRanked(rated, res === 'draw' ? 0.5 : res === mine ? 1 : 0);
   const kind = res === 'draw' ? 'draw' : !mine || res === mine ? 'win' : 'lose';
   let got = [];
   const then = (...a) =>
@@ -128,7 +131,7 @@ export function finish(res) {
           : res === mine
             ? 'Vitória!'
             : 'Derrota',
-      '',
+      rankNote(rated),
       null,
       menu,
     );

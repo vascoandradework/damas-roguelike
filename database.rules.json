@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "salas": { "$sala": { ".read": true, ".write": true } },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "ranking": {
+      ".read": true,
+      "$uid": {
+        "name": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+        },
+        "$modo": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && ($modo === 'damas' || $modo === 'xadrez')",
+          ".validate": "newData.hasChildren(['r', 'rd', 'w', 'l', 'd', 'at', 'last']) && newData.child('w').val() + newData.child('l').val() + newData.child('d').val() === (data.exists() ? data.child('w').val() + data.child('l').val() + data.child('d').val() : 0) + 1 && newData.child('r').val() - (data.exists() ? data.child('r').val() : 1200) <= 400 && newData.child('last').val() !== data.child('last').val()",
+          "r": { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 4000" },
+          "rd": { ".validate": "newData.isNumber() && newData.val() >= 50 && newData.val() <= 350" },
+          "w": { ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0)" },
+          "l": { ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0)" },
+          "d": { ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0)" },
+          "at": { ".validate": "newData.val() === now" },
+          "last": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "$outro": { ".validate": false }
+        }
+      }
+    }
+  }
+}
