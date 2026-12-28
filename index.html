@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="styles/tema/combate.css" />
     <link rel="stylesheet" href="styles/tema/ajustes.css" />
     <link rel="stylesheet" href="styles/tema/quatro-jogadores.css" />
+    <link rel="stylesheet" href="styles/tema/xadrez.css" />
     <link rel="stylesheet" href="styles/tema/mesas-largas.css" />
   </head>
   <body>
@@ -44,6 +45,7 @@
         <button class="big main" id="play">Jogar<small id="playinfo">Campanha</small></button
         ><button class="big" id="duel">1x1 Poderes<small>Bot, link ou neste ecrã</small></button
         ><button class="big" id="classic">Damas Clássicas<small>Sem cartas</small></button
+        ><button class="big" id="chess">Xadrez<small>Bot, link ou neste ecrã</small></button
         ><button class="big" id="livebtn">Ao vivo</button
         ><button class="big" id="opts">Definições</button>
       </div>
@@ -250,6 +252,47 @@
         </div>
       </div>
     </div>
+    <div id="xadrez" class="screen" hidden>
+      <div id="xsetup" hidden>
+        <h1>Xadrez</h1>
+        <button class="big main" id="xbot">🤖 Contra o bot</button
+        ><button class="big main" id="xlink">🔗 Convidar por link</button
+        ><button class="big main" id="xlocal">👥 Neste ecrã</button>
+        <section id="xlive" aria-labelledby="xlivetitle">
+          <h2 id="xlivetitle">👁 Partidas a decorrer</h2>
+          <div id="xlivelist"></div>
+        </section>
+        <button class="big" data-menu>Voltar</button>
+      </div>
+      <div id="xlobby" hidden>
+        <h1>Xadrez online</h1>
+        <p id="xlobbytext" aria-live="polite"></p>
+        <div id="xlinkbox" hidden>
+          <input id="xurl" readonly aria-label="Link de convite" /><button
+            class="big main"
+            id="xcopy"
+          >
+            Copiar link
+          </button>
+          <p>À espera do adversário…</p>
+        </div>
+        <button class="big" id="xcancel">Cancelar</button>
+      </div>
+      <div id="xgame" hidden>
+        <div id="xstatus" aria-live="polite"></div>
+        <div class="plate" id="xtop"></div>
+        <div id="xboard"></div>
+        <div class="plate" id="xbottom"></div>
+        <div id="xmoves" tabindex="0" aria-label="Jogadas"></div>
+        <div class="bar">
+          <button id="xflip">Rodar tabuleiro</button
+          ><button id="xdraw" hidden>🤝 Pedir empate</button
+          ><button id="xagain" hidden>Jogar outra vez</button
+          ><button id="xquit">Sair da partida</button>
+        </div>
+      </div>
+    </div>
+    <div id="xask" role="alertdialog" aria-modal="true" hidden><div></div></div>
     <div id="gamble" hidden>
       <div>
         <h2 id="gtitle"></h2>

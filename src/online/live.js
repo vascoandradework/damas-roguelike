@@ -4,11 +4,66 @@ import { $, NAME, POWERS, cardEl, el, every, hideTip, powersOf, showTip, tipOn }
 import { Sound } from '../audio/sound.js';
 import { toast } from './account.js';
 import { G4, TINT4, driver4, left4, over4, pack4, see4, spec4 } from '../game/four.js';
+import { GX, openChess, packX, seeX, specX } from '../game/chess.js';
 import { dark, has, result } from '../core/rules.js';
 import { CARDS, COST } from '../core/cards.js';
 import { matchNo } from '../game/match.js';
 import { show } from '../game/screens.js';
 import { buffTip } from '../core/buffs.js';
+
+/* jogos com ecrã próprio (4 jogadores e xadrez): como se publicam e como se assistem */
+const KINDS = {
+  four: {
+    screen: 'four',
+    game: () => G4,
+    info: (q) => ({
+      w: q.seats
+        .map((s) => s.name)
+        .join(', ')
+        .slice(0, 80),
+      b: '',
+      title: 'Damas para 4',
+    }),
+    driver: (q) => driver4(q),
+    pack: (q) => pack4(q),
+    over: (q) => (over4(q.f) ? { res: q.f.draw ? 'draw' : String(left4(q.f)[0]), quit: '' } : null),
+    // se ficarem outros jogadores, a partida continua sem mim
+    goesOn: (q) => !over4(q.f) && q.net && q.seats.some((s) => s.kind === 'net'),
+    spec: () => spec4(),
+    see: (i, age) => see4(i, age),
+    ending(i) {
+      const r = i.over.res,
+        s = G4?.spec && G4.seats[+r],
+        n = r !== '' && r !== 'draw' && s ? s.name : '';
+      return [
+        r === 'draw' ? '🤝 Empate!' : n ? `🏆 Vitória de ${n}!` : 'A partida terminou.',
+        n
+          ? `As ${TINT4[+r].toLowerCase()} foram as últimas em jogo.`
+          : r === 'draw'
+            ? ''
+            : 'Os jogadores saíram.',
+      ];
+    },
+  },
+  chess: {
+    screen: 'xadrez',
+    game: () => GX,
+    info: (q) => ({ w: q.seats[0].name, b: q.seats[1].name, title: 'Xadrez' }),
+    driver: (q) => !q.net || q.net.host,
+    pack: (q) => packX(q),
+    over: (q) => (q.f.end ? { res: String(q.f.end.res), quit: '' } : null),
+    goesOn: () => false,
+    spec: (back) => specX(back),
+    see: (i, age) => seeX(i, age),
+    ending() {
+      const e = GX?.spec && GX.f.end;
+      if (!e) return ['A partida terminou.', 'Os jogadores saíram.'];
+      return [e.res === 'draw' ? '🤝 Empate!' : `🏆 Vitória de ${GX.seats[e.res].name}!`, e.why];
+    },
+  },
+};
+const kindOf = (info) => Object.keys(KINDS).find((k) => info?.[k]);
+export let refreshLive = () => {};
 
 /* jogos ao vivo, espetadores e chat. Fica em salas/_live para usar as regras que já existem. */
 
@@ -163,8 +218,12 @@ export function init() {
       !$('match').hidden &&
       !shared.ended &&
       (shared.net ? shared.net.started : shared.vsBot && shared.boss >= 0);
-    // partida de 4 no ecrã (as que estou a jogar, não as que estou a ver)
-    const on4 = () => G4 && !G4.spec && !$('four').hidden;
+    // partida de 4 ou de xadrez no ecrã (as que estou a jogar, não as que estou a ver)
+    const special = () =>
+      Object.keys(KINDS).find((k) => {
+        const q = KINDS[k].game();
+        return q && !q.spec && !$(KINDS[k].screen).hidden;
+      });
     function picture() {
       const side = (c) => ({
         hand: shared.S.pl[c].hand,
@@ -194,28 +253,26 @@ export function init() {
     async function beat() {
       const g = game;
       if (!g) return;
-      if (g.four) {
-        // publica quem trata dos bots; se sair, passa ao seguinte
-        if (driver4(g.four) || g.stale) {
-          const q = g.four,
-            state = pack4(q),
-            over = over4(q.f) ? { res: q.f.draw ? 'draw' : String(left4(q.f)[0]), quit: '' } : null;
-          if (state !== g.last || Date.now() - g.sent > 5000) {
+      if (g.kind) {
+        // publica quem trata dos bots ou criou a sala; se sair, passa ao seguinte
+        const k = KINDS[g.kind],
+          q = g.q;
+        if (k.driver(q) || g.stale) {
+          const info = k.info(q),
+            state = k.pack(q),
+            over = k.over(q),
+            key = state + info.w + info.b;
+          if (key !== g.last || Date.now() - g.sent > 5000) {
             const r = await dbCall(url(`/${g.id}/info`), 'PATCH', {
-              four: 1,
-              w: q.seats
-                .map((s) => s.name)
-                .join(', ')
-                .slice(0, 80),
-              b: '',
-              title: 'Damas para 4',
+              [g.kind]: 1,
+              ...info,
               at: SV,
               state,
               clk: q.clk,
               ...(over && { over }),
             });
             sync(r.at);
-            g.last = state;
+            g.last = key;
             g.sent = Date.now();
           }
         }
@@ -271,14 +328,14 @@ export function init() {
       const g = game;
       game = null;
       if (!g) return;
-      if (g.four) {
-        const q = g.four,
-          done = over4(q.f);
-        if (!done && q.net && q.seats.some((s) => s.kind === 'net')) return;
-        if (!done)
-          dbCall(url(`/${g.id}/info`), 'PATCH', { over: { res: '', quit: 'x' }, at: SV }).catch(
-            () => {},
-          );
+      if (g.kind) {
+        const k = KINDS[g.kind];
+        if (k.goesOn(g.q)) return;
+        dbCall(url(`/${g.id}/info`), 'PATCH', {
+          over: k.over(g.q) || { res: '', quit: 'x' },
+          state: k.pack(g.q),
+          at: SV,
+        }).catch(() => {});
         setTimeout(() => dbCall(url('/' + g.id), 'DELETE').catch(() => {}), 20000);
         return;
       }
@@ -297,15 +354,23 @@ export function init() {
     }
 
     // --- lista de jogos ---
+    // no ecrã Ao vivo aparecem todos; no menu do xadrez, só os de xadrez
+    const listBox = () =>
+      !$('live').hidden
+        ? $('livelist')
+        : !$('xadrez').hidden && !$('xsetup').hidden
+          ? $('xlivelist')
+          : null;
     async function list() {
       clearTimeout(listTimer);
-      if ($('live').hidden) return;
-      const box = $('livelist');
+      const box = listBox();
+      if (!box) return;
+      const only = box.id === 'xlivelist' ? 'chess' : '';
       try {
         // um sinal meu primeiro, para acertar o relógio com o do servidor
         sync((await dbCall(url('/_clock'), 'PUT', { at: SV })).at);
         const all = (await dbCall(url(''))) || {};
-        if ($('live').hidden) return;
+        if (listBox() !== box) return;
         box.innerHTML = '';
         let n = 0;
         for (const [id, g] of Object.entries(all)) {
@@ -316,27 +381,37 @@ export function init() {
             continue;
           }
           if (age > 75000 || game?.id === id || g.info.over) continue;
+          const kind = kindOf(g.info);
+          if (only && kind !== only) continue;
           n++;
           const b = el(
             'button',
             'big',
-            g.info.four
+            kind === 'four'
               ? String(g.info.w).slice(0, 80)
               : `${String(g.info.w).slice(0, 20)} vs ${String(g.info.b).slice(0, 20)}`,
           );
           b.append(
             el('small', '', `${String(g.info.title).slice(0, 30)} · 👁 ${count(g.spec)} · Assistir`),
           );
-          b.onclick = () => watch(id, !!g.info.four);
+          b.onclick = () => watch(id, kind);
           box.append(b);
         }
-        if (!n) box.append(el('p', '', 'Ninguém está a jogar agora.'));
+        if (!n)
+          box.append(
+            el(
+              'p',
+              '',
+              only ? 'Ninguém está a jogar xadrez agora.' : 'Ninguém está a jogar agora.',
+            ),
+          );
       } catch {
         box.innerHTML = '';
         box.append(el('p', '', 'Não foi possível ligar. Verifica a internet.'));
       }
       listTimer = setTimeout(list, 4000);
     }
+    refreshLive = list;
     function openLive() {
       netClose();
       show('live');
@@ -345,21 +420,13 @@ export function init() {
     }
 
     // --- assistir ---
-    const off = (w) => (w.four ? $('four').hidden || !G4?.spec : $('watch').hidden);
+    const off = (w) => {
+      const k = KINDS[w.kind];
+      return k ? $(k.screen).hidden || !k.game()?.spec : $('watch').hidden;
+    };
     function announce(i) {
-      if (i.four) {
-        const r = i.over.res,
-          s = G4?.spec && G4.seats[+r],
-          n = r !== '' && r !== 'draw' && s ? s.name : '';
-        return endBox(
-          r === 'draw' ? '🤝 Empate!' : n ? `🏆 Vitória de ${n}!` : 'A partida terminou.',
-          n
-            ? `As ${TINT4[+r].toLowerCase()} foram as últimas em jogo.`
-            : r === 'draw'
-              ? ''
-              : 'Os jogadores saíram.',
-        );
-      }
+      const k = KINDS[kindOf(i)];
+      if (k) return endBox(...k.ending(i));
       const names = { w: String(i.w).slice(0, 20), b: String(i.b).slice(0, 20) },
         { res, quit } = i.over;
       const title =
@@ -380,7 +447,8 @@ export function init() {
     }
     function endBox(title, text) {
       $('wend')?.remove();
-      if (!watching || off(watching)) return;
+      const w = watching;
+      if (!w || off(w)) return;
       $('wstatus').textContent = title;
       const box = el('div', ''),
         card = el('div', '');
@@ -391,18 +459,20 @@ export function init() {
         stay = el('button', 'big', 'Ver o tabuleiro final');
       back.onclick = () => {
         box.remove();
-        openLive();
+        (w.back || openLive)();
       };
       stay.onclick = () => box.remove();
       card.append(el('h2', '', title), el('p', '', text), back, stay);
       box.append(card);
       document.body.append(box);
     }
-    function watch(id, four) {
+    function watch(id, kind) {
       window.watchLog = null;
-      watching = { id, four, plays: null, board: null, moved: [], hands: {} };
+      // 'Sair' volta à lista de onde se veio
+      const back = $('live').hidden ? openChess : openLive;
+      watching = { id, kind, back, plays: null, board: null, moved: [], hands: {} };
       resetChat();
-      if (four) spec4();
+      if (kind) KINDS[kind].spec(back);
       else show('watch');
       for (const x of ['wboard', 'wtop', 'wbottom']) $(x).innerHTML = '';
       $('wtitle').textContent = 'A ligar…';
@@ -487,8 +557,8 @@ export function init() {
       box.append(hand);
     }
     function draw_(w, node) {
-      if (w.four) {
-        see4(node.info, now() - node.info.at);
+      if (w.kind) {
+        KINDS[w.kind].see(node.info, now() - node.info.at);
         eyes.textContent = `👁 ${Math.max(1, count(node.spec))}`;
         return showChat(node.chat);
       }
@@ -587,9 +657,10 @@ export function init() {
     let busy = false;
     async function tick() {
       if (watching && off(watching)) leaveWatch();
-      const q = on4() ? G4 : null,
+      const kind = special(),
+        q = kind && KINDS[kind].game(),
         on = q || playing(),
-        key = q ? 'q' + q.id : 'm' + matchNo;
+        key = q ? kind + q.id : 'm' + matchNo;
       if (game && (!on || game.net !== shared.net || game.key !== key)) {
         stopGame();
         resetChat();
@@ -599,7 +670,8 @@ export function init() {
         game = {
           id: q?.net ? q.net.room : shared.net ? shared.net.room : code(8),
           net: shared.net,
-          four: q,
+          kind,
+          q,
           key,
           no: matchNo,
           host: !shared.net || shared.net.color === 'w',
@@ -622,7 +694,7 @@ export function init() {
     label();
     every(tick, 300);
     addEventListener('pagehide', () => {
-      if (game && (game.four ? !game.four.seats.some((s) => s.kind === 'net') : game.host))
+      if (game && (game.kind ? !game.q.seats.some((s) => s.kind === 'net') : game.host))
         fetch(url('/' + game.id), { method: 'DELETE', keepalive: true });
       if (watching) fetch(url(`/${watching.id}/spec/${me}`), { method: 'DELETE', keepalive: true });
     });

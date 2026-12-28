@@ -10,7 +10,7 @@
 #history > div,
 #chal > div,
 #deckinfo > div,
-#drawask > div,
+:is(#drawask, #xask) > div,
 #wend > div {
   --bg: #ecd6a2;
   --fg: #3a2010;
@@ -34,7 +34,7 @@
     #history > div,
     #chal > div,
     #deckinfo > div,
-    #drawask > div,
+    :is(#drawask, #xask) > div,
     #wend > div
   )
   :is(h1, h2, h3) {
@@ -46,12 +46,13 @@
 #chal,
 #deckinfo,
 #drawask,
+#xask,
 #wend {
   background: #0b0402cc;
 }
 #end > div,
 #gamble > div,
-#drawask > div,
+:is(#drawask, #xask) > div,
 #wend > div {
   padding: 26px 30px;
 }

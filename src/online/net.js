@@ -437,7 +437,7 @@ export function init() {
     $('copylink').textContent = 'Copiado ✓';
   };
   invite = new URLSearchParams(location.search);
-  if (invite.get('sala') && !shared.left && invite.get('modo') !== 'quatro') {
+  if (invite.get('sala') && !shared.left && !['quatro', 'xadrez'].includes(invite.get('modo'))) {
     const id = invite.get('sala'),
       isClassic = invite.get('modo') === 'classicas';
     try {

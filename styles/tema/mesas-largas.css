@@ -1,14 +1,14 @@
 /* chat e espetadores nas mesas largas */
 @media (min-width: 1200px) {
-  body:is(.inmatch, .infour).chaton #chatbtn {
+  body:is(.inmatch, .infour, .inchess).chaton #chatbtn {
     display: none;
   }
-  body.infour.chaton #chat {
+  body:is(.infour, .inchess).chaton #chat {
     bottom: 126px;
   }
 }
 @media (min-width: 1000px) and (max-width: 1199px) {
-  body:is(.inmatch, .infour).chaton #chat {
+  body:is(.inmatch, .infour, .inchess).chaton #chat {
     top: 106px;
   }
 }
@@ -21,20 +21,20 @@
   }
 }
 @media (max-width: 999px), (max-height: 479px) {
-  body.infour #chatbtn {
+  body:is(.infour, .inchess) #chatbtn {
     top: 6px;
     left: 8px;
     right: auto;
     bottom: auto;
   }
-  body.infour #topbar {
+  body:is(.infour, .inchess) #topbar {
     background: none;
   }
-  body.infour :is(#nightbtn, #profilebtn) {
+  body:is(.infour, .inchess) :is(#nightbtn, #profilebtn) {
     display: none;
   }
 }
-#livelist button {
+:is(#livelist, #xlivelist) button {
   max-width: min(420px, 92vw);
   height: auto;
   white-space: normal;

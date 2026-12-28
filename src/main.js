@@ -25,6 +25,7 @@ import * as live from './online/live.js';
 import * as side from './ui/side.js';
 import * as picks from './ui/picks.js';
 import * as four from './game/four.js';
+import * as chess from './game/chess.js';
 import { shared } from './core/state.js';
 
 // arranque: a ordem importa (ex.: a arte nova acrescenta-se à base)
@@ -56,6 +57,7 @@ for (const mod of [
   side,
   picks,
   four,
+  chess,
 ])
   mod.init?.();
 
@@ -89,6 +91,7 @@ if (window.DAMAS_TEST) {
     side,
     picks,
     four,
+    chess,
   ])
     for (const name of Object.keys(mod))
       Object.defineProperty(window, name, { get: () => mod[name], configurable: true });
