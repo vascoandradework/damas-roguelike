@@ -12,9 +12,8 @@ const close = () => {
 export function askLevel(now, go) {
   before = document.activeElement;
   $('levellist').replaceChildren(
-    ...LEVELS.map(([id, name, text]) => {
+    ...LEVELS.map(([id, name]) => {
       const b = el('button', 'big' + (id === now ? ' main' : ''), name);
-      b.append(el('small', '', text));
       if (id === now) b.setAttribute('aria-current', 'true');
       b.onclick = () => {
         $('levels').hidden = true;

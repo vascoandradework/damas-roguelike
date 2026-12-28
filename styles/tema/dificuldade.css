@@ -40,14 +40,7 @@
 }
 #levellist .big {
   width: 100%;
-  padding: 9px 12px;
-}
-#levellist .big small {
-  display: block;
-  font:
-    400 16px/1.2 Crimson,
-    serif;
-  color: #efd7a6;
+  padding: 13px 12px;
 }
 #levelsback {
   width: auto;
