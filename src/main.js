@@ -22,6 +22,7 @@ import * as clock from './game/clock.js';
 import * as account from './online/account.js';
 import * as sound from './audio/sound.js';
 import * as live from './online/live.js';
+import * as ranking from './online/ranking.js';
 import * as side from './ui/side.js';
 import * as picks from './ui/picks.js';
 import * as four from './game/four.js';
@@ -55,6 +56,7 @@ for (const mod of [
   account,
   sound,
   live,
+  ranking,
   side,
   picks,
   four,
@@ -90,6 +92,7 @@ if (window.DAMAS_TEST) {
     account,
     sound,
     live,
+    ranking,
     side,
     picks,
     four,

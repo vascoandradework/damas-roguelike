@@ -1,0 +1,72 @@
+/* ===== leaderboard e ratings ===== */
+#ranktabs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+#ranktabs .big {
+  width: min(170px, 42vw);
+  padding: 9px 12px;
+}
+#ranktabs [aria-pressed='true'] {
+  background: linear-gradient(#c2352b, #7c130f);
+}
+#ranklist {
+  width: min(560px, 94vw);
+  max-height: 56vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 6px 14px 10px;
+  background: var(--par);
+  color: #3a2010;
+  border-radius: 6px;
+  box-shadow: 0 14px 30px #000a;
+}
+#ranklist > p {
+  text-align: center;
+}
+#ranklist table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#ranklist :is(th, td) {
+  padding: 7px 5px;
+  text-align: right;
+}
+#ranklist :is(th, td):nth-child(2) {
+  width: 99%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#ranklist td {
+  border-top: 1px solid #7a4a1d55;
+}
+#ranklist td:nth-child(3) {
+  font-weight: 700;
+}
+#ranklist .mine {
+  background: #d9a44188;
+}
+#ranklist .fresh td:not(:nth-child(2)) {
+  opacity: 0.65;
+}
+#clocks small {
+  font:
+    600 15px Crimson,
+    serif;
+  color: #f7cf6b;
+  white-space: nowrap;
+}
+.xrate {
+  font:
+    600 15px/1.2 Crimson,
+    serif;
+  color: #f7cf6b;
+}
+/* na coluna ao lado do tabuleiro não cabe tudo numa linha */
+@media (min-width: 1000px), (min-width: 560px) and (max-height: 560px) {
+  .xrate {
+    display: block;
+  }
+}

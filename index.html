@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="styles/tema/ajustes.css" />
     <link rel="stylesheet" href="styles/tema/quatro-jogadores.css" />
     <link rel="stylesheet" href="styles/tema/xadrez.css" />
+    <link rel="stylesheet" href="styles/tema/ranking.css" />
     <link rel="stylesheet" href="styles/tema/dificuldade.css" />
     <link rel="stylesheet" href="styles/tema/mesas-largas.css" />
   </head>
@@ -47,6 +48,7 @@
         ><button class="big" id="duel">1x1 Poderes<small>Bot, link ou neste ecrã</small></button
         ><button class="big" id="classic">Damas Clássicas<small>Sem cartas</small></button
         ><button class="big" id="chess">Xadrez<small>Bot, link ou neste ecrã</small></button
+        ><button class="big" id="rankbtn">Leaderboard<small>Damas e xadrez</small></button
         ><button class="big" id="livebtn">Ao vivo</button
         ><button class="big" id="opts">Definições</button>
       </div>
@@ -168,6 +170,14 @@
     <div id="live" class="screen" hidden>
       <h1>Ao vivo</h1>
       <div id="livelist"></div>
+      <button class="big" data-menu>Voltar</button>
+    </div>
+    <div id="ranking" class="screen" hidden>
+      <h1>Leaderboard</h1>
+      <div id="ranktabs" role="group" aria-label="Rating"></div>
+      <div id="ranklist" aria-live="polite"></div>
+      <p>Só contam as Damas Clássicas e o Xadrez por link, entre duas contas.</p>
+      <p id="rankhint">Entra com a tua conta Google para apareceres aqui.</p>
       <button class="big" data-menu>Voltar</button>
     </div>
     <div id="watch" class="screen" hidden>

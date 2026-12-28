@@ -19,6 +19,7 @@ const SCREENS = [
   'lobby',
   'match',
   'live',
+  'ranking',
   'watch',
   'four',
   'xadrez',

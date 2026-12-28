@@ -1,7 +1,4 @@
 /* ===== xadrez ===== */
-#menugrid #chess {
-  grid-column: 1/-1;
-}
 #xsetup,
 #xlobby {
   display: flex;

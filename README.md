@@ -23,7 +23,8 @@ Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
 | `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades; pensam num worker), 4 jogadores, xadrez e estado partilhado |
 | `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores, xadrez |
 | `src/ui/` | desenho do tabuleiro, efeitos, painéis |
-| `src/online/` | salas, ao vivo, contas (Firebase) |
+| `src/online/` | salas, ao vivo, contas, leaderboard (Firebase) |
+| `database.rules.json` | regras da base de dados; ao mudá-las, cola-as na consola do Firebase |
 | `src/art/`, `src/audio/` | ilustrações SVG e som |
 | `assets/` | fontes e sons |
 

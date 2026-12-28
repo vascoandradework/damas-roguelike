@@ -2,7 +2,8 @@ import { shared } from '../core/state.js';
 import { $, NAME, el, every, render } from '../ui/ui.js';
 import { matchNo } from './match.js';
 import { clone, other, result } from '../core/rules.js';
-import { netSend } from '../online/net.js';
+import { netSend, whoName } from '../online/net.js';
+import { rankTag } from '../online/ranking.js';
 
 /* relógio de 10 minutos por jogador nos 1x1 (não há na campanha) */
 export const CLOCK_MS = 10 * 60 * 1000;
@@ -36,8 +37,8 @@ export function tick() {
     name = (c) =>
       shared.net
         ? c === me
-          ? 'Tu'
-          : 'Adversário'
+          ? whoName(shared.net, c) || 'Tu'
+          : whoName(shared.net, c) || 'Adversário'
         : shared.vsBot
           ? c === 'w'
             ? 'Tu'
@@ -48,8 +49,11 @@ export function tick() {
     const e = el(
       'span',
       (clkTurn === c ? 'on' : '') + (clk[c] <= 60000 ? ' low' : ''),
-      `⏱ ${name(c)} ${clkText(clk[c])}`,
+      `⏱ ${name(c)} `,
     );
+    const tag = shared.net && rankTag(shared.net.rated, c === 'w' ? 0 : 1);
+    if (tag) e.append(el('small', '', tag), ' ');
+    e.append(clkText(clk[c]));
     box.append(e);
   }
   // online é quem está a jogar que declara o fim; se desapareceu, o outro declara 5 s depois

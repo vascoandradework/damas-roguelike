@@ -7,7 +7,8 @@ import { newGame, other, shuffle } from '../core/rules.js';
 import { duel, finish, matchNo, start } from '../game/match.js';
 import { CARDS, idOf, poolNames } from '../core/cards.js';
 import { popup } from '../game/map.js';
-import { toast } from './account.js';
+import { myUid, toast } from './account.js';
+import { endRanked, rankNote, startRanked } from './ranking.js';
 import { castFx, coin3d, rollCube, rpsReveal } from '../ui/fx.js';
 import { editor } from '../game/editor.js';
 
@@ -37,6 +38,8 @@ export function netClose() {
   shared.inbox = Promise.resolve();
   if (!n) return;
   clearTimeout(n.timer);
+  // sair a meio conta como derrota
+  endRanked(n.rated, 0);
   n.es?.close();
   // quem criou a sala apaga-a, com folga para o outro receber a última jogada
   if (n.color === 'w' && n.room) {
@@ -52,6 +55,7 @@ export function netSend(m) {
     tick();
     m.clk = { w: clk.w, b: clk.b };
   }
+  if (m.t === 'state') n.plies++;
   const msg = { from: n.id, d: JSON.stringify(m) };
   sendQueue = sendQueue.then(async () => {
     for (let k = 0; k < 5; k++) {
@@ -127,7 +131,15 @@ function netFail(text) {
 }
 function newNet(color, room) {
   netClose();
-  const n = (shared.net = { color, room, id: code(12), seen: new Set(), started: false });
+  const n = (shared.net = {
+    color,
+    room,
+    id: code(12),
+    seen: new Set(),
+    started: false,
+    plies: 0,
+    who: {},
+  });
   n.timer = setTimeout(() => {
     if (shared.net === n)
       netFail(
@@ -215,10 +227,48 @@ function begin(n, state) {
   friendly();
   shared.flipped = n.color === 'b';
   render();
+  sayWho(n);
 }
+// ---- nomes e rating (Damas Clássicas) ----
+// o perfil pode chegar depois do login, já com a partida começada
+function sayWho(n) {
+  if (shared.net !== n || !n.started || !shared.classic) return;
+  const name = shared.profile?.name || '',
+    uid = myUid(),
+    key = uid + name;
+  if (n.said === key) return;
+  n.said = key;
+  n.who[n.color] = { name, uid };
+  netSend({ t: 'who', name, uid });
+  offerRated(n);
+}
+// quem criou a sala decide se a partida conta, para os dois ficarem de acordo
+const RATED_UNTIL = 10;
+function offerRated(n) {
+  const { w, b } = n.who;
+  if (n.color !== 'w' || n.rated || shared.ended || n.plies > RATED_UNTIL || !w?.uid || !b?.uid)
+    return;
+  netSend({ t: 'rated', uids: [w.uid, b.uid] });
+  rated(n, [w.uid, b.uid]);
+}
+function rated(n, uids) {
+  n.rated = startRanked('damas', n.room, uids, n.color === 'w' ? 0 : 1, () => n.plies);
+}
+export const whoName = (n, c) => n.who[c]?.name || '';
 function incoming(n, m) {
   if (m.t === 'rpsr') return shared.rpsWait?.(m.pick);
   if (m.t === 'quit') return left_(n);
+  if (m.t === 'who') {
+    n.who[other(n.color)] = {
+      name: String(m.name || '').slice(0, 20),
+      uid: String(m.uid || '').slice(0, 128),
+    };
+    return offerRated(n);
+  }
+  if (m.t === 'rated') {
+    if (n.color === 'b' && !n.rated && !shared.ended && Array.isArray(m.uids)) rated(n, m.uids);
+    return;
+  }
   shared.inbox = shared.inbox.then(() => receive(n, m)).catch((e) => console.error(e));
 }
 // fechar a página a meio conta como sair
@@ -227,9 +277,10 @@ function left_(n) {
   if (shared.net !== n || shared.ended) return;
   shared.ended = true;
   shared.lastEnd = { no: matchNo, res: n.color, quit: true };
+  endRanked(n.rated, 1);
   netClose();
   $('gamble').hidden = true;
-  popup('Vitória!', 'O adversário saiu da partida.', null, menu);
+  popup('Vitória!', `O adversário saiu da partida. ${rankNote(n.rated)}`, null, menu);
 }
 async function receive(n, m) {
   const g = shared.gen;
@@ -250,6 +301,7 @@ async function receive(n, m) {
     if (m.ok) finish('draw');
     else toast('O adversário recusou o empate.');
   } else if (m.t === 'state') {
+    n.plies++;
     shared.S = m.S;
     shared.log = m.log || '';
     render();
@@ -387,6 +439,7 @@ export function init() {
     toast('Pedido de empate enviado.');
   };
   setInterval(() => {
+    if (shared.net) sayWho(shared.net);
     const on = !$('match').hidden && !shared.ended;
     drawBtn.hidden = !(on && !shared.vsBot && (!shared.net || shared.net.started));
     if (!on) $('drawask')?.remove();

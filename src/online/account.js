@@ -4,6 +4,7 @@ import { idOf } from '../core/cards.js';
 import { CHALLENGES } from '../game/decks.js';
 import { $, el } from '../ui/ui.js';
 import { menu } from '../game/screens.js';
+import { publishName } from './ranking.js';
 
 /* contas Google (Firebase Auth) e perfis com progresso na nuvem */
 // Sem configuração o jogo funciona como antes, sem login.
@@ -31,6 +32,9 @@ export const ls = {
 const localData = () =>
   Object.fromEntries(PKEYS.map((k) => [k, ls.get(k)]).filter(([, v]) => v != null));
 let me = null;
+// só conta como sessão iniciada depois de haver perfil
+export const myUid = () => (shared.profile && me?.uid) || '';
+export const token = () => me.getIdToken();
 
 let synced = '';
 let pushing = false;
@@ -263,6 +267,7 @@ function ready() {
   b.hidden = false;
   b.textContent = '👤 ' + (shared.profile?.name || 'Visitante');
   document.body.classList.add('hasprofile');
+  publishName();
 }
 function profilePanel() {
   const won = Object.values(shared.progress).reduce((s, p) => s + (p.won || 0), 0),
