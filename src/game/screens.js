@@ -21,6 +21,7 @@ const SCREENS = [
   'live',
   'watch',
   'four',
+  'xadrez',
 ];
 export function show(id) {
   shared.gen++;
@@ -37,6 +38,7 @@ export function show(id) {
   $('unlock').hidden = true;
   $('chal').hidden = true;
   $('deckinfo').hidden = true;
+  $('xask').hidden = true;
   $('stats').hidden = !['map', 'prep', 'shop', 'chest', 'altar', 'match'].includes(id);
   stats();
   window.scrollTo(0, 0);

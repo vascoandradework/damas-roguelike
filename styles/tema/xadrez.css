@@ -1,0 +1,346 @@
+/* ===== xadrez ===== */
+#menugrid #chess {
+  grid-column: 1/-1;
+}
+#xsetup,
+#xlobby {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: min(4vh, 36px);
+}
+#xlobby {
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 28px;
+  background: var(--par);
+  border-radius: 6px;
+  box-shadow: 0 14px 30px #000a;
+}
+#xlobby :is(h1, p) {
+  color: #3a2010;
+  text-shadow: none;
+  text-align: center;
+  margin: 0;
+}
+#xlinkbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+#xurl {
+  width: 100%;
+  box-sizing: border-box;
+}
+#xlive {
+  width: min(460px, 94vw);
+  box-sizing: border-box;
+  padding: 12px 16px 16px;
+  background: #24120ab0;
+  border: 2px solid #d9a44166;
+  border-radius: 8px;
+}
+#xlive h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  text-align: center;
+  color: #f7cf6b;
+}
+#xlivelist p {
+  margin: 0;
+  text-align: center;
+}
+/* mesa: tabuleiro com as placas por cima e por baixo */
+#xgame {
+  --x: min(100vw - 14px, 100vh - 316px);
+  --x: min(100vw - 14px, 100dvh - 316px);
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 100%;
+}
+#xstatus {
+  font:
+    400 20px/1.15 Gloock,
+    serif;
+  color: #f7cf6b;
+  text-shadow: 0 2px 3px #000;
+  text-align: center;
+}
+#xgame .plate {
+  width: max(var(--x), 270px);
+  max-width: none;
+}
+#xgame .plate > .xp {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+#xgame .plate > div {
+  text-align: left;
+}
+.xlost {
+  height: 20px;
+}
+#xgame .xlost {
+  display: flex;
+  align-items: center;
+}
+.xlost .xp {
+  width: 18px;
+  height: 18px;
+  margin-right: -5px;
+}
+.xlost > span:last-child:not(.xp) {
+  margin-left: 9px;
+}
+#xboard {
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  width: max(var(--x), 230px);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 8px solid #6b3a1d;
+  border-image: linear-gradient(#9a5a2e, #4a2411) 1;
+  box-shadow:
+    0 0 0 2px var(--br),
+    0 7px 0 2px #2b1409,
+    0 18px 20px #000a;
+  margin-bottom: 7px;
+}
+#xboard .sq {
+  aspect-ratio: auto;
+  min-height: 0;
+  cursor: default;
+  touch-action: manipulation;
+}
+#xboard .sq.d {
+  background: linear-gradient(135deg, #8a5230, #6f3d20);
+}
+#xboard :is(.mine, .to) {
+  cursor: pointer;
+}
+#xboard .moved::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffce5c66;
+}
+#xboard .check {
+  background: radial-gradient(#ff5b3c, #b51d10 70%);
+}
+#xboard .to {
+  box-shadow: none;
+}
+#xboard .to::after {
+  z-index: 2;
+  width: 34%;
+  height: 34%;
+}
+#xboard .to:has(.xp) {
+  box-shadow: inset 0 0 0 5px #ffce5c;
+}
+#xboard .to:has(.xp)::after {
+  display: none;
+}
+#xboard :is(.xrow, .xcol) {
+  position: absolute;
+  font:
+    700 clamp(10px, 1.7vmin, 14px)/1 Crimson,
+    serif;
+  color: #5a2f16;
+}
+#xboard .d :is(.xrow, .xcol) {
+  color: #f0d6a2;
+}
+.xrow {
+  top: 3px;
+  left: 3px;
+}
+.xcol {
+  bottom: 3px;
+  right: 4px;
+}
+.xp {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 88%;
+  height: 88%;
+  pointer-events: none;
+}
+.xp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--c);
+  stroke: var(--e);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 1px #0007);
+}
+.xp .l {
+  fill: none;
+  stroke: var(--i);
+}
+.xp .x {
+  fill: var(--i);
+  stroke: none;
+}
+.xp.w {
+  --c: #fbf0d4;
+  --e: #4a2a12;
+  --i: #8a5a2c;
+}
+.xp.b {
+  --c: #2f1b16;
+  --e: #0d0504;
+  --i: #d9a441;
+}
+.plate .xp.b svg {
+  stroke: #c79a55;
+}
+#xmoves {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  box-sizing: border-box;
+  width: max(var(--x), 270px);
+  height: 30px;
+  padding: 3px 9px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+  background: #24120ab0;
+  border-radius: 6px;
+}
+#xmoves i {
+  font-style: normal;
+  opacity: 0.65;
+  margin-left: 5px;
+}
+#xmoves .now {
+  color: #ffce5c;
+  font-weight: 700;
+}
+#xask {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#xask[hidden],
+#xsetup[hidden],
+#xlobby[hidden],
+#xlinkbox[hidden],
+#xgame[hidden] {
+  display: none;
+}
+#xask > div {
+  border-radius: 8px;
+  max-width: 86vw;
+  text-align: center;
+}
+#xask h2 {
+  margin: 0 0 14px;
+}
+.xrowof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.xpick {
+  width: 72px;
+  height: 72px;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+  background: #b98a55;
+  border: 2px solid #7a4a1d;
+  border-radius: 7px;
+  cursor: pointer;
+}
+@media (max-width: 999px), (max-height: 479px) {
+  body.inchess {
+    padding: 50px 7px 8px;
+  }
+  #xgame .bar button {
+    font-size: 16px;
+    padding: 8px 11px;
+  }
+}
+/* ecrãs largos: tabuleiro à esquerda e o resto numa coluna ao lado */
+@media (min-width: 1000px), (min-width: 560px) and (max-height: 560px) {
+  #xgame {
+    --x: min(100vh - 104px, 100vw - 300px);
+    grid-template: 'b t' auto 'b n' auto 'b m' minmax(0, 1fr) 'b s' auto 'b a' auto/auto 240px;
+    justify-content: center;
+    justify-items: stretch;
+    gap: 9px 20px;
+    height: var(--x);
+  }
+  #xboard {
+    grid-area: b;
+    margin: 0;
+  }
+  #xtop {
+    grid-area: t;
+  }
+  #xstatus {
+    grid-area: n;
+  }
+  #xmoves {
+    grid-area: m;
+    display: grid;
+    grid-template-columns: 34px 1fr 1fr;
+    align-content: start;
+    gap: 4px 6px;
+    height: auto;
+    overflow: hidden auto;
+    padding: 10px;
+  }
+  #xmoves i {
+    margin: 0;
+  }
+  #xbottom {
+    grid-area: s;
+  }
+  #xgame .bar {
+    grid-area: a;
+    display: grid;
+    gap: 7px;
+  }
+  #xgame .bar [hidden] {
+    display: none;
+  }
+  #xgame .plate,
+  #xmoves {
+    width: auto;
+  }
+}
+@media (min-width: 1200px) {
+  body.inchess.chaton #xgame {
+    --x: min(100vh - 104px, 100vw - 600px);
+  }
+}
+@media (min-width: 560px) and (max-height: 560px) {
+  #xgame {
+    --x: min(100vh - 62px, 100vw - 280px);
+    gap: 5px 14px;
+  }
+  #xgame .bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  #xgame .bar button {
+    font-size: 14px;
+    padding: 5px;
+  }
+}

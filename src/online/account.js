@@ -252,7 +252,7 @@ async function loadProfile() {
     ls.set('damas-stamp', String(remote.updated));
     reloadState();
     synced = JSON.stringify(localData());
-    if (!shared.net && $('match').hidden && $('four').hidden) menu();
+    if (!shared.net && $('match').hidden && $('four').hidden && $('xadrez').hidden) menu();
   }
   await pushProgress();
   ready();

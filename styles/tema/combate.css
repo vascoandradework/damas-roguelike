@@ -196,7 +196,7 @@
     flex: 1;
     min-height: 0;
   }
-  body:is(.inmatch, .infour) #chatbtn {
+  body:is(.inmatch, .infour, .inchess) #chatbtn {
     bottom: auto;
     top: 62px;
   }

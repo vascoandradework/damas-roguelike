@@ -7,7 +7,7 @@
 #nightbtn,
 #profilebtn,
 #seedbtn,
-#livelist button {
+:is(#livelist, #xlivelist) button {
   font:
     400 18px/1.15 Gloock,
     Georgia,
@@ -44,12 +44,14 @@
     #nightbtn,
     #profilebtn,
     #seedbtn,
-    #livelist button
+    :is(#livelist, #xlivelist) button
   ):hover:not(:disabled) {
   filter: brightness(1.18);
   transform: translateY(-1px);
 }
-:is(.big, .bar button, .buy, #chat button, #livelist button):active:not(:disabled) {
+:is(.big, .bar button, .buy, #chat button, :is(#livelist, #xlivelist) button):active:not(
+    :disabled
+  ) {
   transform: translateY(2px);
   box-shadow: inset 0 3px 6px #0008;
 }
