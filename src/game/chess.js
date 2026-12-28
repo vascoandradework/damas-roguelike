@@ -1,7 +1,6 @@
 import { shared } from '../core/state.js';
 import {
   VALUE,
-  botMove,
   flagChess,
   fromFen,
   inCheck,
@@ -12,6 +11,8 @@ import {
   sq,
   toFen,
 } from '../core/chess.js';
+import { think } from '../core/think.js';
+import { askBot, botName } from './levels.js';
 import { chessArt } from '../art/chess.js';
 import { menu, show } from './screens.js';
 import { $, el, every, pause } from '../ui/ui.js';
@@ -25,8 +26,7 @@ import { code, dbCall, invite, roomURL } from '../online/net.js';
 /* Xadrez clássico: contra o bot, por link ou no mesmo ecrã. Lugares: 0 brancas, 1 pretas */
 const SIDES = ['Brancas', 'Pretas'],
   PIECES = ['', 'peão', 'cavalo', 'bispo', 'torre', 'dama', 'rei'],
-  FULL = [0, 8, 2, 2, 2, 1],
-  LEVEL = { facil: 'fácil', normal: 'normal', dificil: 'difícil' };
+  FULL = [0, 8, 2, 2, 2, 1];
 export let GX = null,
   gamesX = 0;
 const nameX = () => (shared.profile?.name || '').slice(0, 16);
@@ -65,14 +65,12 @@ function startX(seats, view, more) {
   turnX(g);
   return g;
 }
-function againstBot(me) {
+function againstBot(me, level) {
   const seats = [0, 1].map((s) =>
-    s === me
-      ? { kind: 'me', name: nameX() || 'Tu' }
-      : { kind: 'bot', name: `Bot (${LEVEL[shared.save.level] || 'normal'})` },
+    s === me ? { kind: 'me', name: nameX() || 'Tu' } : { kind: 'bot', name: botName(level) },
   );
   // na partida seguinte trocam de cor
-  startX(seats, me, { again: () => againstBot(me ^ 1) });
+  startX(seats, me, { level, again: () => againstBot(me ^ 1, level) });
 }
 function sameScreen() {
   startX(
@@ -84,9 +82,12 @@ function sameScreen() {
 async function turnX(g) {
   const f = g.f;
   if (GX !== g || g.spec || f.end || g.seats[f.s.t].kind !== 'bot') return;
-  await pause(Math.max(350, SPEED[shared.save.speed]));
+  const [m] = await Promise.all([
+    think('chess', { s: f.s, seen: f.seen }, g.level),
+    pause(Math.max(350, SPEED[shared.save.speed])),
+  ]);
   if (GX !== g || g.f !== f) return;
-  playX(g, botMove(f, shared.save.level));
+  playX(g, m);
 }
 function playX(g, m) {
   g.sel = -1;
@@ -591,7 +592,7 @@ export function init() {
     });
   });
   $('chess').onclick = $('xcancel').onclick = openChess;
-  $('xbot').onclick = () => againstBot(0);
+  $('xbot').onclick = () => askBot((level) => againstBot(0, level));
   $('xlocal').onclick = sameScreen;
   $('xlink').onclick = hostX;
   $('xcopy').onclick = async () => {

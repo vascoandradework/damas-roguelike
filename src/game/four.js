@@ -1,5 +1,8 @@
 import { shared } from '../core/state.js';
-import { DIRS } from '../core/rules.js';
+import { Q4, TINT4, apply4, count4, flag4, in4, left4, moves4, new4, over4 } from '../core/four.js';
+import { think } from '../core/think.js';
+import { isLevel } from '../core/levels.js';
+import { askBot } from './levels.js';
 import { menu, show } from './screens.js';
 import { $, el, every, pause } from '../ui/ui.js';
 import { CLOCK_MS, clkText } from './clock.js';
@@ -9,211 +12,6 @@ import { popup } from './map.js';
 import { calm } from '../ui/fx.js';
 import { code, dbCall, invite, roomURL } from '../online/net.js';
 
-/* Damas Clássicas para 4: tabuleiro em cruz de 12x12, cada um por si. Lugares: 0 sul, 1 oeste, 2 norte, 3 este */
-export const Q4 = 12,
-  FWD4 = [
-    [-1, 0],
-    [0, 1],
-    [1, 0],
-    [0, -1],
-  ],
-  TINT4 = ['Azuis', 'Pretas', 'Vermelhas', 'Brancas'],
-  QUIET4 = 60;
-const in4 = (r, c) =>
-  r >= 0 && c >= 0 && r < Q4 && c < Q4 && !((r < 2 || r > 9) && (c < 2 || c > 9));
-const SQ4 = [];
-for (let r = 0; r < Q4; r++)
-  for (let c = 0; c < Q4; c++) if (in4(r, c) && (r + c) % 2) SQ4.push([r, c]);
-const ahead4 = (s) => DIRS.filter(([a, b]) => a * FWD4[s][0] + b * FWD4[s][1] === 1),
-  AHEAD4 = [0, 1, 2, 3].map(ahead4);
-function new4() {
-  const b = Array.from({ length: Q4 }, () => Array(Q4).fill(null));
-  for (const [r, c] of SQ4) {
-    const s = r > 9 ? 0 : c < 2 ? 1 : r < 2 ? 2 : c > 9 ? 3 : -1;
-    if (s >= 0) b[r][c] = { s, k: false };
-  }
-  return { b, turn: 0, alive: [1, 1, 1, 1], quiet: 0, ply: 0, draw: false, note: '', out: [] };
-}
-function caps4(f, r, c) {
-  const b = f.b,
-    p = b[r][c],
-    out = [],
-    dirs = p.k ? DIRS : AHEAD4[p.s];
-  b[r][c] = null;
-  (function go(r, c, path, taken) {
-    let more = false;
-    for (const [dr, dc] of dirs) {
-      let y = r + dr,
-        x = c + dc;
-      if (p.k)
-        while (in4(y, x) && !b[y][x]) {
-          y += dr;
-          x += dc;
-        }
-      const t = in4(y, x) && b[y][x];
-      if (!t || t.s === p.s || taken.some((q) => q[0] === y && q[1] === x)) continue;
-      let ly = y + dr,
-        lx = x + dc;
-      while (in4(ly, lx) && !b[ly][lx]) {
-        more = true;
-        go(ly, lx, [...path, [ly, lx]], [...taken, [y, x]]);
-        if (!p.k) break;
-        ly += dr;
-        lx += dc;
-      }
-    }
-    if (!more && taken.length) out.push({ path, taken });
-  })(r, c, [[r, c]], []);
-  b[r][c] = p;
-  return out;
-}
-// as mesmas regras: captura obrigatória, a que apanha mais peças e, em empate, mais damas
-function moves4(f, s = f.turn) {
-  let caps = [];
-  const quiet = [];
-  for (const [r, c] of SQ4) {
-    const p = f.b[r][c];
-    if (!p || p.s !== s) continue;
-    caps.push(...caps4(f, r, c));
-    if (caps.length) continue;
-    for (const [dr, dc] of p.k ? DIRS : AHEAD4[s]) {
-      let y = r + dr,
-        x = c + dc;
-      while (in4(y, x) && !f.b[y][x]) {
-        quiet.push({
-          path: [
-            [r, c],
-            [y, x],
-          ],
-          taken: [],
-        });
-        if (!p.k) break;
-        y += dr;
-        x += dc;
-      }
-    }
-  }
-  if (!caps.length) return quiet;
-  const n = Math.max(...caps.map((m) => m.taken.length));
-  caps = caps.filter((m) => m.taken.length === n);
-  const kings = (m) => m.taken.filter(([y, x]) => f.b[y][x].k).length,
-    k = Math.max(...caps.map(kings));
-  return caps.filter((m) => kings(m) === k);
-}
-export const left4 = (f) => [0, 1, 2, 3].filter((s) => f.alive[s]);
-const count4 = (f, s) => SQ4.reduce((n, [r, c]) => n + (f.b[r][c]?.s === s), 0);
-export const over4 = (f) => f.draw || left4(f).length <= 1;
-export function drop4(f, s, why) {
-  f.alive[s] = 0;
-  f.out.push([s, why]);
-  for (const [r, c] of SQ4) if (f.b[r][c]?.s === s) f.b[r][c] = null;
-}
-// passa a vez ao próximo que esteja em jogo e possa mexer
-function next4(f) {
-  for (let k = 0; k < 4; k++) {
-    if (over4(f)) return f;
-    do f.turn = (f.turn + 1) % 4;
-    while (!f.alive[f.turn]);
-    if (moves4(f).length) return f;
-    if (left4(f).length === 2) {
-      drop4(f, f.turn, 'sem jogadas');
-      return f;
-    }
-    f.note = `${TINT4[f.turn]} sem jogadas: passam a vez.`;
-  }
-  f.draw = true;
-  return f;
-}
-export const clone4 = (f) => ({
-  ...f,
-  b: f.b.map((r) => r.slice()),
-  alive: [...f.alive],
-  out: [...f.out],
-});
-function apply4(f0, m) {
-  const f = clone4(f0),
-    [r, c] = m.path[0],
-    [y, x] = m.path[m.path.length - 1],
-    p = f.b[r][c],
-    s = p.s;
-  f.b[r][c] = null;
-  f.b[y][x] = p;
-  f.note = '';
-  f.ply++;
-  for (const [a, d] of m.taken) f.b[a][d] = null;
-  // dama: quando já não há casa para a frente
-  if (!p.k && AHEAD4[s].every(([a, d]) => !in4(y + a, x + d))) f.b[y][x] = { s, k: true };
-  f.quiet = p.k && !m.taken.length ? f.quiet + 1 : 0;
-  if (m.taken.length)
-    for (const o of left4(f)) if (o !== s && !count4(f, o)) drop4(f, o, 'sem peças');
-  // 60 jogadas de dama seguidas sem capturas: ganha quem tiver mais peças; se for igual, empate
-  if (f.quiet >= QUIET4) {
-    const l = left4(f),
-      n = l.map((o) => count4(f, o)),
-      top = Math.max(...n);
-    if (n.filter((x) => x === top).length > 1) f.draw = true;
-    else
-      l.forEach((o, i) => {
-        if (n[i] < top) drop4(f, o, 'menos peças');
-      });
-    return f;
-  }
-  return next4(f);
-}
-// tempo esgotado: sai do jogo com as peças
-function flag4(f0) {
-  const f = clone4(f0);
-  f.ply++;
-  f.note = '';
-  drop4(f, f.turn, 'sem tempo');
-  return next4(f);
-}
-// ---- bot: pensa em si contra todos ----
-function eval4(f, me) {
-  let v = 0;
-  for (const [r, c] of SQ4) {
-    const p = f.b[r][c];
-    if (!p) continue;
-    const [a, b] = FWD4[p.s],
-      go = a ? (a < 0 ? 11 - r : r) : b < 0 ? 11 - c : c,
-      x = p.k ? 290 : 100 + go * 3 + (go < 1 ? 6 : 0);
-    v += p.s === me ? x : -x * 0.42;
-  }
-  return v + (f.alive[me] ? 0 : -900) + (left4(f).length === 1 && f.alive[me] ? 5000 : 0);
-}
-function search4(f, d, a, b, me) {
-  if (over4(f) || !f.alive[me]) return eval4(f, me);
-  const l = moves4(f);
-  if (d <= 0 && (!l[0].taken.length || d < -3)) return eval4(f, me);
-  const max = f.turn === me;
-  let best = max ? -1e9 : 1e9;
-  for (const m of l) {
-    const v = search4(apply4(f, m), d - 1, a, b, me);
-    if (max) {
-      best = Math.max(best, v);
-      a = Math.max(a, v);
-    } else {
-      best = Math.min(best, v);
-      b = Math.min(b, v);
-    }
-    if (a >= b) break;
-  }
-  return best;
-}
-function best4(f, depth) {
-  const l = moves4(f);
-  if (l.length === 1) return l[0];
-  let best = l[0],
-    top = -1e9;
-  for (const m of l) {
-    const v = search4(apply4(f, m), depth - 1, top - 8, 1e9, f.turn) + Math.random() * 7;
-    if (v > top) {
-      top = v;
-      best = m;
-    }
-  }
-  return best;
-}
 // ---- partida ----
 export let G4 = null,
   game4 = 0;
@@ -225,13 +23,14 @@ function view4(part) {
   for (const p of ['f4setup', 'f4lobby', 'f4game']) $(p).hidden = p !== part;
   $('f4local').hidden = true;
 }
-function start4(seats, view, net4) {
+function start4(seats, view, level, net4) {
   const g = (G4 = {
     id: ++game4,
     f: new4(),
     seats,
     view,
     net: net4 || null,
+    level,
     sel: [],
     clk: [CLOCK_MS, CLOCK_MS, CLOCK_MS, CLOCK_MS],
     at: Date.now(),
@@ -245,7 +44,7 @@ function start4(seats, view, net4) {
   draw4();
   turn4(g);
 }
-function local4(people) {
+function local4(people, level) {
   const order = [0, 2, 1, 3].slice(0, people),
     me = NAME4();
   start4(
@@ -255,17 +54,21 @@ function local4(people) {
         : { kind: 'bot', name: 'Bot ' + (s || 4) },
     ),
     0,
+    level,
   );
-  G4.again = () => local4(people);
+  G4.again = () => local4(people, level);
 }
 // quem trata dos bots: em jogo online, o primeiro humano que ainda lá está
 export const driver4 = (g) => !g.net || g.seats.findIndex((s) => s.kind !== 'bot') === g.net.seat;
 async function turn4(g) {
   if (G4 !== g || over4(g.f) || g.seats[g.f.turn].kind !== 'bot' || !driver4(g)) return;
   const ply = g.f.ply;
-  await pause(Math.max(350, SPEED[shared.save.speed]));
+  const [m] = await Promise.all([
+    think('four', g.f, g.level),
+    pause(Math.max(350, SPEED[shared.save.speed])),
+  ]);
   if (G4 !== g || g.f.ply !== ply || $('four').hidden || g.wait || !driver4(g)) return;
-  play4(g, best4(g.f, shared.save.level === 'facil' ? 1 : shared.save.level === 'dificil' ? 4 : 3));
+  play4(g, m);
 }
 function play4(g, m) {
   g.sel = [];
@@ -763,6 +566,7 @@ function begin4(n, m) {
       name: String(s.name).slice(0, 20),
     })),
     seat,
+    isLevel(m.level) ? m.level : 'normal',
     n,
   );
   beat4(G4);
@@ -866,22 +670,33 @@ export function init() {
     menu();
     view4('f4setup');
   };
-  $('f4bots').onclick = () => local4(1);
+  $('f4bots').onclick = () => askBot((level) => local4(1, level));
   $('f4online').onclick = host4;
   $('f4here').onclick = () => {
     $('f4local').hidden = !$('f4local').hidden;
   };
-  for (const b of $('f4local').querySelectorAll('button')) b.onclick = () => local4(+b.dataset.n);
+  for (const b of $('f4local').querySelectorAll('button'))
+    b.onclick = () => {
+      const n = +b.dataset.n;
+      // com 4 pessoas não há bots
+      if (n === 4) local4(4);
+      else askBot((level) => local4(n, level));
+    };
   $('f4go').onclick = () => {
     const n = L4;
     if (!n?.host || n.going) return;
+    if (n.list.length < 4) askBot((level) => go4(n, level));
+    else go4(n, shared.save.botLevel); // só conta se alguém sair a meio
+  };
+  const go4 = (n, level) => {
+    if (L4 !== n || n.going) return;
     n.going = true;
     // com 2 jogadores ficam frente a frente
     const seats = [0, 1, 2, 3].map((s) => {
       const p = n.list[[0, 2, 1, 3][s]];
       return p ? { id: p.id, name: p.name } : { name: 'Bot ' + (s || 4) };
     });
-    send4(n, { t: 'start', seats }, () => {
+    send4(n, { t: 'start', seats, level }, () => {
       n.going = false;
       toast('Sem ligação. Tenta outra vez.');
     });

@@ -34,8 +34,7 @@ import { finish } from '../game/match.js';
 import { netSend } from '../online/net.js';
 import { toast } from '../online/account.js';
 import { SPEED } from '../game/config.js';
-import { bestMove, choosePlay } from '../core/bot.js';
-import { botDepth } from '../game/save.js';
+import { think } from '../core/think.js';
 
 export const $ = (id) => document.getElementById(id);
 export const NAME = { w: 'Brancas', b: 'Pretas' };
@@ -789,7 +788,8 @@ export function bot() {
     shared.log = '';
     await wait();
     for (let k = 0; k < 4 && g === shared.gen && botTurn(); k++) {
-      const p = choosePlay(shared.S);
+      const p = await think('card', shared.S, shared.level);
+      if (g !== shared.gen || !botTurn()) return;
       if (!p) break;
       if (!(await resolve(p.h, p.ch))) return;
       // não revelar onde ficou a armadilha
@@ -799,7 +799,8 @@ export function bot() {
     }
     while (g === shared.gen && botTurn()) {
       if (legalMoves(shared.S).length) {
-        const m = bestMove(shared.S, botDepth()).move;
+        const m = await think('move', shared.S, shared.level);
+        if (g !== shared.gen || !botTurn()) return;
         shared.S = applyMove(shared.S, m);
         const sq = (q) => 'abcdefgh'[q[1]] + (8 - q[0]);
         shared.log += `Moveu ${sq(m.path[0])} → ${sq(m.path[m.path.length - 1])}.`;

@@ -20,7 +20,7 @@ Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
 | `styles/base/` | layout, cartas, animações |
 | `styles/tema/` | aspeto "Taverna", um ficheiro por área |
 | `src/main.js` | ponto de entrada: importa e arranca os módulos |
-| `src/core/` | regras, cartas, buffs, bot, xadrez (regras e bot) e estado partilhado |
+| `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades; pensam num worker), 4 jogadores, xadrez e estado partilhado |
 | `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores, xadrez |
 | `src/ui/` | desenho do tabuleiro, efeitos, painéis |
 | `src/online/` | salas, ao vivo, contas (Firebase) |

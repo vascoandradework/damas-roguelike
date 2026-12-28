@@ -7,6 +7,7 @@ import { calm } from '../ui/fx.js';
 import { CARDS, COST, idOf } from '../core/cards.js';
 import { map, popup } from './map.js';
 import { show } from './screens.js';
+import { askLevel } from './levels.js';
 
 export function chooseDots() {
   for (const e of $('decks').querySelectorAll('[data-deck]')) {
@@ -84,9 +85,11 @@ function deckInfo(d) {
   shared.chosenStake = topStake(d.name);
   drawStakes(d);
   $('digo').onclick = () => {
-    panel.hidden = true;
     hideTip();
-    startRun(d);
+    askLevel(shared.save.level, (level) => {
+      panel.hidden = true;
+      startRun(d, level);
+    });
   };
   panel.hidden = false;
   if (!calm())
@@ -98,11 +101,12 @@ function deckInfo(d) {
       { duration: 800, easing: 'ease-out' },
     );
 }
-export function startRun(d) {
+export function startRun(d, level) {
   const seed = cleanSeed($('seedin').value) || newSeed();
   $('seedin').value = '';
   newRun();
   shared.save.seed = seed;
+  shared.save.level = level;
   const cards = d.cards ? [...d.cards] : seeded('start', randomStart);
   shared.save.stake = shared.chosenStake;
   shared.save.lives = maxLives();

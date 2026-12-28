@@ -15,7 +15,6 @@ import { netSend } from '../online/net.js';
 function settings() {
   show('settings');
   $('speed').value = shared.save.speed;
-  $('level').value = shared.save.level;
   $('wipe').textContent = 'Apagar progresso';
 }
 
@@ -33,10 +32,6 @@ export function init() {
   for (const e of document.querySelectorAll('[data-map]')) e.onclick = map;
   $('speed').onchange = (e) => {
     shared.save.speed = e.target.value;
-    persist();
-  };
-  $('level').onchange = (e) => {
-    shared.save.level = e.target.value;
     persist();
   };
   $('buylife').onclick = () => {

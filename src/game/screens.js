@@ -39,6 +39,7 @@ export function show(id) {
   $('chal').hidden = true;
   $('deckinfo').hidden = true;
   $('xask').hidden = true;
+  $('levels').hidden = true;
   $('stats').hidden = !['map', 'prep', 'shop', 'chest', 'altar', 'match'].includes(id);
   stats();
   window.scrollTo(0, 0);
