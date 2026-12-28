@@ -34,7 +34,7 @@
     display: none;
   }
 }
-:is(#livelist, #xlivelist) button {
+#livelist button {
   max-width: min(420px, 92vw);
   height: auto;
   white-space: normal;

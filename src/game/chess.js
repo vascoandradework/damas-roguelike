@@ -21,7 +21,6 @@ import { popup } from './map.js';
 import { calm } from '../ui/fx.js';
 import { toast } from '../online/account.js';
 import { code, dbCall, invite, roomURL } from '../online/net.js';
-import { refreshLive } from '../online/live.js';
 
 /* Xadrez clássico: contra o bot, por link ou no mesmo ecrã. Lugares: 0 brancas, 1 pretas */
 const SIDES = ['Brancas', 'Pretas'],
@@ -44,8 +43,6 @@ function viewX(part) {
 export function openChess() {
   menu();
   viewX('xsetup');
-  $('xlivelist').innerHTML = '<p>A procurar partidas…</p>';
-  refreshLive();
 }
 function startX(seats, view, more) {
   const g = (GX = {
@@ -345,11 +342,11 @@ function tickX() {
 // ---- espetadores (usado pelo Ao vivo) ----
 export const packX = (g) =>
   JSON.stringify({ fen: toFen(g.f.s), last: g.f.last, san: g.f.san, end: g.f.end });
-export function specX(back) {
+export function specX() {
   startX(
     [0, 1].map(() => ({ kind: 'net', name: '…' })),
     0,
-    { spec: true, back, first: true },
+    { spec: true, first: true },
   );
   $('xstatus').textContent = 'A ligar…';
 }
@@ -627,7 +624,7 @@ export function init() {
   $('xquit').onclick = () => {
     const g = GX,
       b = $('xquit');
-    if (g?.spec) return g.back();
+    if (g?.spec) return $('livebtn').click();
     if (g && !g.f.end && !g.sure) {
       g.sure = true;
       b.textContent = 'Toca outra vez para sair';

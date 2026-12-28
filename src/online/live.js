@@ -4,7 +4,7 @@ import { $, NAME, POWERS, cardEl, el, every, hideTip, powersOf, showTip, tipOn }
 import { Sound } from '../audio/sound.js';
 import { toast } from './account.js';
 import { G4, TINT4, driver4, left4, over4, pack4, see4, spec4 } from '../game/four.js';
-import { GX, openChess, packX, seeX, specX } from '../game/chess.js';
+import { GX, packX, seeX, specX } from '../game/chess.js';
 import { dark, has, result } from '../core/rules.js';
 import { CARDS, COST } from '../core/cards.js';
 import { matchNo } from '../game/match.js';
@@ -53,7 +53,7 @@ const KINDS = {
     pack: (q) => packX(q),
     over: (q) => (q.f.end ? { res: String(q.f.end.res), quit: '' } : null),
     goesOn: () => false,
-    spec: (back) => specX(back),
+    spec: () => specX(),
     see: (i, age) => seeX(i, age),
     ending() {
       const e = GX?.spec && GX.f.end;
@@ -63,7 +63,6 @@ const KINDS = {
   },
 };
 const kindOf = (info) => Object.keys(KINDS).find((k) => info?.[k]);
-export let refreshLive = () => {};
 
 /* jogos ao vivo, espetadores e chat. Fica em salas/_live para usar as regras que já existem. */
 
@@ -354,23 +353,15 @@ export function init() {
     }
 
     // --- lista de jogos ---
-    // no ecrã Ao vivo aparecem todos; no menu do xadrez, só os de xadrez
-    const listBox = () =>
-      !$('live').hidden
-        ? $('livelist')
-        : !$('xadrez').hidden && !$('xsetup').hidden
-          ? $('xlivelist')
-          : null;
     async function list() {
       clearTimeout(listTimer);
-      const box = listBox();
-      if (!box) return;
-      const only = box.id === 'xlivelist' ? 'chess' : '';
+      if ($('live').hidden) return;
+      const box = $('livelist');
       try {
         // um sinal meu primeiro, para acertar o relógio com o do servidor
         sync((await dbCall(url('/_clock'), 'PUT', { at: SV })).at);
         const all = (await dbCall(url(''))) || {};
-        if (listBox() !== box) return;
+        if ($('live').hidden) return;
         box.innerHTML = '';
         let n = 0;
         for (const [id, g] of Object.entries(all)) {
@@ -382,7 +373,6 @@ export function init() {
           }
           if (age > 75000 || game?.id === id || g.info.over) continue;
           const kind = kindOf(g.info);
-          if (only && kind !== only) continue;
           n++;
           const b = el(
             'button',
@@ -397,21 +387,13 @@ export function init() {
           b.onclick = () => watch(id, kind);
           box.append(b);
         }
-        if (!n)
-          box.append(
-            el(
-              'p',
-              '',
-              only ? 'Ninguém está a jogar xadrez agora.' : 'Ninguém está a jogar agora.',
-            ),
-          );
+        if (!n) box.append(el('p', '', 'Ninguém está a jogar agora.'));
       } catch {
         box.innerHTML = '';
         box.append(el('p', '', 'Não foi possível ligar. Verifica a internet.'));
       }
       listTimer = setTimeout(list, 4000);
     }
-    refreshLive = list;
     function openLive() {
       netClose();
       show('live');
@@ -459,7 +441,7 @@ export function init() {
         stay = el('button', 'big', 'Ver o tabuleiro final');
       back.onclick = () => {
         box.remove();
-        (w.back || openLive)();
+        openLive();
       };
       stay.onclick = () => box.remove();
       card.append(el('h2', '', title), el('p', '', text), back, stay);
@@ -468,11 +450,9 @@ export function init() {
     }
     function watch(id, kind) {
       window.watchLog = null;
-      // 'Sair' volta à lista de onde se veio
-      const back = $('live').hidden ? openChess : openLive;
-      watching = { id, kind, back, plays: null, board: null, moved: [], hands: {} };
+      watching = { id, kind, plays: null, board: null, moved: [], hands: {} };
       resetChat();
-      if (kind) KINDS[kind].spec(back);
+      if (kind) KINDS[kind].spec();
       else show('watch');
       for (const x of ['wboard', 'wtop', 'wbottom']) $(x).innerHTML = '';
       $('wtitle').textContent = 'A ligar…';
