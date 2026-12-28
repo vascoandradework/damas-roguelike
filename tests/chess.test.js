@@ -76,13 +76,14 @@ test('posições vindas da rede: as estragadas são recusadas', () => {
 test('o bot dá mate em 1, aproveita peças soltas e só faz jogadas legais', () => {
   const mate = newChess('6k1/5ppp/8/8/8/8/8/KR6 w - - 0 1');
 
-  for (const level of ['facil', 'normal', 'dificil'])
+  // os níveis mais fáceis podem falhar de propósito
+  for (const level of ['dificil', 'mestre'])
     assert.equal(playChess(mate, botMove(mate, level)).end?.res, 0, level);
   const free = newChess('k7/8/8/3q4/4P3/8/8/K7 w - - 0 1');
-  assert.equal(sq(botMove(free, 'normal').t), 'd5');
+  assert.equal(sq(botMove(free, 'dificil').t), 'd5');
   let f = newChess();
   for (let n = 0; n < 60 && !f.end; n++) {
-    const m = botMove(f, 'facil');
+    const m = botMove(f, 'muitofacil');
     assert.ok(legal(f.s).some((x) => x.f === m.f && x.t === m.t && x.p === m.p));
     f = playChess(f, m);
   }

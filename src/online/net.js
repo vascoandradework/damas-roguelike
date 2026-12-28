@@ -1,4 +1,5 @@
 import { shared } from '../core/state.js';
+import { askBot, botName } from '../game/levels.js';
 import { clk, clockSync, tick } from '../game/clock.js';
 import { $, NAME, RPSN, el, logPlay, pause, render } from '../ui/ui.js';
 import { menu, show } from '../game/screens.js';
@@ -102,12 +103,13 @@ function modes(kind) {
 function friendly() {
   $('stats').hidden = true;
 }
-function classicGame(bot) {
+function classicGame(bot, level) {
   menu();
   shared.classic = true;
   shared.vsBot = bot;
   shared.boss = -1;
-  shared.foeName = 'O bot';
+  shared.level = level;
+  shared.foeName = bot ? botName(level) : 'O bot';
   shared.S = newGame([], []);
   start();
   friendly();
@@ -391,8 +393,9 @@ export function init() {
   }, 250);
   $('duel').onclick = () => modes('powers');
   $('classic').onclick = () => modes('classic');
-  $('vsbot').onclick = () => {
-    if (shared.classic) return classicGame(true);
+  $('vsbot').onclick = () => askBot(againstBot);
+  const againstBot = (level) => {
+    if (shared.classic) return classicGame(true, level);
     const all = CARDS.map((c) => c[0]),
       rnd = () => shuffle(poolNames()).slice(0, 15);
     editor(
@@ -402,7 +405,8 @@ export function init() {
       (d) => {
         shared.vsBot = true;
         shared.boss = -1;
-        shared.foeName = 'O bot';
+        shared.level = level;
+        shared.foeName = botName(level);
         shared.S = newGame(d.map(idOf), rnd().map(idOf));
         start();
         friendly();

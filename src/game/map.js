@@ -7,6 +7,7 @@ import { $, cardEl, el } from '../ui/ui.js';
 import { chooseDeck } from './deckselect.js';
 import { altar, altarRoll, chest, locked, prep, shop } from './rewards.js';
 import { show, wideMap } from './screens.js';
+import { levelName } from '../core/levels.js';
 import { CARDS, COST, idOf, poolNames } from '../core/cards.js';
 import { endFx } from '../ui/fx.js';
 
@@ -168,7 +169,8 @@ export function map() {
     M = shared.save.map,
     H = 178,
     total = wide ? Math.max(390, innerHeight - 228) : M.length * H;
-  $('mtitle').textContent = `Mapa ${shared.save.act} · Ficha ${STAKES[stake() - 1][0]}`;
+  $('mtitle').textContent =
+    `Mapa ${shared.save.act} · Ficha ${STAKES[stake() - 1][0]} · ${levelName(shared.save.level)}`;
   $('progress').textContent = won()
     ? 'Mapa concluído! Sobe para o próximo.'
     : `Escolhe o próximo passo${wide ? '' : ', de baixo para cima'} · Cartas: ${shared.save.unlocked.length}/${CARDS.length}`;

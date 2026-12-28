@@ -307,6 +307,7 @@ function score(s) {
   const v = [0, 0],
     heavy = [0, 0],
     kings = [0, 0];
+  let pawns = 0;
   for (let i = 0; i < 64; i++) {
     const p = s.b[i];
     if (!p) continue;
@@ -317,8 +318,11 @@ function score(s) {
     else {
       v[t] += VALUE[k] + PST[k][at];
       if (k > 1) heavy[t] += VALUE[k];
+      else pawns++;
     }
   }
+  // com uma só peça menor ninguém dá mate
+  if (!pawns && heavy[0] + heavy[1] < 400) return 0;
   for (const t of [0, 1]) v[t] += (heavy[t ^ 1] > 1300 ? KING_SAFE : KING_OUT)[kings[t]];
   // final ganho: empurra o rei sozinho para o canto e aproxima o outro
   for (const t of [0, 1])
@@ -350,52 +354,141 @@ function quiet(s, a, z, ctx) {
   }
   return best;
 }
-function search(s, d, a, z, ply, ctx) {
+// número de cada posição, para reconhecer as que já apareceram
+let dice = 20260101;
+const roll32 = () => {
+    dice = (dice + 0x6d2b79f5) | 0;
+    let x = Math.imul(dice ^ (dice >>> 15), 1 | dice);
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+    return x ^ (x >>> 14);
+  },
+  HI = Int32Array.from({ length: 16 * 64 + 82 }, roll32),
+  LO = Int32Array.from({ length: 16 * 64 + 82 }, roll32);
+function idOf(s) {
+  let hi = 0,
+    lo = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = s.b[i];
+    if (!p) continue;
+    hi ^= HI[p * 64 + i];
+    lo ^= LO[p * 64 + i];
+  }
+  for (const k of [1024 + s.c, 1040 + s.e + 1, ...(s.t ? [1105] : [])]) {
+    hi ^= HI[k];
+    lo ^= LO[k];
+  }
+  return (hi & 0x1fffff) * 4294967296 + (lo >>> 0);
+}
+const pieces = (s) => s.b.some((p) => p && p >> 3 === s.t && (p & 7) > 1 && (p & 7) < 6);
+function search(s, d, a, z, ply, ctx, skip) {
   const check = inCheck(s);
   if (check) d++;
   if (d <= 0) return quiet(s, a, z, ctx);
-  if (!(++ctx.n & 1023) && ctx.now() > ctx.stop) throw ctx;
+  if (!(++ctx.n & 255) && ctx.now() > ctx.stop) throw ctx;
   if (s.h >= 100) return 0;
-  let best = -Infinity;
-  for (const [, m] of sorted(s, pseudo(s))) {
-    const n = step(s, m);
-    if (inCheck(n, s.t)) continue;
-    const v = -search(n, d - 1, -z, -a, ply + 1, ctx);
-    if (v > best) best = v;
-    if (v > a) a = v;
-    if (a >= z) break;
+  const id = idOf(s);
+  // repetir uma posição da partida ou desta linha acaba em empate
+  if (ctx.past.has(id) || ply > 60) return 0;
+  const old = ctx.known.get(id);
+  // o mate conta-se a partir daqui, por isso acerta-se a distância
+  const fix = (v, k) => (v > MATE - 500 ? v + k : v < 500 - MATE ? v - k : v);
+  if (old && old.d >= d) {
+    const v = fix(old.v, -ply);
+    if (old.k === 0 || (old.k > 0 && v >= z) || (old.k < 0 && v <= a)) return v;
   }
-  return best === -Infinity ? (check ? ply - MATE : 0) : best;
+  // se nem a passar a vez o adversário recupera, o ramo não interessa
+  if (!check && !skip && d >= 3 && z < MATE - 500 && pieces(s) && score(s) >= z) {
+    const v = -search({ ...s, t: s.t ^ 1, e: -1 }, d - 3, -z, 1 - z, ply + 1, ctx, true);
+    if (v >= z) return z;
+  }
+  const from = a,
+    slot = (m) => (s.b[m.f] << 6) | m.t,
+    killer = ctx.kill[ply];
+  const l = pseudo(s)
+    .map((m) => {
+      const k = slot(m);
+      let r = rank(s, m);
+      if (old && old.m === ((m.f << 6) | m.t)) r = 1e9;
+      else if (!m.x && !m.p) r = k === killer ? 900 : Math.min(800, ctx.good[k] / 50);
+      return [r, m];
+    })
+    .sort((x, y) => y[0] - x[0]);
+  let best = -Infinity,
+    lead = 0,
+    n = 0;
+  ctx.past.add(id);
+  try {
+    for (const [r, m] of l) {
+      const q = step(s, m);
+      if (inCheck(q, s.t)) continue;
+      n++;
+      let v;
+      if (n === 1) v = -search(q, d - 1, -z, -a, ply + 1, ctx);
+      else {
+        // as seguintes só precisam de provar que não são melhores
+        const less = d >= 3 && n > 4 && !check && !m.x && !m.p && r < 900 ? 1 : 0;
+        v = -search(q, d - 1 - less, -a - 1, -a, ply + 1, ctx);
+        if (v > a && (less || v < z)) v = -search(q, d - 1, -z, -a, ply + 1, ctx);
+      }
+      if (v > best) {
+        best = v;
+        lead = (m.f << 6) | m.t;
+      }
+      if (v > a) a = v;
+      if (a >= z) {
+        if (!m.x) {
+          ctx.kill[ply] = slot(m);
+          ctx.good[slot(m)] += d * d;
+        }
+        break;
+      }
+    }
+  } finally {
+    ctx.past.delete(id);
+  }
+  if (best === -Infinity) return check ? ply - MATE : 0;
+  ctx.known.set(id, {
+    d,
+    v: fix(best, ply),
+    k: best >= z ? 1 : best <= from ? -1 : 0,
+    m: lead,
+  });
+  return best;
 }
-// fácil vê uma jogada e engana-se às vezes; normal e difícil aprofundam até acabar o tempo
-export const LEVELS = {
-  facil: { depth: 1, ms: 150, noise: 120 },
-  normal: { depth: 2, ms: 350, noise: 25 },
-  dificil: { depth: 6, ms: 900, noise: 6 },
+// depth e ms: até onde pensa; noise: quanto baralha jogadas parecidas; slip: vezes em que joga à sorte
+const SKILL = {
+  muitofacil: { depth: 1, ms: 200, noise: 180, slip: 0.4 },
+  facil: { depth: 1, ms: 300, noise: 100, slip: 0.1 },
+  normal: { depth: 2, ms: 500, noise: 30, slip: 0.03 },
+  dificil: { depth: 4, ms: 1000, noise: 8, slip: 0 },
+  mestre: { depth: 40, ms: 2500, noise: 4, slip: 0 },
 };
-export function botMove(f, level = 'normal') {
-  const { depth, ms, noise } = LEVELS[level] || LEVELS.normal,
+export function botMove(f, level) {
+  const { depth, ms, noise, slip } = SKILL[level] || SKILL.normal,
     now = () => performance.now(),
-    ctx = { n: 0, now, stop: now() + ms },
-    s = f.s;
-  const l = legal(s);
-  let roots = sorted(s, l).map(([, m]) => ({
-    m,
-    n: step(s, m),
-    luck: Math.random() * noise,
-    v: 0,
-  }));
+    s = f.s,
+    l = legal(s);
+  if (l.length > 1 && Math.random() < slip) return l[(Math.random() * l.length) | 0];
+  const ctx = {
+    n: 0,
+    now,
+    stop: now() + ms,
+    known: new Map(),
+    kill: [],
+    good: new Float64Array(1024),
+    past: new Set(Object.keys(f.seen).map((k) => idOf(fromFen(k)))),
+  };
+  let roots = sorted(s, l).map(([, m]) => ({ m, n: step(s, m), luck: Math.random() * noise }));
   if (roots.length < 2) return roots[0]?.m;
-  // repetir uma posição pela terceira vez é empate
-  for (const r of roots) r.rep = (f.seen[keyOf(r.n, legal(r.n))] || 0) >= 2;
+  for (const r of roots) r.id = idOf(r.n);
   let best = roots[0];
   try {
     for (let d = 1; d <= depth; d++) {
       let top = -Infinity,
         lead = null;
       for (const r of roots) {
-        const v = (r.rep ? 0 : -search(r.n, d - 1, -Infinity, noise - top, 1, ctx)) + r.luck;
-        r.v = v;
+        const v =
+          (ctx.past.has(r.id) ? 0 : -search(r.n, d - 1, -Infinity, noise - top, 1, ctx)) + r.luck;
         if (v > top) {
           top = v;
           lead = r;

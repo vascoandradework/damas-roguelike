@@ -38,6 +38,7 @@ export function fight() {
   const b = BOSSES[shared.boss];
   shared.vsBot = true;
   shared.foeName = b.name;
+  shared.level = shared.save.level;
   // a mesma seed dá a mesma ordem das cartas; muda se perderes uma vida e voltares a tentar
   seeded(`fight${here()}:${shared.save.lives}`, () => {
     shared.S = newGame(

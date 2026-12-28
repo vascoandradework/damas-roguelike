@@ -1,6 +1,7 @@
 import { shared } from '../core/state.js';
 import { LIVES, STAKES, STARTER } from './config.js';
 import { idOf } from '../core/cards.js';
+import { isLevel } from '../core/levels.js';
 
 export const saveProgress = () => {
   try {
@@ -30,7 +31,8 @@ export const fresh = () => ({
   offers: {},
   fighting: false,
   speed: 'normal',
-  level: 'normal',
+  level: 'normal', // dificuldade desta campanha
+  botLevel: 'normal', // a última escolhida fora da campanha
   run: { wins: 0, caps: 0, cards: 0, luck: 0, hurt: false },
 });
 
@@ -69,23 +71,12 @@ export const newSeed = () =>
     () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[(Math.random() * 32) | 0],
   ).join('');
 export const newRun = () => {
-  const { speed, level } = shared.save;
-  shared.save = { ...fresh(), speed, level };
+  const { speed, level, botLevel } = shared.save;
+  shared.save = { ...fresh(), speed, level, botLevel };
   persist();
 };
-// o Guardião do primeiro mapa é mais brando: pensa menos longe e começa sem mana
+// o Guardião do primeiro mapa é mais brando: começa sem mana
 export const firstBoss = (i) => i === 0 && shared.save.act === 1;
-export const botDepth = () =>
-  shared.save.level === 'facil'
-    ? 2
-    : shared.save.level === 'dificil'
-      ? 5
-      : shared.boss < 0
-        ? 4
-        : firstBoss(shared.boss)
-          ? 2
-          : Math.min(5, (shared.boss < 2 ? 3 : shared.boss < 5 ? 4 : 5) + shared.save.act - 1);
-
 // corre no arranque, chamado pelo main.js
 export function init() {
   shared.progress = {};
@@ -95,6 +86,7 @@ export function init() {
   shared.save = fresh();
   shared.boss = 0;
   shared.nodeId = null;
+  shared.level = 'normal';
   shared.foeName = 'O bot';
   shared.ended = true;
   try {
@@ -117,4 +109,6 @@ export function init() {
       shared.save.level = x.level || 'normal';
     }
   } catch {}
+  if (!isLevel(shared.save.level)) shared.save.level = 'normal';
+  if (!isLevel(shared.save.botLevel)) shared.save.botLevel = shared.save.level;
 }
