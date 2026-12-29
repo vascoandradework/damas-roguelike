@@ -21,7 +21,6 @@ const clean = (x) =>
     Object.entries(START).map(([k, v]) => [k, k === 'last' ? String(x?.[k] || v) : num(x?.[k], v)]),
   );
 const nameOf = (x) => String(x?.name || '?').slice(0, 20);
-const tally = (p) => `${p.w}V ${p.l}D${p.d ? ` ${p.d}E` : ''}`;
 
 // ---- nome no leaderboard ----
 let saved = '';
@@ -95,11 +94,24 @@ export function endRanked(g, res) {
   settle();
 }
 const signed = (n) => (n < 0 ? '−' + -n : '+' + n);
-// "1200 · 3V 1D", para mostrar à frente do nome
-export const rankTag = (g, seat) => {
-  if (!g?.ready) return '';
+// [valor, legenda, diferença] para o cartão de cada jogador
+export const rankStats = (g, seat) => {
+  if (!g?.ready) return null;
   const p = g.now[seat];
-  return `⭐ ${p.r}${g.diff ? ` (${signed(g.diff[seat])})` : ''} · ${tally(p)}`;
+  return [
+    [p.r, 'rating', g.diff && signed(g.diff[seat])],
+    // com empates são quatro colunas: só cabem abreviadas
+    ...(p.d
+      ? [
+          [p.w, 'vit.'],
+          [p.l, 'der.'],
+          [p.d, 'emp.'],
+        ]
+      : [
+          [p.w, p.w === 1 ? 'vitória' : 'vitórias'],
+          [p.l, p.l === 1 ? 'derrota' : 'derrotas'],
+        ]),
+  ];
 };
 export const rankNote = (g) =>
   g?.diff

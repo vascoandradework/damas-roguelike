@@ -36,16 +36,16 @@
     400 17px Gloock,
     serif;
 }
-#clocks span {
+#clocks > span {
   background: #24120ab0;
   border-color: #d9a44155;
   border-radius: 5px;
 }
-#clocks span.on {
+#clocks > span.on {
   border-color: #ffce5c;
   color: #ffd867;
 }
-#clocks span.low {
+#clocks > span.low {
   color: #ff7a68;
 }
 .stack .back.top::after {

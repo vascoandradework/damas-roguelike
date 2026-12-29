@@ -15,13 +15,14 @@ import { think } from '../core/think.js';
 import { askBot, botName } from './levels.js';
 import { chessArt } from '../art/chess.js';
 import { menu, show } from './screens.js';
+import { playerCard } from '../ui/player.js';
 import { $, el, every, pause } from '../ui/ui.js';
 import { CLOCK_MS, clkText } from './clock.js';
 import { SPEED } from './config.js';
 import { popup } from './map.js';
 import { calm } from '../ui/fx.js';
 import { myUid, toast } from '../online/account.js';
-import { endRanked, rankNote, rankTag, startRanked } from '../online/ranking.js';
+import { endRanked, rankNote, rankStats, startRanked } from '../online/ranking.js';
 import { code, dbCall, invite, roomURL } from '../online/net.js';
 
 /* Xadrez clássico: contra o bot, por link ou no mesmo ecrã. Lugares: 0 brancas, 1 pretas */
@@ -240,14 +241,17 @@ function platesX() {
     for (const k of [5, 4, 3, 2, 1])
       for (let n = count[s ^ 1][k]; n < FULL[k]; n++) lost.append(pieceX(((s ^ 1) << 3) | k));
     if (lead > 0) lost.append(el('span', '', '+' + lead));
-    x.className =
-      'plate' + (f.s.t === s && !f.end ? ' on' : '') + (g.clk[s] <= 60000 ? ' low' : '');
-    const t = el('div', '');
-    const name = el('b', '', g.seats[s].name + (g.net && seatX(g) === s ? ' (tu)' : '')),
-      tag = rankTag(g.rated, s);
-    if (tag) name.append(' ', el('span', 'xrate', tag));
-    t.append(name, lost);
-    x.replaceChildren(pieceX((s << 3) | 6), t, el('span', 'time', clkText(g.clk[s])));
+    x.replaceChildren(
+      playerCard({
+        icon: pieceX((s << 3) | 6),
+        name: g.seats[s].name + (g.net && seatX(g) === s ? ' (tu)' : ''),
+        time: clkText(g.clk[s]),
+        on: f.s.t === s && !f.end,
+        low: g.clk[s] <= 60000,
+        stats: rankStats(g.rated, s),
+        extra: lost,
+      }),
+    );
   }
 }
 function slideX(g) {

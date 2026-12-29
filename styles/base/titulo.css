@@ -125,15 +125,15 @@
 #clocks[hidden] {
   display: none;
 }
-#clocks span {
+#clocks > span {
   padding: 2px 10px;
   border: 2px solid #8885;
   border-radius: 8px;
 }
-#clocks span.on {
+#clocks > span.on {
   border-color: #2fbf71;
 }
-#clocks span.low {
+#clocks > span.low {
   color: #e0262f;
 }
 .spr.jaw {
