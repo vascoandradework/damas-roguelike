@@ -3,13 +3,15 @@ import { $, NAME, el, every, render } from '../ui/ui.js';
 import { matchNo } from './match.js';
 import { clone, other, result } from '../core/rules.js';
 import { netSend, whoName } from '../online/net.js';
-import { rankTag } from '../online/ranking.js';
+import { rankStats } from '../online/ranking.js';
+import { playerCard } from '../ui/player.js';
 
 /* relógio de 10 minutos por jogador nos 1x1 (não há na campanha) */
 export const CLOCK_MS = 10 * 60 * 1000;
 export let clk = { no: 0, w: CLOCK_MS, b: CLOCK_MS },
   clkAt = Date.now(),
   clkTurn = null;
+let lastNet = null;
 const timed = () => !!shared.S && !$('match').hidden && !(shared.vsBot && shared.boss >= 0);
 export const clkText = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -33,29 +35,39 @@ export function tick() {
   // o tempo que passou é de quem tinha a vez no último registo
   if (running && clkTurn) clk[clkTurn] = Math.max(0, clk[clkTurn] - spent);
   clkTurn = running ? shared.S.turn : null;
-  const me = shared.net ? shared.net.color : 'w',
+  // se o adversário sair, a sala fecha mas os cartões ficam
+  if (shared.net) lastNet = { no: matchNo, net: shared.net };
+  const net = shared.net || (shared.ended && lastNet?.no === matchNo ? lastNet.net : null);
+  const me = net ? net.color : 'w',
     name = (c) =>
-      shared.net
+      net
         ? c === me
-          ? whoName(shared.net, c) || 'Tu'
-          : whoName(shared.net, c) || 'Adversário'
+          ? whoName(net, c) || 'Tu'
+          : whoName(net, c) || 'Adversário'
         : shared.vsBot
           ? c === 'w'
             ? 'Tu'
             : shared.foeName
           : NAME[c];
-  box.innerHTML = '';
-  for (const c of [other(me), me]) {
-    const e = el(
-      'span',
-      (clkTurn === c ? 'on' : '') + (clk[c] <= 60000 ? ' low' : ''),
-      `⏱ ${name(c)} `,
-    );
-    const tag = shared.net && rankTag(shared.net.rated, c === 'w' ? 0 : 1);
-    if (tag) e.append(el('small', '', tag), ' ');
-    e.append(clkText(clk[c]));
-    box.append(e);
-  }
+  // com cartas o lado esquerdo já está ocupado: fica só o relógio
+  box.classList.toggle('cards', shared.classic);
+  box.replaceChildren(
+    ...[other(me), me].map((c) => {
+      const on = clkTurn === c,
+        low = clk[c] <= 60000,
+        time = clkText(clk[c]);
+      return shared.classic
+        ? playerCard({
+            icon: el('span', 'p ' + c),
+            name: name(c),
+            time,
+            on,
+            low,
+            stats: net && rankStats(net.rated, c === 'w' ? 0 : 1),
+          })
+        : el('span', (on ? 'on' : '') + (low ? ' low' : ''), `⏱ ${name(c)} ${time}`);
+    }),
+  );
   // online é quem está a jogar que declara o fim; se desapareceu, o outro declara 5 s depois
   if (running && clk[shared.S.turn] <= 0) {
     if (shared.net && shared.S.turn !== shared.net.color) {

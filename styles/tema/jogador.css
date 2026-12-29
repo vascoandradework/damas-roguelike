@@ -1,0 +1,288 @@
+/* ===== cartões dos jogadores (damas clássicas e xadrez) ===== */
+.pcard {
+  display: grid;
+  grid-template: 'i n' auto 't t' auto 'r r' auto 'x x' auto / auto minmax(0, 1fr);
+  align-items: center;
+  align-content: start;
+  gap: 4px 8px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 7px 9px;
+  background: var(--par);
+  color: #3a2010;
+  border-radius: 8px;
+  box-shadow:
+    0 6px 14px #0009,
+    inset 0 0 30px #8a5a2455;
+}
+.pcard.on {
+  outline: 3px solid #ffce5c;
+}
+.pcard > :is(.p, .xp) {
+  grid-area: i;
+  width: 28px;
+  height: 28px;
+  translate: none;
+}
+.pname {
+  grid-area: n;
+  font:
+    400 18px/1.15 Gloock,
+    serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptime {
+  grid-area: t;
+  padding: 5px 0;
+  text-align: center;
+  border-radius: 6px;
+  background: #3a201022;
+  color: #6b4a2a;
+  font:
+    400 26px/1 Gloock,
+    serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pcard.low .ptime {
+  color: #b5160c;
+}
+.pcard.on .ptime {
+  background: #7c130f;
+  color: #fff0cd;
+}
+.pcard.on.low .ptime {
+  background: #d3261b;
+  color: #fff;
+}
+.pstats {
+  grid-area: r;
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+  text-align: center;
+}
+.pstats span {
+  font:
+    400 16px/1 Gloock,
+    serif;
+  font-variant-numeric: lining-nums;
+}
+.pstats em {
+  margin-left: 3px;
+  font:
+    700 13px/1 Crimson,
+    serif;
+  color: #7c130f;
+}
+.pstats small {
+  display: block;
+  font:
+    600 13px/1.3 Crimson,
+    serif;
+  color: #6b4015;
+}
+.pcard .xlost {
+  grid-area: x;
+  color: #3a2010;
+}
+body.classic #histbtn {
+  display: none;
+}
+#clocks.cards {
+  flex-wrap: nowrap;
+  width: min(92vw, 500px);
+}
+#clocks.cards[hidden] {
+  display: none;
+}
+#clocks.cards .pcard {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* deitado: uma linha por jogador, para sobrar altura para o tabuleiro */
+@media (max-height: 560px) {
+  .pcard {
+    grid-template: 'i n t' auto 'r r r' auto / auto minmax(0, 1fr) auto;
+    padding: 4px 8px;
+    gap: 2px 7px;
+  }
+  .ptime {
+    font-size: 19px;
+    padding: 3px 8px;
+  }
+  .pstats span {
+    font-size: 14px;
+  }
+  .pstats small {
+    display: inline;
+    margin-left: 3px;
+  }
+  .pcard .xlost {
+    display: none !important;
+  }
+  .pcard > :is(.p, .xp) {
+    width: 22px;
+    height: 22px;
+  }
+  body.classic #log {
+    display: none;
+  }
+}
+/* PC: cartões à esquerda do tabuleiro, o adversário em cima e eu em baixo */
+@media (min-width: 1000px) and (min-height: 561px) {
+  .pcard {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    gap: 7px;
+    width: 190px;
+    padding: 14px 12px 12px;
+    text-align: center;
+  }
+  .pcard.on {
+    box-shadow:
+      0 0 26px #ffb84a99,
+      0 10px 22px #000a;
+  }
+  .pcard > :is(.p, .xp) {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+  .pname {
+    max-width: 100%;
+    font-size: 23px;
+  }
+  .ptime {
+    width: 100%;
+    padding: 9px 0;
+    font-size: 38px;
+  }
+  .pstats {
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid #7a4a1d66;
+  }
+  .pstats span {
+    font-size: 19px;
+  }
+  .pstats em {
+    display: block;
+    margin: 2px 0 0;
+  }
+  /* sem cartas na mão, o tabuleiro usa a altura toda */
+  body.classic #match > .game {
+    grid-row: 1/4;
+  }
+  #match #clocks.cards {
+    position: absolute;
+    z-index: 2;
+    top: var(--by, 60px);
+    left: max(-232px, calc(var(--bx, 40px) - 208px));
+    width: 190px;
+    height: var(--bh, 500px);
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+  }
+  #match #clocks.cards[hidden] {
+    display: none;
+  }
+  #clocks.cards .pcard {
+    flex: none;
+  }
+}
+@media (min-width: 1000px) and (min-height: 561px) and (max-height: 700px) {
+  .pcard {
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .pcard > :is(.p, .xp) {
+    width: 30px;
+    height: 30px;
+  }
+  .pname {
+    font-size: 19px;
+  }
+  .ptime {
+    padding: 5px 0;
+    font-size: 28px;
+  }
+  .pstats {
+    padding-top: 5px;
+  }
+}
+/* ===== xadrez ===== */
+@media (max-width: 999px) and (min-height: 561px), (max-width: 559px) {
+  #xgame {
+    --x: min(100vw - 14px, 100vh - 372px);
+    --x: min(100vw - 14px, 100dvh - 372px);
+    grid-template: 't s' auto 'n n' auto 'b b' auto 'm m' auto 'a a' auto / minmax(0, 1fr) minmax(
+        0,
+        1fr
+      );
+  }
+  #xtop {
+    grid-area: t;
+  }
+  #xbottom {
+    grid-area: s;
+  }
+  #xtop,
+  #xbottom {
+    width: 100%;
+    max-width: 300px;
+  }
+  #xtop {
+    justify-self: end;
+  }
+  #xbottom {
+    justify-self: start;
+  }
+  #xstatus {
+    grid-area: n;
+  }
+  #xboard {
+    grid-area: b;
+  }
+  #xmoves {
+    grid-area: m;
+  }
+  #xgame .bar {
+    grid-area: a;
+  }
+}
+@media (min-width: 1000px) and (min-height: 561px) {
+  #xgame {
+    --x: min(100vh - 104px, 100vw - 480px);
+    grid-template: 'p b n' auto 'p b m' minmax(0, 1fr) 'p b a' auto / 190px auto 190px;
+  }
+  #xtop,
+  #xbottom {
+    grid-area: p;
+  }
+  #xtop {
+    align-self: start;
+  }
+  #xbottom {
+    align-self: end;
+  }
+}
+@media (min-width: 1200px) and (min-height: 561px) {
+  body.inchess.chaton #xgame {
+    --x: min(100vh - 104px, 100vw - 780px);
+  }
+}
+/* nos cartões altos do PC, um nome comprido usa duas linhas */
+@media (min-width: 1000px) and (min-height: 561px) {
+  .pcard .pname {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

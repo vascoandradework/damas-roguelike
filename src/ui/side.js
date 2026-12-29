@@ -109,6 +109,11 @@ export function init() {
             ? 0.9
             : Math.max(0.7, Math.min(1, b.getBoundingClientRect().height / b.offsetHeight)),
         size = Math.floor(Math.max(230, Math.min(free / k, r.width * 0.88, 760)));
+      // onde o tabuleiro ficou mesmo, já inclinado, para os cartões dos jogadores
+      const at = b.getBoundingClientRect();
+      m.style.setProperty('--bx', Math.round(at.left - r.left) + 'px');
+      m.style.setProperty('--by', Math.round(at.top - r.top) + 'px');
+      m.style.setProperty('--bh', Math.round(at.height) + 'px');
       if (Math.abs(size - b.offsetWidth) > 2) b.style.width = size + 'px';
       if (!shared.classic) {
         const f = m.querySelector('.foerow').getBoundingClientRect(),

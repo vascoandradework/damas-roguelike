@@ -50,18 +50,6 @@
   text-shadow: 0 2px 3px #000;
   text-align: center;
 }
-#xgame .plate {
-  width: max(var(--x), 270px);
-  max-width: none;
-}
-#xgame .plate > .xp {
-  width: 34px;
-  height: 34px;
-  flex: none;
-}
-#xgame .plate > div {
-  text-align: left;
-}
 .xlost {
   height: 20px;
 }
@@ -181,7 +169,7 @@
   --e: #0d0504;
   --i: #d9a441;
 }
-.plate .xp.b svg {
+.pcard .xp.b svg {
   stroke: #c79a55;
 }
 #xmoves {
@@ -300,7 +288,6 @@
   #xgame .bar [hidden] {
     display: none;
   }
-  #xgame .plate,
   #xmoves {
     width: auto;
   }
