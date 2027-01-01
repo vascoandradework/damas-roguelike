@@ -56,10 +56,10 @@ const GAMES = { damas: 'Damas', xadrez: 'Xadrez', blackjack: 'Blackjack' },
   };
 const HALF = 'Nas partidas, a tua metade do tabuleiro e as tuas peças ficam assim para os dois.';
 const SEEN = {
-  damas: HALF,
+  damas: HALF.replace('partidas', 'Damas Clássicas'),
   xadrez: HALF,
   chip: 'Toda a gente na mesa vê as tuas fichas.',
-  toy: 'Toda a gente na mesa o vê. Também dá para usar nas damas e no xadrez.',
+  toy: 'Toda a gente na mesa o vê. Também dá para usar nas Damas Clássicas e no xadrez.',
 };
 // sec: a secção aberta em cada jogo
 const S = {

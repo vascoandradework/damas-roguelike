@@ -57,6 +57,8 @@ export function roomNow() {
   return room.no === matchNo ? room.net : null;
 }
 export function lookOf(c) {
+  // os cosméticos são só das Damas Clássicas: nos Poderes e na campanha fica tudo de origem
+  if (!shared.classic) return cleanLook(null, 'damas');
   const net = roomNow();
   return c === (net?.color || 'w') ? myLook('damas') : cleanLook(net?.look, 'damas');
 }
