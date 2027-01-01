@@ -328,6 +328,7 @@ const VIEW = {
   chip: [-0.46, 0.2, 2.7],
   bg: [0, -0.3, 0.72],
   solo: [0, -0.3, 0.72],
+  toy: [0, -0.3, 0.95],
 };
 
 export class Scene {
@@ -366,6 +367,7 @@ export class Scene {
       this.pile = [];
       this.next = 0.5;
     }
+    this.toy?.set(kind === 'toy' ? it : { rank: 0 }, this.eq.chip.id);
     if (kind === 'table') this.auto = this.t + 2.2;
   }
   async dealer(d = this.eq.dealer) {
@@ -561,10 +563,17 @@ export class Scene {
       }
       g.drawImage(stCv, X(0) - s / 2, Y(-0.42) - s * 0.69, s, s);
     }
+    const toy = this.mode === 'toy' && this.toy;
+    if (toy) {
+      toy.aim(W, H);
+      toy.tick(dt);
+      toy.paint(g, W, H, 1);
+    }
     if (this.mode !== 'dealer') this.cards(g, X, Y, A);
     // os efeitos ficam por trás das fichas, para o desenho delas se ver sempre
     this.sparks(g, X, Y, A, dt);
     if (this.mode !== 'dealer') this.chips(g, X, Y, A, dt, t);
+    if (toy) toy.paint(g, W, H, 0);
     if (this.auto && t > this.auto) {
       this.auto = 0;
       if (!calm) this.win();

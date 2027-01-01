@@ -122,3 +122,38 @@ body.inbj.bjskin-bg #bjbg,
   opacity: 0.85;
   background: #120a0699;
 }
+/* ===== fidgets: por cima da mesa, sem tapar cliques ===== */
+#bjfid,
+#bjfidlow {
+  position: absolute;
+  inset: -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
+  pointer-events: none;
+}
+#bjfid {
+  z-index: 4;
+}
+/* onde se agarra o brinquedo que está na mão */
+#bjfidhit {
+  position: absolute;
+  z-index: 5;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+#bjfidhit[hidden] {
+  display: none;
+}
+#bjtable:is([data-fid='tap'], [data-fid='drag']) {
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#bjtable[data-fid='drag'] {
+  touch-action: none;
+}
+#lojabox .live.play {
+  cursor: crosshair;
+  touch-action: none;
+}

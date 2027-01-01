@@ -290,16 +290,17 @@ export function act(s, id, a, now, gone = () => false) {
   const i = s.seats.findIndex((p) => p?.id === id),
     p = s.seats[i];
   const name = String(a.name || '').slice(0, 16),
-    // as fichas equipadas: é o único cosmético que os outros jogadores veem
-    chip = a.chip ? { chip: String(a.chip).slice(0, 16) } : {},
-    same = (x) => x.name === name && (!a.chip || x.chip === chip.chip);
+    // as fichas e o fidget equipados: são os únicos cosméticos que os outros jogadores veem
+    worn = {};
+  for (const k of ['chip', 'toy']) if (a[k]) worn[k] = String(a[k]).slice(0, 16);
+  const same = (x) => x.name === name && Object.keys(worn).every((k) => x[k] === worn[k]);
   if (a.t === 'sit') {
     if (p) {
       if (!p.left && same(p)) return null;
       const n = quiet(s);
       // enquanto esteve fora pode ter ganho dinheiro noutros jogos
       const cash = p.left && a.cash ? Math.max(p.cash, money(a.cash)) : p.cash;
-      Object.assign(n.seats[i], { left: false, name, cash, ...chip });
+      Object.assign(n.seats[i], { left: false, name, cash, ...worn });
       return n;
     }
     let n = quiet(s);
@@ -319,7 +320,7 @@ export function act(s, id, a, now, gone = () => false) {
       ins: 0,
       idle: 0,
       t: now,
-      ...chip,
+      ...worn,
     };
     return n;
   }
@@ -335,7 +336,7 @@ export function act(s, id, a, now, gone = () => false) {
   if (a.t === 'name') {
     if (same(p)) return null;
     const n = quiet(s);
-    Object.assign(n.seats[i], { name, ...chip });
+    Object.assign(n.seats[i], { name, ...worn });
     return n;
   }
   if (a.t === 'leave') {

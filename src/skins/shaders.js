@@ -837,11 +837,83 @@ export const DEALERS = [
   ),
   D('dragao', 'Dragão', 4, 'Ruge, cospe fogo para virar as cartas e baralha dentro de um tornado.'),
 ];
+
+// ============ FIDGETS ============
+// os desenhos e os gestos estão em src/skins/fidgets
+const FD = (id, name, rank, about) => ({ id, kind: 'toy', name, rank, about });
+export const TOYS = [
+  FD('nenhum', 'Sem fidget', 0, 'Jogas de mãos vazias.'),
+  FD(
+    'ficha',
+    'Ficha na mão',
+    1,
+    'Toca para a atirar ao ar. Segura e ela põe-se de pé a rodar. Usa o design das tuas fichas.',
+  ),
+  FD(
+    'popit',
+    'Pop-it',
+    1,
+    'Arrasta por cima das bolhas para as rebentar. No fim vira-se e recomeça.',
+  ),
+  FD('gelatina', 'Gelatina', 1, 'Carrega para a esborrachar, puxa para a esticar e larga.'),
+  FD(
+    'neve',
+    'Bolas de neve',
+    1,
+    'Clica em qualquer sítio da mesa. A bola rebenta lá, fica 2 segundos e derrete.',
+  ),
+  FD('aviao', 'Avião de papel', 1, 'Clica onde queres que ele aterre. Dá uma volta no ar antes.'),
+  FD('setas', 'Setas', 2, 'Clica e a seta sai do teu lugar e espeta-se onde apontaste.'),
+  FD('isqueiro', 'Isqueiro', 2, 'Toca para abrir, outra vez para acender e outra para fechar.'),
+  FD(
+    'foguete',
+    'Fogo de artifício',
+    2,
+    'Clica e rebenta lá: bola, coração, estrela ou chuva de ouro.',
+  ),
+  FD(
+    'martelo',
+    'Martelo do trovão',
+    3,
+    'Clica e ele voa até lá, cai com relâmpagos, racha o pano e volta para ti.',
+  ),
+  FD(
+    'dragao',
+    'Dragão de estimação',
+    3,
+    'Voa por baixo das cartas atrás do teu rato. Clica e ele cospe fogo.',
+  ),
+  FD(
+    'varinha',
+    'Varinha mágica',
+    4,
+    'Desenha na mesa e todos veem durante 7 segundos. Um círculo abre um portal.',
+  ),
+  FD(
+    'buraco',
+    'Buraco negro',
+    4,
+    'Carrega e segura: puxa a luz e as cartas. Arrasta-o e larga para explodir.',
+  ),
+  FD(
+    'kraken',
+    'Kraken',
+    4,
+    'Clica e abre-se o mar: um olho espreita e oito tentáculos batem na mesa.',
+  ),
+  FD(
+    'meteoro',
+    'Meteoro',
+    4,
+    'Clica e cai um meteoro do céu. Fica uma cratera de lava a arrefecer.',
+  ),
+];
 export const KINDS = {
   dealer: ['Dealers', DEALERS],
   chip: ['Fichas', CHIPS],
   table: ['Mesas', TABLES],
   bg: ['Fundos', BGS],
+  toy: ['Fidgets', TOYS],
 };
 export const RANKS = ['De origem', 'Comum', 'Raro', 'Lendário', 'Mítico'];
 export const find = (kind, id) => KINDS[kind][1].find((i) => i.id === id);

@@ -397,7 +397,7 @@
 }
 #lojabox .lb {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 14px;
   padding: 4px 22px 18px;
 }
@@ -529,9 +529,27 @@
     transform: translateY(24px);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1150px) {
   #lojabox .lb {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(6, 1fr);
+  }
+  #lojabox .lb article {
+    grid-column: span 2;
+  }
+  #lojabox .lb article:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 900px) {
+  #lojabox .lb article:is(:nth-child(n), :nth-child(n + 4)) {
+    grid-column: span 3;
+  }
+  #lojabox .lb article:last-child {
+    grid-column: 1 / -1;
+  }
+  #lojabox .lb article:last-child canvas {
+    width: min(100%, 220px);
+    margin: auto;
   }
   #lojabox .list {
     grid-template-columns: repeat(4, 1fr);

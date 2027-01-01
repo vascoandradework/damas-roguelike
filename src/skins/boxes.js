@@ -496,6 +496,85 @@ function porta() {
   };
 }
 
+// ---------- fidgets ----------
+// caixa de corda: a tampa salta e sai uma gelatina de chapéu, numa mola
+function surpresa() {
+  const g = G(),
+    S = 1.55,
+    red = lac('#d8342c'),
+    blu = lac('#2c6fd0'),
+    yel = lac('#f6bd2e'),
+    star = shape(
+      Array.from({ length: 10 }, (_, i) => {
+        const a = (i * PI) / 5,
+          r = i % 2 ? 0.19 : 0.44;
+        return [sin(a) * r, cos(a) * r];
+      }),
+    );
+  for (let i = 0; i < 4; i++) {
+    const r = G();
+    r.rotation.y = (i * PI) / 2;
+    r.add(at(rb(S, S, 0.09, i % 2 ? blu : red, 0.03), 0, -0.25, S / 2));
+    r.add(at(extr(star, 0.04, yel, 0.02), 0, -0.25, S / 2 + 0.06));
+    r.add(at(rb(0.13, S + 0.06, 0.13, yel, 0.05), S / 2, -0.25, S / 2));
+    g.add(r);
+  }
+  g.add(at(rb(S, 0.08, S, blu), 0, -1, 0), at(lum(disc(0.85)), 0, 0.2, 0));
+  const lid = at(G(), 0, 0.56, -S / 2);
+  lid.add(
+    at(rb(S + 0.14, 0.12, S + 0.14, red, 0.05), 0, 0, S / 2),
+    at(sph(0.13, yel), 0, 0.12, S / 2),
+  );
+  g.add(lid);
+  // manivela
+  const crank = at(G(), S / 2 + 0.06, -0.2, 0),
+    arm = cyl(0.04, 0.04, 0.3, gold());
+  arm.rotation.z = PI / 2;
+  crank.add(
+    at(arm, 0.14, 0, 0),
+    at(rb(0.07, 0.42, 0.09, gold(), 0.03), 0.28, 0.17, 0),
+    at(sph(0.1, lac('#1f9a5a')), 0.37, 0.36, 0),
+  );
+  g.add(crank);
+  const coil = Array.from({ length: 9 }, () => {
+      const r = ring(0.3, 0.045, metal('#dfe5ee', 0.2));
+      r.rotation.x = PI / 2 + 0.12;
+      g.add(r);
+      return r;
+    }),
+    head = G(),
+    jelly = lac('#ff5fa8', 0.15),
+    eye = M({ color: '#2a0c1c', roughness: 0.2 });
+  head.add(sph(0.48, jelly));
+  for (const s of [-1, 1]) {
+    head.add(at(sph(0.065, eye), s * 0.17, 0.05, 0.45));
+    const horn = at(G(), s * 0.16, 0.34, 0),
+      c = cyl(0.01, 0.24, 0.62, s > 0 ? blu : yel);
+    horn.rotation.z = -s * 0.75;
+    horn.add(at(c, 0, 0.28, 0), at(sph(0.09, gold()), 0, 0.62, 0));
+    head.add(horn);
+  }
+  const grin = mesh(new THREE.TorusGeometry(0.13, 0.025, 10, 24, PI), eye);
+  grin.rotation.z = PI;
+  head.add(at(grin, 0, -0.04, 0.46));
+  g.add(head);
+  g.rotation.x = 0.1;
+  g.scale.setScalar(0.84);
+  g.position.y = -0.14;
+  return {
+    g,
+    open(u, t) {
+      const k = step(0.25, 0.8, u),
+        up = k * (1.3 + 0.1 * sin(t * 9) * k);
+      crank.rotation.x = step(0, 0.5, u) * 12;
+      lid.rotation.x = -step(0.2, 0.55, u) * 2.1;
+      at(head, sin(t * 4) * 0.1 * k, -0.35 + up, 0);
+      head.rotation.z = -sin(t * 4) * 0.16 * k;
+      coil.forEach((r, i) => at(r, sin(t * 4) * 0.1 * k * (i / 8), -0.9 + (i / 8) * (0.1 + up), 0));
+    },
+  };
+}
+
 const B = (kind, id, name, about, make, glow) => ({
   kind: 'box',
   of: kind,
@@ -537,6 +616,14 @@ export const BOXES = [
     'Uma porta sozinha. Do outro lado há sempre um céu diferente.',
     porta,
     '#ff9ad0',
+  ),
+  B(
+    'toy',
+    'surpresa',
+    'Caixa-surpresa',
+    'Dá-se à manivela, a tampa salta e sai uma gelatina numa mola.',
+    surpresa,
+    '#ffe07a',
   ),
 ];
 

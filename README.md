@@ -27,7 +27,7 @@ Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
 | `src/online/` | salas, ao vivo, contas, leaderboard (Firebase) |
 | `database.rules.json` | regras da base de dados; ao mudá-las, cola-as na consola do Firebase |
 | `src/art/`, `src/audio/` | ilustrações SVG e som |
-| `assets/` | fontes, sons, imagens dos dealers e `three.js` (feito com `esbuild --bundle --minify --format=esm`, só com o que se usa) |
+| `assets/` | fontes, sons, imagens dos dealers e dos fidgets e `three.js` (feito com `esbuild --bundle --minify --format=esm`, só com o que se usa) |
 
 A ordem dos `<link>` no `index.html` conta (os de baixo sobrepõem-se).
 

@@ -47,7 +47,9 @@ const ROOM = '_blackjack',
     lose: 'Perde',
     bust: 'Rebentou',
   };
-let skins = null, // src/skins/table.js, se houver algum cosmético equipado
+let fid = null, // src/game/fidget.js, se alguém na mesa tiver um fidget
+  fidLoad = null,
+  skins = null, // src/skins/table.js, se houver algum cosmético equipado
   B = null, // a mesa aberta neste browser
   offset = 0;
 const now = () => Date.now() + offset;
@@ -169,11 +171,12 @@ function listen(b) {
       if (v === null) delete b[key][k];
       else b[key][k] = v;
     };
+    if (top === 'fid') return void (id && data && fid?.heard(id, data));
     if (!top) {
       for (const k of ['mesa', 'here', 'chat'])
         if (e.type === 'put' || data?.[k] !== undefined) put(data, k, data?.[k]);
       b.loaded = true;
-      sweep(b);
+      sweep(b, data?.fid);
     } else if (!id) {
       if (e.type !== 'patch' || top === 'mesa') put(data, top, data);
       else for (const k in data) one(top, k, data[k]);
@@ -186,11 +189,13 @@ function listen(b) {
   b.es.addEventListener('cancel', () => say('A base de dados recusou o acesso.'));
 }
 // sinais esquecidos por browsers que fecharam sem avisar
-function sweep(b) {
+function sweep(b, fids) {
   if (b.swept) return;
   b.swept = true;
   for (const [id, at] of Object.entries(b.here))
     if (!(now() - at < 600000)) call('/here/' + encodeURIComponent(id), 'DELETE').catch(() => {});
+  for (const id in fids || {})
+    if (gone(id)) call('/fid/' + encodeURIComponent(id), 'DELETE').catch(() => {});
   // do chat ficam só as últimas mensagens, e nada com mais de um dia
   const keys = Object.keys(b.chat).sort(),
     old = keys.filter((k, i) => i < keys.length - CHAT_MAX || !(now() - b.chat[k]?.t < 864e5));
@@ -255,6 +260,38 @@ async function dress(b) {
   delete $('bjbar').dataset.key;
   draw();
 }
+// o que os outros veem de mim
+const worn = () => ({ chip: wearing('chip'), toy: wearing('toy') });
+// os fidgets de quem está sentado; só se descarregam se alguém tiver um
+function fidgets(b) {
+  const list = (b.T?.seats || [])
+    .map(
+      (p, seat) =>
+        p &&
+        !p.left && {
+          id: p.id,
+          seat,
+          toy: p.id === b.id ? wearing('toy') : p.toy,
+          chip: chipsBy(p),
+        },
+    )
+    .filter((p) => p && p.toy && p.toy !== BASE.toy);
+  $('bjfidget').hidden = !list.length;
+  if (!fid) {
+    if (!list.length || fidLoad) return;
+    fidLoad = import('./fidget.js').then(
+      (m) => (fid = m),
+      (e) => console.error(e),
+    );
+    return;
+  }
+  $('bjfidget').textContent = fid.on() ? 'Fidgets: sim' : 'Fidgets: não';
+  fid.sync(
+    list.filter((p) => fid.known(p.toy)),
+    b.id,
+    (x) => call('/fid/' + b.id, 'PUT', x),
+  );
+}
 export function openBlackjack() {
   menu();
   show('blackjack');
@@ -288,8 +325,11 @@ function leave(b) {
   b.es?.close();
   clearOver();
   closeAsk();
+  fid?.close();
   tableChat.close?.();
-  const bye = () => call('/here/' + b.id, 'DELETE').catch(() => {});
+  const bye = () => {
+    for (const p of ['/here/', '/fid/']) call(p + b.id, 'DELETE').catch(() => {});
+  };
   if (!seatOf(b)) return bye();
   // tenta deixar o lugar livre; se não der, a mesa repara que já não há sinal
   (async () => {
@@ -311,13 +351,7 @@ function leave(b) {
 async function takeSeat(b, i) {
   b.moving = true;
   await commit((T) =>
-    act(
-      T,
-      b.id,
-      { t: 'sit', i, name: myName(), chip: wearing('chip'), cash: wallet() },
-      now(),
-      gone,
-    ),
+    act(T, b.id, { t: 'sit', i, name: myName(), ...worn(), cash: wallet() }, now(), gone),
   );
   b.moving = false;
   if (B === b) draw();
@@ -892,6 +926,7 @@ function tick() {
   if (Date.now() - b.beat > BEAT) beat(b);
   dress(b);
   skins?.skinTick();
+  fidgets(b);
   const T = b.T;
   if (!T || !b.loaded || !b.ok) return;
   const me = seatOf(b),
@@ -909,11 +944,14 @@ function tick() {
       toast('A tua cadeira foi ocupada. Escolhe outra.');
     }
   }
-  const myChip = wearing('chip'),
-    changed = me && ((myName() && me.name !== myName()) || (me.chip || BASE.chip) !== myChip);
+  const looks = worn(),
+    changed =
+      me &&
+      ((myName() && me.name !== myName()) ||
+        Object.keys(looks).some((k) => (me[k] || BASE[k]) !== looks[k]));
   if (changed && !me.left && !b.moving) {
     b.moving = true;
-    commit((t) => act(t, b.id, { t: 'name', name: myName() || me.name, chip: myChip }, now())).then(
+    commit((t) => act(t, b.id, { t: 'name', name: myName() || me.name, ...looks }, now())).then(
       () => (b.moving = false),
     );
   }
@@ -969,6 +1007,8 @@ export function init() {
   }
   $('blackbtn').onclick = openBlackjack;
   $('bjdev').onclick = askCash;
+  // esconde os fidgets de todos, só neste ecrã
+  $('bjfidget').onclick = () => fid?.toggle();
   $('bjinvite').onclick = async () => {
     const u = new URL(location.href);
     u.search = '?modo=blackjack';
