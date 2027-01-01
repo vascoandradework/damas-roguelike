@@ -414,6 +414,9 @@
   font-size: max(1.35cqw, 13px);
   text-shadow: 0 1px 2px #000;
 }
+.bjbet b {
+  white-space: nowrap;
+}
 .bjpile {
   display: flex;
 }
@@ -479,11 +482,10 @@
   border-color: #ffe08a;
   box-shadow: 0 0 0 3px #ffce5c88;
 }
-.can {
+:is(.can, .open) {
   cursor: pointer;
 }
-.can:hover .bjplate,
-.can:active .bjplate {
+:is(.can, .open):is(:hover, :active) .bjplate {
   border-color: #ffe08a;
   filter: brightness(1.2);
 }
@@ -492,6 +494,18 @@
   background: none;
   border-style: dashed;
   box-shadow: none;
+}
+/* ainda de pé: as cadeiras livres chamam a atenção */
+.out-of-seat .open .bjplate {
+  opacity: 1;
+  background: #0008;
+  border-color: #ffce5c;
+  animation: bjchair 1.6s ease-in-out infinite;
+}
+@keyframes bjchair {
+  50% {
+    box-shadow: 0 0 14px #ffce5c;
+  }
 }
 .away .bjplate {
   opacity: 0.5;
@@ -566,6 +580,39 @@ button.chip:disabled {
 }
 .c1000 {
   --k: #a8871c;
+}
+.c5000 {
+  --k: #b03a78;
+}
+.c10000 {
+  --k: #1f7f86;
+}
+.c25000 {
+  --k: #5b7a1c;
+}
+.c50000 {
+  --k: #7a3f1d;
+}
+.c100000 {
+  --k: #3b3fa0;
+}
+.c500000 {
+  --k: #7d0f24;
+}
+.c1000000 {
+  --k: #14110f;
+  color: #ffce5c;
+  background:
+    radial-gradient(var(--k) 50%, #ffce5c 51% 54%, #0000 55%),
+    repeating-conic-gradient(from -11deg, #ffce5c 0 22deg, var(--k) 0 60deg);
+}
+.bjrow.many .chip {
+  width: 46px;
+  height: 46px;
+  font-size: 14px;
+}
+.many {
+  gap: 7px;
 }
 /* comandos */
 #bjbar {
@@ -869,7 +916,8 @@ button.chip:disabled {
   }
   .cqhead,
   .cqeyes,
-  .cqarm {
+  .cqarm,
+  .open .bjplate {
     animation: none !important;
   }
 }
@@ -882,6 +930,173 @@ button.chip:disabled {
 }
 .bjbet.picking {
   filter: drop-shadow(0 0 5px #ffce5c);
+}
+/* chat: o botão fica na barra da mesa e o que se diz aparece junto ao lugar */
+#chatbtn:is(#blackjack *) {
+  position: static;
+}
+#chat .chatclose {
+  display: none;
+  color: #3a2010;
+}
+body.inbj #chat .chatclose {
+  display: inline-block;
+}
+.bjtalk {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% + 7px);
+  left: 0;
+  width: max-content;
+  max-width: 170px;
+  padding: 5px 9px;
+  text-align: left;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  color: #3a2010;
+  background: #fff6dc;
+  border-radius: 9px;
+  box-shadow: 0 3px 9px #000a;
+  pointer-events: none;
+  animation: bjtalk 0.18s ease-out;
+}
+.right .bjtalk {
+  left: auto;
+  right: 0;
+}
+.bjtalk::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 18px;
+  border: 6px solid;
+  border-color: #fff6dc #0000 #0000;
+}
+.right .bjtalk::after {
+  left: auto;
+  right: 18px;
+}
+@keyframes bjtalk {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (min-width: 1200px) {
+  body.inbj.chaton #bjtable {
+    width: min(100vw - 330px, 1240px, (100vh - 268px) * 2.05);
+  }
+}
+/* em ecrãs pequenos abre por cima, longe do teclado e dos comandos */
+@media (max-width: 999px), (max-height: 560px) {
+  body.inbj #chat {
+    top: 6px;
+    bottom: auto;
+    right: 6px;
+    z-index: 1060; /* por cima da barra do topo */
+    width: min(400px, 100vw - 12px);
+  }
+  body.inbj #chatmsgs {
+    height: min(150px, 24dvh);
+  }
+  body.inbj #chatin {
+    font-size: 16px;
+  }
+}
+/* com muito dinheiro há 16 fichas: duas filas de 8 ao alto, 5 por fila deitado */
+@media (max-width: 760px) and (orientation: portrait) {
+  .bjrow.many {
+    display: grid;
+    grid-template-columns: repeat(8, auto);
+    gap: 6px 4px;
+  }
+  .bjrow.many .chip {
+    width: min(42px, 11.4vw);
+    height: min(42px, 11.4vw);
+    font-size: 12px;
+  }
+  .bet .bjrow .big {
+    min-width: 0;
+    font-size: 17px;
+    padding: 9px 12px;
+  }
+  #blackjack .bar {
+    flex-wrap: nowrap;
+  }
+  #blackjack .bar button {
+    font-size: 13px;
+    padding: 7px 6px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .bjrow.many {
+    gap: 4px;
+  }
+  .bjrow.many .chip {
+    width: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
+  .bet .bjrow + .bjrow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+  }
+  .bet .bjrow + .bjrow .main {
+    grid-column: 1 / -1;
+  }
+  .bet .bjrow .big {
+    font-size: 16px;
+    padding: 6px;
+  }
+  #blackjack .bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  #blackjack .bar button {
+    font-size: 13px;
+    padding: 5px 3px;
+    width: 100%;
+  }
+  #bjeyes {
+    position: fixed;
+    left: 8px;
+    bottom: 4px;
+  }
+}
+/* contagem de cartas do modo dev */
+#bjtally {
+  display: none;
+}
+@media (min-width: 1000px) and (pointer: fine) {
+  #bjtally:not([hidden]) {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    color: #fbe7b8;
+    background: #24120ad9;
+    border: 2px solid var(--br);
+    border-radius: 9px;
+  }
+  #bjtally b {
+    min-width: 44px;
+    text-align: center;
+    font:
+      400 26px/1 Gloock,
+      serif;
+    color: #ffce5c;
+  }
+  #bjtally .up {
+    color: #7fe0a0;
+  }
+  #bjtally .down {
+    color: #ff9c8c;
+  }
 }
 /* caixa para dar ou editar dinheiro */
 #bjask {

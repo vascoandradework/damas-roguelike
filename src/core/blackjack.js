@@ -5,7 +5,7 @@
    sorteada quando se vira, sempre com as probabilidades certas (ver draw). */
 export const SEATS = 6,
   START = 100,
-  CHIPS = [1, 2, 5, 10, 25, 50, 100, 500, 1000],
+  CHIPS = [1, 2, 5, 10, 25, 50, 100, 500, 1000, 5000, 10000, 25000, 50000, 100000, 500000, 1000000],
   BET_MS = 15000,
   TURN_MS = 25000,
   INS_MS = 12000,
@@ -114,6 +114,27 @@ function turnHole(s, i) {
   // r: a carta vira-se, já não sai do baralho
   s.evs.push({ k: 'c', t: s.dur, s: -1, h: 0, r: 1 });
   s.dur += DEALER_MS;
+}
+
+// contagem Hi-Lo das cartas já viradas ao fim de age ms: 2 a 6 somam 1, 10 a ás tiram 1.
+// Os dois baralhos inteiros somam 0, por isso basta ver o que falta sair. Depois de baralhar
+// contam só as cartas que ficaram na mesa.
+export function hiLo(s, age) {
+  const sum = (a) =>
+      a.reduce((n, c) => n + (points(c) === 1 || points(c) > 9 ? -1 : points(c) < 7), 0),
+    mix = s.evs.findIndex((e) => e.k === 's' && age < e.t),
+    left = {};
+  let n = mix < 0 ? 0 - sum(s.shoe) : 0;
+  // de trás para a frente, cada carta por mostrar é a última da sua mão
+  for (let i = s.evs.length - 1; i >= 0; i--) {
+    const e = s.evs[i];
+    if (e.k !== 'c' || age >= e.t) continue;
+    const c = e.s < 0 ? s.d.c : s.seats[e.s]?.hands[e.h]?.c || [],
+      k = e.s + ':' + e.h;
+    left[k] = (left[k] || 0) + 1;
+    if (mix < 0 || i < mix) n -= sum(c.slice(c.length - left[k], c.length - left[k] + 1));
+  }
+  return n;
 }
 
 // ---- ronda ----
@@ -248,14 +269,22 @@ export function moves(s, id) {
 const begin = (s, now) => ({ ...structuredClone(s), v: s.v + 1, at: now, evs: [], dur: 0 });
 // mudanças que não mexem nas cartas não podem interromper a animação que está a decorrer
 const quiet = (s) => ({ ...structuredClone(s), v: s.v + 1 });
-const freeSeat = (s, now, gone) => {
-  const i = s.seats.indexOf(null);
-  if (i >= 0 || s.ph !== 'bet') return i;
-  return s.seats.findIndex((p) => !p.bet && (gone(p.id) || now - p.t > AWAY_MS));
+// cadeiras onde quem está de pé se pode sentar: as livres ou, com a mesa cheia, as de quem está parado
+export const openSeats = (s, now, gone) => {
+  const all = s.seats.map((_, i) => i),
+    free = all.filter((i) => s.seats[i] === null);
+  if (free.length || s.ph !== 'bet') return free;
+  const stuck = (p) => !p.bet && (gone(p.id) || now - p.t > AWAY_MS);
+  return all.filter((i) => stuck(s.seats[i]));
+};
+// pick: a cadeira escolhida; sem ela serve a primeira
+const freeSeat = (s, now, gone, pick) => {
+  const open = openSeats(s, now, gone);
+  return (Number.isInteger(pick) ? open.find((i) => i === pick) : open[0]) ?? -1;
 };
 const money = (x) => (Number.isFinite(x) && x >= 0 && x <= MAX ? Math.round(x * 2) / 2 : START);
 
-/* id: quem age; a: { t: 'sit' | 'name' | 'leave' | 'give' | 'set' | 'bet' | 'ins' | 'hit' | 'stand' | 'double' | 'split' }
+/* id: quem age; a: { t: 'sit' | 'move' | 'name' | 'leave' | 'give' | 'set' | 'bet' | 'ins' | 'hit' | 'stand' | 'double' | 'split' }
    gone(id): se esse jogador já não está ligado */
 export function act(s, id, a, now, gone = () => false) {
   const i = s.seats.findIndex((p) => p?.id === id),
@@ -276,12 +305,20 @@ export function act(s, id, a, now, gone = () => false) {
       n = begin(s, now);
       clear(n, () => true);
     }
-    const k = freeSeat(n, now, gone);
+    const k = freeSeat(n, now, gone, a.i);
     if (k < 0) return null;
     n.seats[k] = { id, name, cash: money(a.cash), bet: 0, hands: [], ins: 0, idle: 0, t: now };
     return n;
   }
   if (!p) return null;
+  // com cartas na mesa não se muda de cadeira
+  if (a.t === 'move') {
+    if (p.left || p.hands.length || s.seats[a.i] !== null) return null;
+    const n = quiet(s);
+    n.seats[a.i] = n.seats[i];
+    n.seats[i] = null;
+    return n;
+  }
   if (a.t === 'name') {
     if (p.name === name) return null;
     const n = quiet(s);
