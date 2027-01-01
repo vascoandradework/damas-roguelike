@@ -9,8 +9,10 @@ import {
   TURN_MS,
   act,
   advance,
+  hiLo,
   moves,
   newTable,
+  openSeats,
   readTable,
   total,
 } from '../core/blackjack.js';
@@ -21,13 +23,17 @@ import { $, el, every, pause } from '../ui/ui.js';
 import { calm } from '../ui/fx.js';
 import { toast } from '../online/account.js';
 import { code, invite, roomURL } from '../online/net.js';
+import { tableChat } from '../online/live.js';
 
 /* Blackjack: uma só mesa para toda a gente, guardada em salas/_blackjack.
    mesa: o estado do jogo, em texto. here: quem está ligado, com a hora do último sinal.
+   chat: as últimas mensagens.
    Não há servidor: quem age lê a mesa, aplica a regra e só grava se ninguém a mudou entretanto. */
 const ROOM = '_blackjack',
   BEAT = 10000,
   GONE = 32000,
+  TALK_MS = 6000,
+  CHAT_MAX = 50,
   SEAT = 'damas-blackjack',
   FACES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'],
   SUITS = ['♠', '♥', '♦', '♣'],
@@ -55,6 +61,16 @@ function myId() {
   }
 }
 
+// a cadeira em que estou, para voltar a ela se recarregar a página
+function chair(i) {
+  try {
+    if (i === null) sessionStorage.removeItem(SEAT + '-cadeira');
+    else if (i !== undefined) sessionStorage.setItem(SEAT + '-cadeira', i);
+    const x = parseInt(sessionStorage.getItem(SEAT + '-cadeira'));
+    return x >= 0 && x < SEATS ? x : undefined;
+  } catch {}
+}
+
 // ---- rede ----
 async function call(path, method = 'GET', body, headers) {
   const r = await fetch(roomURL(ROOM, path), {
@@ -74,14 +90,21 @@ function accept(b, T) {
   b.T = T;
   const me = seatOf(b);
   if (me) {
+    // se a ligação falhar e eu perder o lugar, volto a esta cadeira
+    b.chair = chair(T.seats.indexOf(me));
+    b.want = true;
     setWallet(me.cash + (T.ph === 'bet' ? me.bet : 0));
     if (T.ph === 'bet' && was?.ph === 'end' && me.cash < CHIPS[0]) toast('Ficaste sem dinheiro.');
   } else if (before?.idle > 2) {
-    b.want = false;
+    stand(b);
     toast('Saíste do lugar por não apostares.');
   }
   draw();
   if (was && T.gift && T.gift.key !== was.gift?.key) gift(T);
+}
+function stand(b) {
+  b.want = false;
+  b.chair = chair(null);
 }
 const seatOf = (b) => b.T?.seats.find((p) => p?.id === b.id);
 const gone = (id) => id !== B?.id && !(now() - (B?.here[id] || 0) < GONE);
@@ -135,19 +158,23 @@ function listen(b) {
       [, top, id] = path.split('/');
     const put = (node, key, v) => {
       if (key === 'mesa') accept(b, readTable(v) || newTable());
-      else if (key === 'here') b.here = v || {};
+      else if (key === 'here' || key === 'chat') b[key] = v || {};
+    };
+    const one = (key, k, v) => {
+      if (key !== 'here' && key !== 'chat') return;
+      if (v === null) delete b[key][k];
+      else b[key][k] = v;
     };
     if (!top) {
-      if (e.type === 'put') b.here = {};
-      for (const k of ['mesa', 'here'])
+      for (const k of ['mesa', 'here', 'chat'])
         if (e.type === 'put' || data?.[k] !== undefined) put(data, k, data?.[k]);
       b.loaded = true;
       sweep(b);
     } else if (!id) {
-      if (e.type === 'patch' && top === 'here') Object.assign(b.here, data);
-      else put(data, top, data);
-    } else if (data === null) delete b.here[id];
-    else b.here[id] = data;
+      if (e.type !== 'patch' || top === 'mesa') put(data, top, data);
+      else for (const k in data) one(top, k, data[k]);
+    } else one(top, id, data);
+    if (b.talk) tableChat.show(b.chat);
     draw();
   };
   b.es.addEventListener('put', read);
@@ -160,6 +187,40 @@ function sweep(b) {
   b.swept = true;
   for (const [id, at] of Object.entries(b.here))
     if (!(now() - at < 600000)) call('/here/' + encodeURIComponent(id), 'DELETE').catch(() => {});
+  // do chat ficam só as últimas mensagens, e nada com mais de um dia
+  const keys = Object.keys(b.chat).sort(),
+    old = keys.filter((k, i) => i < keys.length - CHAT_MAX || !(now() - b.chat[k]?.t < 864e5));
+  for (const k of old) delete b.chat[k];
+  if (old.length)
+    call('/chat', 'PATCH', Object.fromEntries(old.map((k) => [k, null]))).catch(() => {});
+}
+
+// ---- chat ----
+function openChat(b) {
+  b.talk = true;
+  tableChat.open({
+    id: b.id,
+    before: $('bjquit'),
+    send: (m) => {
+      const i = b.T.seats.indexOf(seatOf(b)),
+        n = i < 0 ? myName() || 'A ver' : nameOf(i);
+      return call('/chat', 'POST', { n, m, from: b.id, t: { '.sv': 'timestamp' } });
+    },
+    said,
+  });
+  tableChat.show(b.chat);
+}
+// quem está sentado também fala num balão junto ao seu lugar
+function said(m) {
+  const i = B ? B.T.seats.findIndex((p) => p && p.id === m.from) : -1;
+  if (i < 0) return false;
+  const plate = $('bjseats').children[i].querySelector('.bjplate'),
+    e = el('div', 'bjtalk', m.m.slice(0, 120));
+  e.setAttribute('aria-hidden', 'true'); // o painel do chat já anuncia a mensagem
+  plate.querySelector('.bjtalk')?.remove();
+  plate.append(e);
+  setTimeout(() => e.remove(), TALK_MS);
+  return true;
 }
 
 // ---- entrar e sair ----
@@ -178,14 +239,17 @@ export function openBlackjack() {
     id: myId(),
     T: null,
     here: {},
+    chat: {},
     queue: Promise.resolve(),
-    want: true,
+    want: false, // voltar sozinho à cadeira onde já estava; nunca a outra
+    chair: chair(),
     pick: 0,
     last: 0,
     beat: 0,
     bets: [],
   };
   for (const x of document.querySelectorAll('#bjtable .bjhands')) x.replaceChildren();
+  for (const x of document.querySelectorAll('#bjtable .bjtalk')) x.remove();
   say('A chegar à mesa…');
   beat(B);
   listen(B);
@@ -193,10 +257,12 @@ export function openBlackjack() {
 }
 function leave(b) {
   B = null;
+  chair(null);
   address('');
   b.es?.close();
   clearOver();
   closeAsk();
+  tableChat.close?.();
   const bye = () => call('/here/' + b.id, 'DELETE').catch(() => {});
   if (!seatOf(b)) return bye();
   // tenta deixar o lugar livre; se não der, a mesa repara que já não há sinal
@@ -216,10 +282,21 @@ function leave(b) {
     if (B?.id !== b.id) bye();
   })();
 }
-async function takeSeat(b) {
+async function takeSeat(b, i) {
   b.moving = true;
-  await commit((T) => act(T, b.id, { t: 'sit', name: myName(), cash: wallet() }, now(), gone));
+  await commit((T) => act(T, b.id, { t: 'sit', i, name: myName(), cash: wallet() }, now(), gone));
   b.moving = false;
+  if (B === b) draw();
+}
+// tocar numa cadeira livre: senta-se nela, ou muda para ela
+async function pickChair(i) {
+  const b = B,
+    me = seatOf(b);
+  if (b.moving || b.busy) return;
+  if (!me || me.left) await takeSeat(b, i);
+  else if (me.hands.length) return toast('Mudas de cadeira quando a ronda acabar.');
+  else await doAct({ t: 'move', i });
+  if (B === b && b.T.seats[i]?.id !== b.id) toast('Essa cadeira já foi ocupada.');
 }
 
 // ---- o que se vê agora ----
@@ -307,7 +384,16 @@ function chipsOf(n) {
   for (const c of [...CHIPS].reverse()) while (n >= c && out.length < 6) (out.push(c), (n -= c));
   return out.reverse();
 }
-const chipText = (c) => (c === 1000 ? '1k' : String(c));
+const chipText = (c) => (c >= 1e6 ? c / 1e6 + 'M' : c >= 1000 ? c / 1000 + 'k' : String(c));
+// valores grandes encurtados (2,34M €), sempre para baixo, para caberem na mesa
+const short = (n) => {
+  if (n < 1e5) return euro(n);
+  const [u, t] = n < 1e6 ? [1e3, 'k'] : [1e6, 'M'];
+  return String(Math.floor((n / u) * 100) / 100).replace('.', ',') + t + ' €';
+};
+const plateCash = (n) => (innerWidth < 1000 ? short(n) : euro(n));
+// as fichas que o dinheiro dá para usar e a seguinte, para não encher o ecrã
+const chipsFor = (cash) => CHIPS.filter((c, i) => i < 9 || CHIPS[i - 1] <= cash);
 function pile(box, n) {
   if (box.dataset.n === String(n)) return;
   box.dataset.n = n;
@@ -318,7 +404,7 @@ function pile(box, n) {
     const d = el('i', 'chip c' + c, chipText(c));
     p.append(d);
   }
-  box.append(p, el('b', '', euro(n)));
+  box.append(p, el('b', '', short(n)));
 }
 // fichas a deslizar de um sítio da mesa para outro
 function fly(from, to, n, size) {
@@ -384,7 +470,7 @@ function draw() {
   const viewers = Object.keys(b.here).filter(
     (id) => !gone(id) && !T.seats.some((p) => p?.id === id),
   );
-  $('bjeyes').textContent = viewers.length ? `👁 ${viewers.length} a ver` : '';
+  $('bjeyes').textContent = viewers.length ? `👁 ${viewers.length}` : '';
   // quem chega a meio não vê outra vez as cartas já dadas
   const stale = (k, h) => {
     const e = T.evs.filter((x) => x.k === 'c' && x.s === k && x.h === h && v.age >= x.t).pop();
@@ -396,10 +482,18 @@ function draw() {
   ds.hidden = !v.dealer.length;
   ds.textContent = v.dealer.length ? scoreText(v.dealer) : '';
   for (let i = 0; i < SEATS; i++) drawSeat(T, v, i, stale);
+  $('bjseats').classList.toggle('out-of-seat', !seatOf(b));
   shuffleShow(v.shuffling);
   drawBar(T, v);
   const me = seatOf(b);
   $('bjdev').hidden = !me || me.left || !shared.devOn;
+  $('bjtally').hidden = !shared.devOn;
+  if (shared.devOn) {
+    const n = hiLo(T, v.age),
+      e = $('bjtally').lastElementChild;
+    e.textContent = n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
+    e.className = n > 0 ? 'up' : n < 0 ? 'down' : '';
+  }
 }
 function drawSeat(T, v, i, stale) {
   const box = $('bjseats').children[i],
@@ -460,17 +554,19 @@ function drawSeat(T, v, i, stale) {
   const plate = box.querySelector('.bjplate'),
     [name, cash, net] = plate.children;
   plate.dataset.first = p ? [...nameOf(i)][0].toUpperCase() : '+';
-  name.textContent = p ? nameOf(i) : 'Lugar livre';
+  name.textContent = p ? nameOf(i) : seatOf(B) ? 'Livre' : 'Sentar';
   const can = !!p && !!seatOf(B) && !seatOf(B).left && others(T).includes(p);
-  if (box.classList.toggle('can', can)) {
+  const open = !p || (!seatOf(B) && openSeats(T, now(), gone).includes(i));
+  box.classList.toggle('open', open);
+  if (box.classList.toggle('can', can) || open) {
     plate.tabIndex = 0;
     plate.setAttribute('role', 'button');
-    plate.title = `Dar dinheiro a ${nameOf(i)}`;
+    plate.title = open ? 'Sentar nesta cadeira' : `Dar dinheiro a ${nameOf(i)}`;
   } else for (const x of ['tabindex', 'role', 'title']) plate.removeAttribute(x);
-  cash.textContent = p ? euro(shown ? p.cash : p.cash - p.back) : '';
+  cash.textContent = p ? plateCash(shown ? p.cash : p.cash - p.back) : '';
   const won = p?.hands.length && T.ph === 'end' && v.done ? p.net : null;
   net.textContent =
-    won === null ? '' : won > 0 ? '+' + euro(won) : won < 0 ? '−' + euro(-won) : '±0 €';
+    won === null ? '' : won > 0 ? '+' + plateCash(won) : won < 0 ? '−' + plateCash(-won) : '±0 €';
   net.className = won > 0 ? 'up' : won < 0 ? 'down' : '';
 }
 function button(text, fn, main, off) {
@@ -518,6 +614,7 @@ function drawBar(T, v) {
     T.round,
     full,
     b.want,
+    full && openSeats(T, now(), gone).length,
   ]);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
@@ -526,12 +623,19 @@ function drawBar(T, v) {
   bar.replaceChildren(row);
   bar.className = kind;
   if (kind === 'out') {
-    if (full && b.want)
-      row.append(
-        el('p', '', 'A mesa está cheia. Ficas a ver e sentas-te assim que vagar um lugar.'),
-      );
-    else if (!b.want) row.append(button('Sentar à mesa', () => ((b.want = true), draw()), true));
-    else row.append(el('p', '', 'A sentar…'));
+    row.append(
+      el(
+        'p',
+        '',
+        b.want
+          ? 'A voltar à tua cadeira…'
+          : !full
+            ? 'Toca numa cadeira livre para te sentares.'
+            : openSeats(T, now(), gone).length
+              ? 'A mesa está cheia, mas há quem esteja parado. Toca na cadeira a brilhar para ficares com ela.'
+              : 'A mesa está cheia. Quando vagar uma cadeira, toca nela para te sentares.',
+      ),
+    );
   } else if (kind === 'wait') row.append(el('p', '', text));
   else if (kind === 'ins') {
     row.append(
@@ -549,9 +653,11 @@ function drawBar(T, v) {
       button('Dividir', go('split'), false, b.busy || !can.split),
     );
   } else {
-    for (const c of CHIPS) {
+    const chips = chipsFor(p.cash);
+    row.classList.toggle('many', chips.length > 9);
+    for (const c of chips) {
       const x = el('button', 'chip c' + c, chipText(c));
-      x.setAttribute('aria-label', `Juntar ${c} €`);
+      x.setAttribute('aria-label', `Juntar ${euro(c)}`);
       x.disabled = b.busy || b.pick + c > p.cash;
       x.onclick = () => {
         const i = T.seats.indexOf(p);
@@ -562,8 +668,21 @@ function drawBar(T, v) {
       row.append(x);
     }
     const r2 = el('div', 'bjrow');
+    const all = Math.floor(p.cash);
     r2.append(
       button('Limpar', () => ((b.pick = 0), draw()), false, b.busy || !b.pick),
+      button(
+        'All in',
+        () => {
+          const from = $('bjseats').children[T.seats.indexOf(p)];
+          const n = all - b.pick;
+          b.pick = all;
+          draw();
+          fly(from.querySelector('.bjplate'), from.querySelector('.bjbet'), n, 34);
+        },
+        false,
+        b.busy || b.pick === all,
+      ),
       button(
         b.pick ? `Apostar ${euro(b.pick)}` : 'Escolhe as fichas',
         () => {
@@ -636,11 +755,11 @@ function askGive(to) {
           ok.disabled = !n;
           ok.textContent = n ? `Dar ${euro(n)}` : 'Escolhe as fichas';
         };
-      for (const c of CHIPS) {
+      for (const c of chipsFor(max)) {
         const x = el('button', 'chip c' + c, chipText(c));
         x.type = 'button';
         x.dataset.n = c;
-        x.setAttribute('aria-label', `Juntar ${c} €`);
+        x.setAttribute('aria-label', `Juntar ${euro(c)}`);
         x.onclick = () => ((n += c), fresh());
         chips.append(x);
       }
@@ -703,9 +822,18 @@ function tick() {
   if (!T || !b.loaded || !b.ok) return;
   const me = seatOf(b),
     gate = $('authgate');
-  // senta-se sozinho, mas só depois do login
+  if (!b.talk && tableChat.open) openChat(b);
+  // só volta sozinho à cadeira onde já estava (ao recarregar a página), e depois do login
+  if (!b.seen) {
+    b.seen = true;
+    b.want = !!me || b.chair !== undefined;
+  }
   if ((!me || me.left) && b.want && !b.moving && (!gate || gate.hidden)) {
-    if (act(T, b.id, { t: 'sit' }, now(), gone)) takeSeat(b);
+    if (act(T, b.id, { t: 'sit', i: b.chair }, now(), gone)) takeSeat(b, b.chair);
+    else {
+      stand(b);
+      toast('A tua cadeira foi ocupada. Escolhe outra.');
+    }
   }
   if (me && !me.left && myName() && me.name !== myName() && !b.moving) {
     b.moving = true;
@@ -750,8 +878,11 @@ export function init() {
       plate = el('div', 'bjplate');
     plate.append(el('b', ''), el('span', ''), el('em', ''));
     s.append(el('div', 'bjhands'), el('div', 'bjbet'), plate);
-    // tocar num jogador abre a caixa para lhe dar dinheiro
-    s.onclick = () => s.classList.contains('can') && askGive(B.T.seats[i].id);
+    // tocar num jogador abre a caixa para lhe dar dinheiro; numa cadeira livre, senta
+    s.onclick = () => {
+      if (s.classList.contains('can')) askGive(B.T.seats[i].id);
+      else if (s.classList.contains('open')) pickChair(i);
+    };
     plate.onkeydown = (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -781,7 +912,7 @@ export function init() {
       b.textContent = 'Perdes a aposta. Sair?';
       setTimeout(() => {
         delete b.dataset.sure;
-        b.textContent = 'Sair da mesa';
+        b.textContent = 'Sair';
       }, 3000);
       return;
     }

@@ -68,6 +68,9 @@ const kindOf = (info) => Object.keys(KINDS).find((k) => info?.[k]);
 /* jogos ao vivo, espetadores e chat. Fica em salas/_live para usar as regras que já existem. */
 
 // corre no arranque, chamado pelo main.js
+// o chat da mesa de blackjack usa este painel; as mensagens vêm por lá
+export const tableChat = {};
+
 export function init() {
   (() => {
     const LIVE = DB + '_live';
@@ -78,6 +81,7 @@ export function init() {
     let offset = 0,
       game = null,
       watching = null,
+      table = null, // { id, before, send, said, all }
       seen = new Set(),
       first = true,
       unread = 0,
@@ -104,7 +108,13 @@ export function init() {
     $('topbar').prepend(eyes);
     const chatHead = el('h3', '', 'Chat'),
       bellBtn = el('button', '');
-    chatHead.append(bellBtn);
+    const headBtns = el('span', ''),
+      closeBtn = el('button', 'chatclose', '✕');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Fechar o chat');
+    closeBtn.onclick = () => chatBtn.onclick();
+    headBtns.append(bellBtn, closeBtn);
+    chatHead.append(headBtns);
     chat.append(chatHead);
     const bellLabel = () => {
       const m = Sound.muted();
@@ -151,7 +161,8 @@ export function init() {
     };
     const room = () => game?.id || watching?.id;
     function ui(on) {
-      eyes.hidden = chatBtn.hidden = !on;
+      chatBtn.hidden = !on;
+      eyes.hidden = !on || !!table;
       if (!on) {
         chat.hidden = true;
         open = false;
@@ -165,8 +176,10 @@ export function init() {
       chat.hidden = !open;
       msgs.innerHTML = '';
       label();
+      if (table?.all) showChat(table.all);
     }
     function showChat(all) {
+      const mine = table?.id || me;
       for (const k of Object.keys(all || {})
         .sort()
         .slice(-50)) {
@@ -174,20 +187,21 @@ export function init() {
         seen.add(k);
         const m = all[k];
         if (!m || typeof m.m !== 'string') continue;
-        const line = el('div', m.from === me ? 'mine' : '');
+        const line = el('div', m.from === mine ? 'mine' : '');
         line.append(
           el('b', '', String(m.n || '?').slice(0, 20) + ': '),
           el('span', '', m.m.slice(0, 120)),
         );
         msgs.append(line);
         msgs.scrollTop = 1e6;
-        if (!first && m.from !== me) {
+        const said = !first && table?.said(m);
+        if (!first && m.from !== mine) {
           Sound.chat();
           if (!open) {
             unread++;
             label();
           }
-          if (EMOTES.includes(m.m)) bubble(String(m.n).slice(0, 20) + ' ' + m.m);
+          if (!said && EMOTES.includes(m.m)) bubble(String(m.n).slice(0, 20) + ' ' + m.m);
         }
       }
       first = false;
@@ -200,9 +214,10 @@ export function init() {
     async function send(text) {
       const id = room();
       text = text.trim().slice(0, 120);
-      if (!id || !text) return;
+      if ((!id && !table) || !text) return;
       try {
-        await dbCall(url(`/${id}/chat`), 'POST', { n: myName(), m: text, from: me, t: SV });
+        if (table) await table.send(text);
+        else await dbCall(url(`/${id}/chat`), 'POST', { n: myName(), m: text, from: me, t: SV });
       } catch {
         toast('Não foi possível enviar.');
       }
@@ -662,7 +677,7 @@ export function init() {
         };
         eyes.textContent = '👁 0';
       }
-      ui(!!game || !!watching);
+      ui(!!game || !!watching || !!table);
       if (game && !busy) {
         busy = true;
         try {
@@ -671,6 +686,24 @@ export function init() {
         busy = false;
       }
     }
+    tableChat.open = (t) => {
+      table = t;
+      t.before.before(chatBtn);
+      resetChat();
+      ui(true);
+    };
+    tableChat.show = (all) => {
+      if (!table) return;
+      table.all = all;
+      showChat(all);
+    };
+    tableChat.close = () => {
+      if (!table) return;
+      table = null;
+      document.body.append(chatBtn);
+      resetChat();
+      ui(false);
+    };
     ui(false);
     label();
     every(tick, 300);

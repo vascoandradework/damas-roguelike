@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { START, act, advance, moves, newTable, readTable, total } from '../src/core/blackjack.js';
+import {
+  START,
+  act,
+  advance,
+  moves,
+  newTable,
+  openSeats,
+  hiLo,
+  points,
+  readTable,
+  total,
+} from '../src/core/blackjack.js';
 
 const A = 0,
   TEN = 9,
@@ -125,6 +136,12 @@ test('seis lugares, e quem chega a mais fica à espera', () => {
   // ao fim de 2 minutos parado, ou se saiu, o lugar passa para quem quer jogar
   assert.ok(act(s, 'g', { t: 'sit' }, 130000));
   assert.ok(act(s, 'g', { t: 'sit' }, 1000, (id) => id === 'c').seats[2].id === 'g');
+  // com a mesa cheia só se pode escolher a cadeira de quem está parado
+  const away = (id) => id === 'c';
+  assert.equal(act(s, 'g', { t: 'sit', i: 1 }, 1000, away), null);
+  assert.equal(act(s, 'g', { t: 'sit', i: 2 }, 1000, away).seats[2].id, 'g');
+  s = act(s, 'f', { t: 'leave' }, 1000);
+  assert.deepEqual(openSeats(s, 1000, away), [5]);
 });
 
 test('dá cartas quando todos apostam, ou no fim do tempo', () => {
@@ -181,6 +198,20 @@ test('quem saiu a meio e ganhou dinheiro noutro jogo volta com ele', () => {
     0,
   );
   assert.equal(act(s, 'p1', { t: 'sit', cash: 590 }, 0).seats[1].cash, 590);
+});
+
+test('escolher e mudar de cadeira', () => {
+  let s = act(newTable(), 'a', { t: 'sit', i: 4 }, 0);
+  assert.equal(s.seats[4].id, 'a');
+  assert.equal(act(s, 'b', { t: 'sit', i: 4 }, 0), null);
+  s = act(s, 'b', { t: 'sit', i: 0 }, 0);
+  assert.equal(act(s, 'b', { t: 'move', i: 4 }, 0), null);
+  assert.equal(act(s, 'b', { t: 'move', i: 6 }, 0), null);
+  // a aposta vai com o jogador
+  s = act(act(s, 'a', { t: 'bet', n: 10 }, 0), 'a', { t: 'move', i: 2 }, 0);
+  assert.deepEqual([s.seats[2].id, s.seats[2].bet, s.seats[4]], ['a', 10, null]);
+  s = act(s, 'b', { t: 'bet', n: 5 }, 0);
+  assert.equal(act(s, 'a', { t: 'move', i: 5 }, 0), null);
 });
 
 test('mesa estragada é recusada', () => {
@@ -241,4 +272,44 @@ test('milhares de rondas: nunca mais de 2 cartas iguais, gasta os 2 baralhos tod
     s = n;
   }
   assert.ok(shuffles > 100);
+});
+
+test('dá para apostar o saldo todo, mesmo milhões', () => {
+  let s = act(sit(newTable(), 'a'), 'a', { t: 'set', n: 2500000 }, 0);
+  s = act(s, 'a', { t: 'bet', n: 2500000 }, 0);
+  assert.equal(s.seats[0].hands[0].bet, 2500000);
+  assert.ok(readTable(JSON.stringify(s)));
+});
+
+test('a contagem só muda com cartas já viradas e recomeça ao baralhar', () => {
+  const val = (c) => (points(c) === 1 || points(c) === 10 ? -1 : points(c) < 7 ? 1 : 0);
+  let s = sit(newTable(), 'a'),
+    at = 0;
+  assert.equal(hiLo(s, 0), 0);
+  let sum = 0,
+    mixed = 0;
+  for (let r = 0; r < 60; r++) {
+    s = act(s, 'a', { t: 'set', n: 1000 }, at);
+    s = act(s, 'a', { t: 'bet', n: 1 }, at);
+    const before = sum;
+    if (!s.evs.some((e) => e.k === 's')) assert.equal(hiLo(s, -1), before);
+    while (true) {
+      const mix = s.evs.some((e) => e.k === 's');
+      mixed += mix;
+      const up = [...s.d.c, ...s.seats[0].hands.flatMap((h) => h.c)];
+      if (mix)
+        assert.equal(
+          hiLo(s, 1e9),
+          up.reduce((n, c) => n + val(c), 0),
+        );
+      if (s.ph === 'end') break;
+      at = s.until;
+      s = advance(s, at);
+    }
+    sum = hiLo(s, 1e9);
+    at = s.until;
+    s = advance(s, at);
+    assert.equal(hiLo(s, 0), sum);
+  }
+  assert.ok(mixed > 1);
 });
