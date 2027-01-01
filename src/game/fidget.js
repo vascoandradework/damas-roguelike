@@ -105,7 +105,7 @@ function corners() {
       s = Math.max(0.5, (30 / w) * 2 * P.h * 0.5);
     let c = { x: P.w * 0.9, y: P.h * (low ? -1.2 : 1.04) };
     if (b?.width) {
-      const u = uvOf(Math.min(b.right, page) - 26, b.top + Math.min(34, b.height * 0.5));
+      const u = uvOf(Math.min(b.right, page) - 26, b.top + 12);
       c = world(u.x, u.y);
     }
     const a = uvOf(0, 0).x,
