@@ -315,6 +315,8 @@ function profilePanel() {
   );
 }
 async function logout() {
+  // sai da mesa de blackjack antes de limpar o saldo deste browser
+  menu();
   await pushProgress();
   if (shared.profile?.failed) return errorScreen();
   me = null;

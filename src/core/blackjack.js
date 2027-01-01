@@ -14,7 +14,8 @@ export const SEATS = 6,
   AWAY_MS = 120000;
 const CARD_MS = 420,
   DEALER_MS = 950,
-  MAX_IDLE = 3;
+  MAX_IDLE = 3,
+  MAX = 1e9;
 
 // carta 0..51: figura = c % 13 (0 é o ás), naipe = c / 13
 const FULL = Array.from({ length: 104 }, (_, i) => i % 52);
@@ -122,7 +123,7 @@ function deal(s, now) {
   s.ph = 'play';
   for (const p of s.seats) {
     if (!p) continue;
-    p.idle = p.bet ? 0 : p.idle + 1;
+    p.idle = p.bet || broke(p) ? 0 : p.idle + 1;
     p.ins = 0;
     p.asked = false;
     if (p.bet) p.hands = [{ c: [], bet: p.bet, st: 'play' }];
@@ -214,20 +215,20 @@ function finish(s, now) {
 function clear(s, gone) {
   s.seats = s.seats.map((p) => {
     if (!p || p.left || gone(p.id) || p.idle >= MAX_IDLE) return null;
-    // sem dinheiro para a aposta mais pequena: recomeça com 100 €
-    const broke = p.cash < CHIPS[0];
-    return { ...p, cash: broke ? START : p.cash, again: broke, bet: 0, hands: [], ins: 0 };
+    return { ...p, bet: 0, hands: [], ins: 0 };
   });
   s.ph = 'bet';
   s.until = 0;
   s.turn = null;
   s.d = noHand();
 }
+// sem dinheiro para a aposta mais pequena: pode ficar sentado, mas ninguém espera por ele
+const broke = (p) => p.cash < CHIPS[0];
 // dá as cartas logo que todos apostem; quem falhou as últimas rondas não faz esperar
 function ready(s, now) {
   const some = betting(s).length;
   if (!some) s.until = 0;
-  else if (s.seats.every((p) => !p || p.bet || p.idle >= 2)) deal(s, now);
+  else if (s.seats.every((p) => !p || p.bet || broke(p) || p.idle >= 2)) deal(s, now);
   else s.until ||= now + BET_MS;
 }
 
@@ -252,10 +253,9 @@ const freeSeat = (s, now, gone) => {
   if (i >= 0 || s.ph !== 'bet') return i;
   return s.seats.findIndex((p) => !p.bet && (gone(p.id) || now - p.t > AWAY_MS));
 };
-const money = (x) =>
-  Number.isFinite(x) && x >= CHIPS[0] && x <= 1e9 ? Math.round(x * 2) / 2 : START;
+const money = (x) => (Number.isFinite(x) && x >= 0 && x <= MAX ? Math.round(x * 2) / 2 : START);
 
-/* id: quem age; a: { t: 'sit' | 'name' | 'leave' | 'bet' | 'ins' | 'hit' | 'stand' | 'double' | 'split' }
+/* id: quem age; a: { t: 'sit' | 'name' | 'leave' | 'give' | 'set' | 'bet' | 'ins' | 'hit' | 'stand' | 'double' | 'split' }
    gone(id): se esse jogador já não está ligado */
 export function act(s, id, a, now, gone = () => false) {
   const i = s.seats.findIndex((p) => p?.id === id),
@@ -301,12 +301,30 @@ export function act(s, id, a, now, gone = () => false) {
     if (mine) next(n, now);
     return n;
   }
+  if (a.t === 'give') {
+    const j = s.seats.findIndex((x) => x?.id === a.to),
+      q = s.seats[j];
+    // key: se a resposta se perder na rede, repetir não dá o dinheiro duas vezes
+    if (!q || q === p || q.left || gone(q.id) || s.gift?.key === a.key) return null;
+    if (!Number.isInteger(a.n) || a.n < 1 || a.n > p.cash || q.cash + a.n > MAX) return null;
+    const n = quiet(s);
+    n.seats[i].cash -= a.n;
+    n.seats[j].cash += a.n;
+    n.gift = { key: a.key, from: i, to: j, n: a.n };
+    return n;
+  }
+  // modo dev
+  if (a.t === 'set') {
+    const n = quiet(s);
+    n.seats[i].cash = money(a.n);
+    return n;
+  }
   if (a.t === 'bet') {
     if (s.ph !== 'bet' || p.bet || !Number.isInteger(a.n) || a.n < CHIPS[0] || a.n > p.cash)
       return null;
     const n = begin(s, now),
       q = n.seats[i];
-    Object.assign(q, { bet: a.n, cash: q.cash - a.n, idle: 0, again: false, t: now });
+    Object.assign(q, { bet: a.n, cash: q.cash - a.n, idle: 0, t: now });
     ready(n, now);
     return n;
   }

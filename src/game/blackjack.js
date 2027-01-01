@@ -75,18 +75,19 @@ function accept(b, T) {
   if (B !== b || !T) return;
   // as respostas podem chegar trocadas; outra mesa (id) vale sempre
   if (b.T && T.id === b.T.id && T.v <= b.T.v) return;
-  const before = seatOf(b);
+  const before = seatOf(b),
+    was = b.T;
   b.T = T;
   const me = seatOf(b);
   if (me) {
     ls.set(WALLET, String(me.cash + (T.ph === 'bet' ? me.bet : 0)));
-    if (me.again && T.ph === 'bet' && !before?.again)
-      toast('Ficaste sem dinheiro: toma mais 100 €.');
+    if (T.ph === 'bet' && was?.ph === 'end' && me.cash < CHIPS[0]) toast('Ficaste sem dinheiro.');
   } else if (before?.idle > 2) {
     b.want = false;
     toast('Saíste do lugar por não apostares.');
   }
   draw();
+  if (was && T.gift && T.gift.key !== was.gift?.key) gift(T);
 }
 const seatOf = (b) => b.T?.seats.find((p) => p?.id === b.id);
 const gone = (id) => id !== B?.id && !(now() - (B?.here[id] || 0) < GONE);
@@ -201,6 +202,7 @@ function leave(b) {
   address('');
   b.es?.close();
   clearOver();
+  closeAsk();
   const bye = () => call('/here/' + b.id, 'DELETE').catch(() => {});
   if (!seatOf(b)) return bye();
   // tenta deixar o lugar livre; se não der, a mesa repara que já não há sinal
@@ -402,6 +404,9 @@ function draw() {
   for (let i = 0; i < SEATS; i++) drawSeat(T, v, i, stale);
   shuffleShow(v.shuffling);
   drawBar(T, v);
+  const me = seatOf(b);
+  $('bjgive').hidden = !me || me.left || !others(T).length;
+  $('bjdev').hidden = !me || me.left || !shared.devOn;
 }
 function drawSeat(T, v, i, stale) {
   const box = $('bjseats').children[i],
@@ -461,10 +466,7 @@ function drawSeat(T, v, i, stale) {
   }
   const plate = box.querySelector('.bjplate'),
     [name, cash, net] = plate.children;
-  box.dataset.name = p ? nameOf(i)[0].toUpperCase() : '+';
-  // posição à volta da mesa, a contar do meu lugar (só algumas mesas a usam)
-  const me = T.seats.findIndex((x) => x?.id === B.id);
-  box.dataset.slot = (i - Math.max(0, me) + SEATS) % SEATS;
+  plate.dataset.first = p ? [...nameOf(i)][0].toUpperCase() : '+';
   name.textContent = p ? nameOf(i) : 'Lugar livre';
   cash.textContent = p ? euro(shown ? p.cash : p.cash - p.back) : '';
   const won = p?.hands.length && T.ph === 'end' && v.done ? p.net : null;
@@ -486,14 +488,24 @@ function drawBar(T, v) {
   if (p && T.ph === 'bet' && !p.bet) b.pick = Math.min(b.pick, Math.floor(p.cash));
   const can = v.done && moves(T, b.id),
     ask = T.ph === 'ins' && v.done && p?.bet && !p.asked,
-    kind = !p ? 'out' : T.ph === 'bet' && !p.bet ? 'bet' : can ? 'play' : ask ? 'ins' : 'wait';
+    kind = !p
+      ? 'out'
+      : T.ph === 'bet' && !p.bet && p.cash >= CHIPS[0]
+        ? 'bet'
+        : can
+          ? 'play'
+          : ask
+            ? 'ins'
+            : 'wait';
   const text =
     kind === 'wait'
-      ? T.ph === 'bet'
-        ? `Apostaste ${euro(p.bet)}. À espera dos outros…`
-        : !p.hands.length
-          ? 'Entras na próxima ronda.'
-          : ''
+      ? T.ph === 'bet' && p.cash < CHIPS[0] && !p.bet
+        ? 'Estás sem dinheiro. Alguém na mesa pode dar-te algum.'
+        : T.ph === 'bet'
+          ? `Apostaste ${euro(p.bet)}. À espera dos outros…`
+          : !p.hands.length
+            ? 'Entras na próxima ronda.'
+            : ''
       : '';
   const full = T.seats.every(Boolean);
   const key = JSON.stringify([
@@ -566,6 +578,107 @@ function drawBar(T, v) {
     bar.append(r2);
   }
   if (focus >= 0) bar.querySelectorAll('button')[focus]?.focus({ preventScroll: true });
+}
+
+// ---- dinheiro entre jogadores e modo dev ----
+const others = (T) => T.seats.filter((p) => p && p.id !== B.id && !p.left && !gone(p.id));
+function gift(T) {
+  const { from, to, n } = T.gift,
+    seats = $('bjseats').children;
+  if (!T.seats[from] || !T.seats[to]) return;
+  fly(seats[from].querySelector('.bjplate'), seats[to].querySelector('.bjplate'), n, 34);
+  if (T.seats[to].id === B.id) toast(`${nameOf(from)} deu-te ${euro(n)}!`);
+  else if (T.seats[from].id === B.id) toast(`Deste ${euro(n)} a ${nameOf(to)}.`);
+  else toast(`${nameOf(from)} deu ${euro(n)} a ${nameOf(to)}.`);
+}
+// o que posso gastar sem revelar o resultado de uma ronda que ainda está a ser mostrada
+const spare = (T, p) => p.cash - (T.ph === 'end' && now() < T.at + T.dur ? p.back || 0 : 0);
+function ask(title, text, build, done) {
+  const box = $('bjask'),
+    form = el('form', ''),
+    row = el('div', 'bjrow'),
+    ok = button('Confirmar', null, true),
+    back = button('Cancelar', closeAsk);
+  back.type = 'button';
+  box.setAttribute('aria-label', title);
+  const body = build(ok);
+  row.append(back, ok);
+  form.append(el('h2', '', title), el('p', '', text), ...body, row);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (ok.disabled) return;
+    done();
+    closeAsk();
+  };
+  box.replaceChildren(form);
+  box.hidden = false;
+  box.onkeydown = (e) => {
+    if (e.key === 'Escape') closeAsk();
+  };
+  form.querySelector('input, button:not(:disabled)').focus();
+}
+function closeAsk() {
+  $('bjask').hidden = true;
+  $('bjask').replaceChildren();
+}
+function askGive(to) {
+  const p = B && seatOf(B);
+  if (!p) return;
+  const list = others(B.T),
+    max = Math.floor(spare(B.T, p));
+  let who = list.find((x) => x.id === to)?.id || (list.length === 1 ? list[0].id : ''),
+    n = 0;
+  if (max < 1) return toast('Não tens dinheiro para dar.');
+  ask(
+    'Dar dinheiro',
+    `Sai do teu saldo. Tens ${euro(spare(B.T, p))}.`,
+    (ok) => {
+      const people = el('div', 'bjrow'),
+        chips = el('div', 'bjrow'),
+        all = [],
+        fresh = () => {
+          for (const [x, id] of all) x.setAttribute('aria-pressed', id === who);
+          for (const x of chips.children) x.disabled = n + +x.dataset.n > max;
+          ok.disabled = !who || !n;
+          ok.textContent = n ? `Dar ${euro(n)}` : 'Escolhe as fichas';
+        };
+      for (const q of list) {
+        const x = button(nameOf(B.T.seats.indexOf(q)), () => ((who = q.id), fresh()));
+        x.type = 'button';
+        all.push([x, q.id]);
+        people.append(x);
+      }
+      for (const c of CHIPS) {
+        const x = el('button', 'chip c' + c, chipText(c));
+        x.type = 'button';
+        x.dataset.n = c;
+        x.setAttribute('aria-label', `Juntar ${c} €`);
+        x.onclick = () => ((n += c), fresh());
+        chips.append(x);
+      }
+      fresh();
+      return [people, chips];
+    },
+    () => doAct({ t: 'give', to: who, n, key: code(8) }),
+  );
+}
+function askCash() {
+  const p = B && seatOf(B);
+  if (!p) return;
+  const input = el('input', '');
+  input.type = 'number';
+  input.min = 0;
+  input.max = 1e9;
+  input.step = 0.5;
+  input.required = true;
+  input.value = spare(B.T, p);
+  input.setAttribute('aria-label', 'O teu dinheiro');
+  ask(
+    '🛠 O teu dinheiro',
+    'Só aparece com o modo dev ligado.',
+    () => [input],
+    () => doAct({ t: 'set', n: parseFloat(input.value) }),
+  );
 }
 
 // ---- baralhar ----
@@ -645,13 +758,19 @@ function timer(T) {
 export function init() {
   $('bjdealer').innerHTML = croupier();
   for (let i = 0; i < SEATS; i++) {
-    const s = el('div', 'bjseat s' + i),
+    const s = el('div', 'bjseat s' + i + (i > 2 ? ' right' : '')),
       plate = el('div', 'bjplate');
     plate.append(el('b', ''), el('span', ''), el('em', ''));
     s.append(el('div', 'bjhands'), el('div', 'bjbet'), plate);
+    plate.onclick = () => {
+      const p = B?.T?.seats[i];
+      if (p && others(B.T).includes(p)) askGive(p.id);
+    };
     $('bjseats').append(s);
   }
   $('blackbtn').onclick = openBlackjack;
+  $('bjgive').onclick = () => askGive();
+  $('bjdev').onclick = askCash;
   $('bjinvite').onclick = async () => {
     const u = new URL(location.href);
     u.search = '?modo=blackjack';
