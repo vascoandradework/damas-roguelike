@@ -373,12 +373,11 @@ export class Scene {
     try {
       await getStage();
       if (this.want !== d.id || this.dead) return;
-      if (stId === d.id) {
-        st.hello();
-        return;
+      // o que já está em cena também se pede: pode vir outro a caminho
+      if (stId !== d.id) {
+        stBusy = true;
+        await new Promise((r) => setTimeout(r, 30));
       }
-      stBusy = true;
-      await new Promise((r) => setTimeout(r, 30));
       if (this.want === d.id && (await st.pick(d.id))) {
         stId = d.id;
         this.list = ['shuffle', 'deal', 'flip', 'idle'];
@@ -388,7 +387,7 @@ export class Scene {
       console.error(e);
       errors.push('dealer: ' + e.message);
     }
-    stBusy = false;
+    if (this.want === d.id) stBusy = false;
   }
   act(k) {
     this.wait = 5;
