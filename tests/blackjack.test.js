@@ -126,6 +126,30 @@ test('dá cartas quando todos apostam, ou no fim do tempo', () => {
   assert.equal(act(s, 'b', { t: 'leave' }, 0).round, 1);
 });
 
+test('quem fica a 0 continua a 0, sem perder o lugar nem fazer esperar, e pode receber dinheiro', () => {
+  let s = sit(newTable(), 'a', 'b');
+  s = act(s, 'a', { t: 'set', n: 0 }, 0);
+  assert.equal(s.seats[0].cash, 0);
+  for (let k = 0; k < 5; k++) {
+    s = act(s, 'b', { t: 'bet', n: 1 }, 0);
+    assert.equal(s.round, k + 1);
+    while (s.ph !== 'bet') s = advance(s, s.until);
+  }
+  assert.equal(s.seats[0].cash, 0);
+  const had = s.seats[1].cash,
+    gift = { t: 'give', to: 'a', n: 20, key: 'k1' },
+    n = act(s, 'b', gift, 0);
+  assert.deepEqual([n.seats[0].cash, n.seats[1].cash], [20, had - 20]);
+  // a mesma oferta repetida, mais do que se tem, ou a si próprio: nada
+  assert.equal(act(n, 'b', gift, 0), null);
+  assert.equal(act(n, 'b', { ...gift, key: 'k2', n: 1000 }, 0), null);
+  assert.equal(act(n, 'b', { ...gift, key: 'k2', n: -5 }, 0), null);
+  assert.equal(act(n, 'b', { ...gift, key: 'k2', to: 'b' }, 0), null);
+  assert.equal(act(n, 'b', { ...gift, key: 'k2' }, 0, (id) => id === 'a'), null);
+  // voltar à mesa com 0 não dá 100
+  assert.equal(act(newTable(), 'a', { t: 'sit', cash: 0 }, 0).seats[0].cash, 0);
+});
+
 test('mesa estragada é recusada', () => {
   assert.equal(readTable('{}'), null);
   assert.equal(readTable('lixo'), null);
@@ -141,6 +165,8 @@ test('milhares de rondas: nunca mais de 2 cartas iguais, gasta os 2 baralhos tod
     now += 1000;
     let n = null;
     if (s.ph === 'bet') {
+      const poor = s.seats.find((x) => x.cash < 1 && !x.bet);
+      if (poor) s = act(s, poor.id, { t: 'set', n: START }, now);
       const p = s.seats.find((x) => x && !x.bet);
       n = p && act(s, p.id, { t: 'bet', n: 1 + (step % Math.min(5, Math.floor(p.cash))) }, now);
     } else if (s.ph === 'ins') {

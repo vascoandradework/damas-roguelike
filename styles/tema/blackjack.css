@@ -5,35 +5,44 @@
 }
 #bjtable {
   --cw: 5cqw;
-  --w: 15cqw;
+  --row: 7cqw;
+  --w: 12cqw;
+  --seat: 25cqw;
+  --plate: 11.5cqw;
+  --av: 3.6cqw;
   position: relative;
   container-type: inline-size;
   width: min(96vw, 1240px, (100vh - 268px) * 2.05);
   aspect-ratio: 2.05;
   margin-bottom: 16px;
 }
+/* oval azul com borda almofadada */
 #bjfelt {
   position: absolute;
-  inset: 17% 0 0;
+  inset: 14% 0 0;
   box-sizing: border-box;
-  border: 1.5cqw solid #6b3a1d;
-  border-color: #9a5a2e #7c4523 #4a2411;
-  border-radius: 5cqw 5cqw 50% 50% / 5cqw 5cqw 82% 82%;
-  background:
-    radial-gradient(ellipse 70% 75% at 50% 25%, #2f8a57, #0000 90%),
-    repeating-linear-gradient(45deg, #0000 0 2px, #0000000d 2px 4px), #0f4a2c;
+  border: 2.6cqw solid;
+  border-color: #3b2a24 #241814 #120b09;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, #2b6ea8, #0000 75%), #123a63;
   box-shadow:
-    inset 0 0 0 0.25cqw var(--br),
+    inset 0 0 0 0.3cqw #c9a04d,
     inset 0 1cqw 4cqw #000a,
-    0 0 0 2px #2b1409,
-    0 1.4cqw 0 2px #2b1409,
+    0 1.2cqw 0 #0a0605,
     0 3cqw 3cqw #000a;
+}
+#bjfelt::after {
+  content: '';
+  position: absolute;
+  inset: 9% 7%;
+  border: 2px solid #ffffff38;
+  border-radius: 50%;
 }
 #bjfelt svg {
   position: absolute;
-  top: 36%;
-  left: 15%;
-  width: 70%;
+  top: 58%;
+  left: 29%;
+  width: 42%;
   overflow: visible;
 }
 #bjfelt text {
@@ -47,7 +56,7 @@
 }
 #bjfelt small {
   position: absolute;
-  top: 55.5%;
+  top: 79%;
   inset-inline: 0;
   text-align: center;
   font-size: max(1.35cqw, 9px);
@@ -167,13 +176,13 @@
 }
 #bjshoe {
   position: absolute;
-  right: 20%;
-  top: 22%;
+  right: 31%;
+  top: 19%;
   z-index: 2;
   display: grid;
   place-content: center;
-  width: 7cqw;
-  height: 8.4cqw;
+  width: 6cqw;
+  height: 7.4cqw;
   text-align: center;
   color: #fff3d0;
   text-shadow: 0 1px 3px #000;
@@ -293,55 +302,71 @@
   border-radius: 99px;
 }
 #bjdhand {
-  --cw: 5.4cqw;
+  --cw: 7cqw;
   position: absolute;
-  top: 35%;
+  top: 37%;
   left: 50%;
   translate: -50%;
 }
-/* lugares em arco */
+/* lugares dos lados: placa por fora, cartas e fichas viradas para a mesa */
 .bjseat {
   position: absolute;
-  display: flex;
-  flex-direction: column;
+  left: var(--x);
+  top: var(--y);
+  translate: 0 -50%;
+  display: grid;
+  grid-template: 'p h' auto 'p b' auto / var(--plate) 1fr;
+  gap: 0.3cqw 0.8cqw;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.35cqw;
-  width: 15.5cqw;
-  translate: -50%;
+  justify-items: center;
+  width: var(--seat);
+}
+.bjseat.right {
+  left: auto;
+  right: var(--x);
+  grid-template: 'h p' auto 'b p' auto / 1fr var(--plate);
+}
+:is(.s0, .s5) {
+  --x: 4%;
+  --y: 30%;
+}
+:is(.s1, .s4) {
+  --x: -2%;
+  --y: 58%;
+}
+:is(.s2, .s3) {
+  --x: 10%;
+  --y: 86%;
 }
 .s0 {
-  left: 9%;
-  bottom: 29%;
+  --ac: #a8332b;
 }
 .s1 {
-  left: 25%;
-  bottom: 8%;
+  --ac: #2459a8;
 }
 .s2 {
-  left: 41.6%;
-  bottom: -1%;
+  --ac: #1f7a45;
 }
 .s3 {
-  left: 58.4%;
-  bottom: -1%;
+  --ac: #8a4fb0;
 }
 .s4 {
-  left: 75%;
-  bottom: 8%;
+  --ac: #c0641a;
 }
 .s5 {
-  left: 91%;
-  bottom: 29%;
+  --ac: #2b8a8a;
 }
 .bjhands {
+  grid-area: h;
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 0.8cqw;
+  min-height: var(--row);
 }
 .bjhands.two {
-  --cw: 4.1cqw;
-  --w: 7.1cqw;
+  --cw: 4cqw;
+  --w: 6cqw;
 }
 .bjhand {
   position: relative;
@@ -380,10 +405,11 @@
   background: #6a5a3a;
 }
 .bjbet {
+  grid-area: b;
   display: flex;
   align-items: center;
   gap: 5px;
-  min-height: 2.4cqw;
+  min-height: max(2.6cqw, 22px);
   color: #ffe9b0;
   font-size: max(1.35cqw, 13px);
   text-shadow: 0 1px 2px #000;
@@ -394,8 +420,9 @@
 .bjplate {
   position: relative;
   box-sizing: border-box;
-  width: 13.6cqw;
-  padding: 3px 7px;
+  grid-area: p;
+  width: 100%;
+  padding: 3px 5px;
   text-align: center;
   line-height: 1.15;
   font-size: max(1.4cqw, 13px);
@@ -403,6 +430,22 @@
   border: 2px solid #8a5a2c;
   border-radius: 7px;
   box-shadow: 0 3px 7px #0009;
+}
+.bjplate::before {
+  content: attr(data-first);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--av);
+  height: var(--av);
+  margin: 0 auto 2px;
+  font:
+    400 calc(var(--av) * 0.5)/1 Gloock,
+    serif;
+  color: #fff3d0;
+  background: var(--ac);
+  border: 2px solid var(--br);
+  border-radius: 50%;
 }
 .bjplate b {
   display: block;
@@ -415,7 +458,7 @@
   font-variant-numeric: tabular-nums;
 }
 .bjplate em {
-  margin-left: 6px;
+  display: block;
   font-style: normal;
   font-weight: 700;
 }
@@ -610,81 +653,100 @@ button.chip:disabled {
     transform: translate(34cqw, -5cqw);
   }
 }
-/* ao alto: lugares em duas filas de três */
+/* ao alto: a oval fica de pé, com três lugares de cada lado */
 @media (max-width: 760px) and (orientation: portrait) {
   body.inbj {
     padding: 54px 6px 8px;
   }
   #bjtable {
-    --cw: 11.5cqw;
-    --w: 29cqw;
+    --cw: 11cqw;
+    --row: 15.4cqw;
+    --w: 21cqw;
+    --seat: 41cqw;
+    --plate: 18cqw;
+    --av: 30px;
     width: 100%;
     aspect-ratio: auto;
-    height: max(480px, 100dvh - 330px);
-    margin-bottom: 8px;
+    height: max(520px, 100dvh - 318px);
+    margin-bottom: 12px;
   }
   #bjfelt {
-    inset: 96px 0 0;
-    border-width: 7px;
-    border-radius: 26px 26px 60px 60px;
+    inset: 60px 0 -12px;
+    border-width: 13px;
+    border-radius: 180px;
   }
-  #bjfelt svg {
-    top: 84px;
-    left: 4%;
-    width: 92%;
+  #bjfelt::after {
+    inset: 16px;
+    border-radius: 150px;
   }
-  #bjfelt text {
-    font-size: 50px;
-  }
-  #bjfelt small {
-    top: 136px;
+  #bjfelt > * {
+    display: none;
   }
   #bjdealer {
-    left: 73%;
-    width: 148px;
-    height: 103px;
+    width: 124px;
+    height: 86px;
   }
   #bjtop {
-    left: 1%;
-    top: 14px;
-    width: 52%;
+    left: 0;
+    top: 0;
+    width: 33%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  #bjsay {
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+  #bjtimer {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
   }
   #bjdhand {
     --cw: 12.5cqw;
-    top: 112px;
+    top: 92px;
   }
   #bjshoe {
-    top: 114px;
-    right: 7%;
-    width: 11cqw;
-    height: 14cqw;
+    top: 14px;
+    right: 4%;
+    width: 10cqw;
+    height: 13cqw;
   }
   #bjshuffle {
     --cw: 12cqw;
-    top: 125px;
+    top: 110px;
   }
-  #bjseats {
-    position: absolute;
-    inset: 250px 8px 12px;
-    display: grid;
-    grid-template: 1fr 1fr / repeat(3, minmax(0, 1fr));
+  :is(.s0, .s5) {
+    --x: 1%;
+    --y: 43%;
   }
-  .bjseat {
-    position: static;
-    translate: none;
-    width: auto;
-    gap: 3px;
+  :is(.s1, .s4) {
+    --x: 1%;
+    --y: 64.5%;
+  }
+  :is(.s2, .s3) {
+    --x: 6%;
+    --y: 86%;
   }
   .bjhands.two {
     --cw: 8cqw;
-    --w: 14.4cqw;
+    --w: 10cqw;
   }
   .bjplate {
-    width: 29cqw;
-    padding: 2px 4px;
+    padding: 3px 2px;
+    font-size: 12px;
   }
   .bjbet {
-    min-height: 21px;
+    font-size: 12px;
+  }
+  .bjpile .chip {
+    width: 22px;
+    height: 22px;
+  }
+  #blackjack .bar button {
+    font-size: 15px;
+    padding: 8px 10px;
   }
   .bjpile .chip + .chip {
     margin-left: -14px;
@@ -705,7 +767,7 @@ button.chip:disabled {
     grid-template-columns: 1fr 1fr;
   }
 }
-/* ecrãs baixos: sem o texto da mesa, para os comandos caberem sem deslizar */
+/* ecrãs baixos: os comandos têm de caber sem deslizar */
 @media (max-width: 760px) and (max-height: 740px) and (orientation: portrait) {
   body.inbj {
     padding: 4px 6px;
@@ -719,21 +781,18 @@ button.chip:disabled {
   #bjtable {
     height: max(424px, 100dvh - 226px);
   }
-  #bjfelt > * {
-    display: none;
-  }
-  #bjseats {
-    inset: 184px 8px 6px;
-  }
   #bjbar {
     min-height: 154px;
   }
   .bjrow .big {
     padding: 7px 12px;
   }
+  #blackjack .bar {
+    gap: 5px;
+  }
   #blackjack .bar button {
-    font-size: 16px;
-    padding: 6px 12px;
+    font-size: 14px;
+    padding: 6px 8px;
   }
 }
 /* telemóvel deitado: comandos ao lado da mesa, para não ser preciso deslizar */
@@ -805,4 +864,64 @@ button.chip:disabled {
   .cqarm {
     animation: none !important;
   }
+}
+/* fichas a deslizar */
+.bjfly {
+  position: fixed;
+  z-index: 950;
+  pointer-events: none;
+  font-style: normal;
+}
+.bjbet.picking {
+  filter: drop-shadow(0 0 5px #ffce5c);
+}
+/* caixa para dar ou editar dinheiro */
+#bjask {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  display: grid;
+  place-items: center;
+  background: #000a;
+}
+#bjask[hidden] {
+  display: none;
+}
+#bjask > form {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  width: min(430px, 94vw);
+  padding: 20px;
+  text-align: center;
+  color: #3a2010;
+  background: var(--par);
+  border-radius: 8px;
+  box-shadow: 0 14px 30px #000a;
+}
+#bjask :is(h2, p) {
+  margin: 0;
+  color: #3a2010;
+  text-shadow: none;
+}
+#bjask .bjrow .big {
+  min-width: 0;
+  flex: 1 1 110px;
+  font-size: 18px;
+}
+#bjask [aria-pressed='true'] {
+  background: linear-gradient(#c2352b, #7c130f);
+}
+#bjask input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px;
+  font: inherit;
+  font-size: 22px;
+  text-align: center;
+}
+#bjask .chip {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
 }
