@@ -4,6 +4,7 @@ import { here, newRun, persist, seeded } from './save.js';
 import { arrive, coinsFor, manaFor, nodeAt, popup, stats, unlock, won } from './map.js';
 import { drawAltar, shop } from './rewards.js';
 import { menu, show } from './screens.js';
+import { bossPay, botPay, earn } from './wallet.js';
 import { BOSSES, stake } from './config.js';
 import { draw, newGame, shuffle } from '../core/rules.js';
 import { CARDS, copyOf, idOf, poolNames } from '../core/cards.js';
@@ -131,7 +132,8 @@ export function finish(res) {
           : res === mine
             ? 'Vitória!'
             : 'Derrota',
-      rankNote(rated),
+      // só as Damas Clássicas: no 1x1 Poderes escolhem-se as cartas todas
+      shared.vsBot && shared.classic && res === 'w' ? earn(botPay(shared.level)) : rankNote(rated),
       null,
       menu,
     );
@@ -155,6 +157,7 @@ export function finish(res) {
       won() ? `Mapa ${shared.save.act} concluído!` : 'Vitória!',
       `Derrotaste ${b.name}: +${coinsFor(shared.boss)} moedas.` +
         (gold ? ' Carta dourada: +10.' : '') +
+        ` ${earn(bossPay(b))}` +
         chip +
         (reward ? ' E uma carta nova:' : shared.save.pick ? ' Agora escolhe a recompensa.' : ''),
       reward,

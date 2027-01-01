@@ -15,6 +15,7 @@ import { think } from '../core/think.js';
 import { askBot, botName } from './levels.js';
 import { chessArt } from '../art/chess.js';
 import { menu, show } from './screens.js';
+import { botPay, earn } from './wallet.js';
 import { playerCard } from '../ui/player.js';
 import { $, el, every, pause } from '../ui/ui.js';
 import { CLOCK_MS, clkText } from './clock.js';
@@ -125,6 +126,7 @@ function afterX(g, slide) {
   if (g.f.end) {
     $('xask').hidden = true;
     const { res } = g.f.end;
+    if (g.level && g.seats[res]?.kind === 'me') g.paid = earn(botPay(g.level));
     if (g.net) endRanked(g.rated, res === 'draw' ? 0.5 : res === g.net.seat ? 1 : 0);
   }
   drawX();
@@ -152,7 +154,7 @@ function sayEnd(g) {
     if (GX === g && !$('xadrez').hidden)
       popup(
         res === 'draw' ? 'Empate' : me < 0 ? titleX(g) : me === res ? 'Vitória!' : 'Derrota',
-        `${why} ${rankNote(g.rated)}`,
+        `${why} ${rankNote(g.rated)}${g.paid || ''}`,
         null,
         () => {
           $('end').hidden = true;
@@ -621,7 +623,7 @@ export function init() {
     });
   });
   $('chess').onclick = $('xcancel').onclick = openChess;
-  $('xbot').onclick = () => askBot((level) => againstBot(0, level));
+  $('xbot').onclick = () => askBot((level) => againstBot(0, level), true);
   $('xlocal').onclick = sameScreen;
   $('xlink').onclick = hostX;
   $('xcopy').onclick = async () => {
