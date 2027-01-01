@@ -1748,6 +1748,9 @@ export const onHand = (make, k) => (P, from, o) => {
   };
 };
 
+// para os outros ficheiros de fidgets
+export { M, THREE, Tubo, V, any, clamp, ease, glsl, group, mesh, mix, near, paint, rnd };
+
 export const POWERS = {
   neve,
   aviao,
