@@ -399,7 +399,6 @@ function draw() {
   shuffleShow(v.shuffling);
   drawBar(T, v);
   const me = seatOf(b);
-  $('bjgive').hidden = !me || me.left || !others(T).length;
   $('bjdev').hidden = !me || me.left || !shared.devOn;
 }
 function drawSeat(T, v, i, stale) {
@@ -462,6 +461,12 @@ function drawSeat(T, v, i, stale) {
     [name, cash, net] = plate.children;
   plate.dataset.first = p ? [...nameOf(i)][0].toUpperCase() : '+';
   name.textContent = p ? nameOf(i) : 'Lugar livre';
+  const can = !!p && !!seatOf(B) && !seatOf(B).left && others(T).includes(p);
+  if (box.classList.toggle('can', can)) {
+    plate.tabIndex = 0;
+    plate.setAttribute('role', 'button');
+    plate.title = `Dar dinheiro a ${nameOf(i)}`;
+  } else for (const x of ['tabindex', 'role', 'title']) plate.removeAttribute(x);
   cash.textContent = p ? euro(shown ? p.cash : p.cash - p.back) : '';
   const won = p?.hands.length && T.ph === 'end' && v.done ? p.net : null;
   net.textContent =
@@ -618,30 +623,19 @@ function closeAsk() {
 function askGive(to) {
   const p = B && seatOf(B);
   if (!p) return;
-  const list = others(B.T),
-    max = Math.floor(spare(B.T, p));
-  let who = list.find((x) => x.id === to)?.id || (list.length === 1 ? list[0].id : ''),
-    n = 0;
+  const max = Math.floor(spare(B.T, p));
+  let n = 0;
   if (max < 1) return toast('Não tens dinheiro para dar.');
   ask(
-    'Dar dinheiro',
+    `Dar dinheiro a ${nameOf(B.T.seats.findIndex((x) => x?.id === to))}`,
     `Sai do teu saldo. Tens ${euro(spare(B.T, p))}.`,
     (ok) => {
-      const people = el('div', 'bjrow'),
-        chips = el('div', 'bjrow'),
-        all = [],
+      const chips = el('div', 'bjrow'),
         fresh = () => {
-          for (const [x, id] of all) x.setAttribute('aria-pressed', id === who);
           for (const x of chips.children) x.disabled = n + +x.dataset.n > max;
-          ok.disabled = !who || !n;
+          ok.disabled = !n;
           ok.textContent = n ? `Dar ${euro(n)}` : 'Escolhe as fichas';
         };
-      for (const q of list) {
-        const x = button(nameOf(B.T.seats.indexOf(q)), () => ((who = q.id), fresh()));
-        x.type = 'button';
-        all.push([x, q.id]);
-        people.append(x);
-      }
       for (const c of CHIPS) {
         const x = el('button', 'chip c' + c, chipText(c));
         x.type = 'button';
@@ -651,9 +645,9 @@ function askGive(to) {
         chips.append(x);
       }
       fresh();
-      return [people, chips];
+      return [chips];
     },
-    () => doAct({ t: 'give', to: who, n, key: code(8) }),
+    () => doAct({ t: 'give', to, n, key: code(8) }),
   );
 }
 function askCash() {
@@ -756,14 +750,16 @@ export function init() {
       plate = el('div', 'bjplate');
     plate.append(el('b', ''), el('span', ''), el('em', ''));
     s.append(el('div', 'bjhands'), el('div', 'bjbet'), plate);
-    plate.onclick = () => {
-      const p = B?.T?.seats[i];
-      if (p && others(B.T).includes(p)) askGive(p.id);
+    // tocar num jogador abre a caixa para lhe dar dinheiro
+    s.onclick = () => s.classList.contains('can') && askGive(B.T.seats[i].id);
+    plate.onkeydown = (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      s.click();
     };
     $('bjseats').append(s);
   }
   $('blackbtn').onclick = openBlackjack;
-  $('bjgive').onclick = () => askGive();
   $('bjdev').onclick = askCash;
   $('bjinvite').onclick = async () => {
     const u = new URL(location.href);

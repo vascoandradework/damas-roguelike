@@ -10,12 +10,15 @@ const close = () => {
   before?.focus();
 };
 // pergunta a dificuldade antes de começar; now = a que aparece marcada
-export function askLevel(now, go, pay) {
+// pay(id) = quanto se ganha em cada uma; note = o que dizer quando não há prémio por dificuldade
+export function askLevel(now, go, pay, note) {
   before = document.activeElement;
+  $('levelsnote').textContent = pay ? 'Dinheiro que ganhas para o blackjack se venceres:' : note;
   $('levellist').replaceChildren(
     ...LEVELS.map(([id, name]) => {
       const b = el('button', 'big' + (id === now ? ' main' : ''), name);
-      if (pay) b.append(el('small', '', `Vitória: ${euro(pay(id))} para o blackjack`));
+      b.classList.toggle('prize', !!pay);
+      if (pay) b.append(el('b', '', euro(pay(id))));
       if (id === now) b.setAttribute('aria-current', 'true');
       b.onclick = () => {
         $('levels').hidden = true;
@@ -37,6 +40,7 @@ export const askBot = (go, paid) =>
       go(level);
     },
     paid && botPay,
+    'Este modo não dá dinheiro para o blackjack.',
   );
 export const botName = (level) => `Bot (${levelName(level)})`;
 
