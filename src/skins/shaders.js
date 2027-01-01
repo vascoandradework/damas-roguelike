@@ -332,14 +332,26 @@ ${/vec4 aura\(/.test(src) ? '' : 'vec4 aura(vec2 p,float r,float a,bool hit){ret
 #ifndef GLOW
 #define GLOW 0.
 #endif
+#ifndef INK
+#define INK vec3(1)
+#endif
+#ifndef EDGE
+#define EDGE vec3(.02,.015,.03)
+#endif
+#ifndef PLATE
+#define PLATE vec4(0)
+#endif
 vec4 shade(vec2 p){
   p=warp(p);float cx=cos(O.x),sx=sin(O.x),cy=cos(O.y),sy=sin(O.y);mat3 M=mat3(cy,0,-sy,0,1,0,sy,0,cy)*mat3(1,0,0,0,cx,sx,0,-sx,cx);
-  vec3 ro=p.x*M[0]+p.y*M[1]+4.*M[2],rd=-M[2],n=vec3(0),q;float H=.13,s=-sign(rd.z),t=(s*H-ro.z)/rd.z;vec3 c=vec3(0);bool hit=false;float r=0.,a=0.;
+  vec3 ro=p.x*M[0]+p.y*M[1]+4.*M[2],rd=-M[2],n=vec3(0),q;float H=.13,s=-sign(rd.z),t=(s*H-ro.z)/rd.z;vec3 c=vec3(0);bool hit=false;float r=0.,a=0.;vec2 nu=vec2(9);
   q=ro+rd*t;
-  if(length(q.xy)<1.){hit=true;n=vec3(0,0,s);vec2 u=q.xy;u.x*=s;u=rt(O.z)*u;r=length(u);a=atan(u.y,u.x);c=face(u,r,a);n=normalize(n+vec3(q.xy/max(r,.01),0)*S(.9,1.,r)*.9);}
+  if(length(q.xy)<1.){hit=true;n=vec3(0,0,s);vec2 u=q.xy;u.x*=s;u=rt(O.z)*u;r=length(u);a=atan(u.y,u.x);nu=u;c=face(u,r,a);n=normalize(n+vec3(q.xy/max(r,.01),0)*S(.9,1.,r)*.9);}
   else{float A2=dot(rd.xy,rd.xy),b=dot(ro.xy,rd.xy),g=dot(ro.xy,ro.xy)-1.,D=b*b-A2*g;if(D>0.&&A2>1e-5){t=(-b-sqrt(D))/A2;q=ro+rd*t;if(abs(q.z)<H){hit=true;n=vec3(q.xy,0);a=atan(q.y,q.x*s)-O.z;c=side(a,q.z/H);}}}
   vec4 o4=vec4(0);
-  if(hit){vec3 w=vec3(dot(n,M[0]),dot(n,M[1]),dot(n,M[2])),L=normalize(vec3(-.4,.7,.75));float df=max(0.,dot(w,L)),sp=pow(max(0.,dot(reflect(-L,w),vec3(0,0,1))),22.);float sw=S(.16,0.,abs(dot(q.xy,vec2(.7,.5))-O.y*2.6-.15))*step(.5,abs(n.z));c=mix(c*(.42+.72*df),c,GLOW)+GLOSS*(sp+.5*sw);o4=vec4(c,1);}
+  if(hit){vec3 w=vec3(dot(n,M[0]),dot(n,M[1]),dot(n,M[2])),L=normalize(vec3(-.4,.7,.75));float df=max(0.,dot(w,L)),sp=pow(max(0.,dot(reflect(-L,w),vec3(0,0,1))),22.);float sw=S(.16,0.,abs(dot(q.xy,vec2(.7,.5))-O.y*2.6-.15))*step(.5,abs(n.z));c=mix(c*(.42+.72*df),c,GLOW)+GLOSS*(sp+.5*sw);
+    // o valor fica por cima da luz e do brilho, para se ler sempre: prato, contorno e número
+    float d=length(nu),R0=.46*NS,pl=PLATE.a;c=mix(c,PLATE.rgb,pl*S(.02,-.02,d-R0));c=mix(c,K*1.15+.06,step(.01,pl)*S(.035,.015,abs(d-R0)));
+    c=mix(c,EDGE,.95*rim(NPOS(nu)));c=mix(c,INK,num(NPOS(nu)));o4=vec4(c,1);}
   vec4 g=aura(p,length(p),atan(p.y,p.x),hit);return vec4(o4.rgb*(1.-g.a)+g.rgb,o4.a+g.a*(1.-o4.a));
 }
 void main(){vec2 p=(gl_FragCoord.xy-C)/A;
@@ -349,8 +361,15 @@ void main(){vec2 p=(gl_FragCoord.xy-C)/A;
   o=shade(p);
 #endif
 }`;
-const NUM =
-  'float num(vec2 u){vec2 v=u*.9+.5;return v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.?texture(N,v).a:0.;}\nfloat nsh(vec2 u){return max(num(u+vec2(-.02,.03)),max(num(u+vec2(.02,.03)),num(u+vec2(0,-.02))));}\n';
+// N traz o número no vermelho e o contorno dele no verde; NS é o tamanho a que se pinta
+const NUM = `
+uniform float NS;
+vec2 nuv(vec2 u){return u*.9/NS+.5;}
+float num(vec2 u){vec2 v=nuv(u);return v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.?texture(N,v).r:0.;}
+float rim(vec2 u){vec2 v=nuv(u);return v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.?texture(N,v).g:0.;}
+float nsh(vec2 u){return rim(u);}
+#define NPOS(u) (u)
+`;
 const F = (id, name, rank, about, fx, glsl) => ({
   id,
   kind: 'chip',
@@ -380,6 +399,8 @@ vec3 side(float a,float z){return spot(a)*.85;}`,
     'Marfim polido com um friso azul. Cai na mesa com um toque seco.',
     { trail: 0, hit: 6, cols: ['#fff6e0', '#e8d8b0'] },
     `
+#define INK K*.38
+#define EDGE vec3(.98,.95,.86)
 vec3 iv(vec2 u){return vec3(.95,.9,.78)*(.9+.12*fb(u*vec2(3.,14.)));}
 vec3 face(vec2 u,float r,float a){vec3 c=iv(u);float g=S(.02,.008,abs(r-.86))+S(.02,.008,abs(r-.56));float w=S(.03,.01,abs(r-.71-.07*sin(a*12.)));c=mix(c,K*.8,g);c=mix(c,K,w);return mix(c,K*.55,num(u));}
 vec3 side(float a,float z){return mix(iv(vec2(a,z)),K*.8,S(.3,.2,abs(z)));}`,
@@ -391,6 +412,8 @@ vec3 side(float a,float z){return mix(iv(vec2(a,z)),K*.8,S(.3,.2,abs(z)));}`,
     'Metal quente que apanha a luz quando roda no ar.',
     { trail: 0, hit: 8, cols: ['#ffb27a', '#c8693a'] },
     `
+#define INK vec3(1.,.93,.82)
+#define PLATE vec4(.2,.07,.03,.9)
 #define GLOSS .5
 vec3 cu(float a,float r){float s=pow(abs(cos(a-.6-O.z)),6.)+.6*pow(abs(cos(a+1.1-O.z)),14.);return mix(vec3(.45,.19,.1),vec3(1.,.68,.45),s*.9+.12*ns(vec2(r*140.,a*3.)));}
 vec3 face(vec2 u,float r,float a){vec3 c=cu(a,r);c*=1.-.5*S(.02,.0,abs(r-.82))-.5*S(.02,0.,abs(r-.58));if(r>.6&&r<.8)c=mix(c,K,.75*S(.06,.02,abs(fract(a*1.9099)-.5)-.28));return mix(c,vec3(.22,.08,.04),num(u))+.35*(num(u+vec2(.012,-.014))-num(u))*step(num(u),.5);}
@@ -403,6 +426,8 @@ vec3 side(float a,float z){return cu(a*1.,1.)*(.7+.3*step(0.,sin(a*60.)));}`,
     'Rodela de madeira com os naipes gravados a fogo.',
     { trail: 0, hit: 8, cols: ['#c98d52', '#7a4a24'] },
     `
+#define INK vec3(1.,.93,.8)
+#define PLATE vec4(.16,.07,.03,.9)
 #define GLOSS .1
 vec3 wd(vec2 u){float r=length(u+vec2(.12,.05))+.05*ns(u*4.);return mix(vec3(.74,.5,.28),vec3(.5,.29,.14),.5+.5*sin(r*60.))*(.85+.25*ns(u*vec2(30.,30.)));}
 vec3 face(vec2 u,float r,float a){vec3 c=wd(u);c=mix(c,vec3(.24,.13,.07),S(.88,.92,r));float k=floor(a/1.5708+.5);vec2 q=rt(k*1.5708)*u-vec2(.71,0.);q=rt(1.5708)*q;c=mix(c,vec3(.17,.07,.03),.9*S(.05,-.05,suit(q/.17,mod(k+4.,4.))));c=mix(c,K,.85*S(.02,.01,abs(r-.52)));return mix(c,vec3(.15,.06,.02),num(u));}
@@ -416,6 +441,7 @@ vec3 side(float a,float z){return vec3(.3,.17,.09)*(.7+.5*ns(vec2(a*20.,z*2.)));
     'Pedra lapidada. As faces acendem à vez e deixa faíscas verdes por onde passa.',
     { trail: 2, hit: 16, cols: ['#8dffc4', '#1fd884', '#e6fff4'] },
     `
+#define PLATE vec4(.0,.15,.09,.88)
 #define GLOSS .6
 vec3 em(float s){return mix(vec3(.0,.3,.18),mix(vec3(.08,.9,.52),vec3(.8,1.,.9),S(.6,1.,s)),s);}
 vec3 face(vec2 u,float r,float a){float n=8.,f=a/6.2832*n,i=floor(f),x=abs(fract(f)-.5)*2.;float ring=r+.06*x;float z=ring>.86?2.:ring>.6?1.:0.;float h=h1(vec2(i+(z==1.?step(.5,fract(f))*9.:0.),z));float s=.25+.65*pow(.5+.5*sin(h*20.+T*1.7+O.y*6.),3.);if(z==0.)s=.28+.16*sin(u.x*4.+u.y*6.+T);vec3 c=em(s);c+=.35*S(.02,0.,min(abs(ring-.86),abs(ring-.6)))+.25*S(.05,0.,1.-x)*step(.6,ring);c=mix(c,K,.55*S(.025,.01,abs(ring-.73)));return mix(c*(1.-.4*nsh(u)),vec3(.95,1.,.97),num(u));}
@@ -440,6 +466,8 @@ vec3 side(float a,float z){return vec3(.06)+.1*pow(abs(cos(a)),20.);}`,
     'Cobertura cor-de-rosa e pepitas. Ao bater na mesa salta açúcar para todo o lado.',
     { trail: 2, hit: 22, cols: ['#ff9ac8', '#fff3a8', '#8fe3ff', '#b8ff9a'], conf: 1 },
     `
+#define INK vec3(.42,.04,.22)
+#define EDGE vec3(1.,.97,.9)
 #define GLOSS .35
 vec3 face(vec2 u,float r,float a){vec3 d=vec3(.86,.58,.3)*(.85+.25*fb(u*9.));float e=.86+.05*sin(a*7.)+.025*sin(a*11.+1.);vec3 ic=mix(vec3(1.,.5,.72),vec3(1.,.72,.85),.5+.5*sin(r*8.-1.));vec3 c=mix(ic,d,S(-.01,.015,r-e));c*=1.-.25*S(.05,.0,abs(r-e-.01));
  for(int i=0;i<26;i++){float f=float(i);vec2 h=h2(vec2(f,2.));float q=.52+.29*h.x,b=f*2.4+.12*sin(T*2.+f);vec2 v=rt(h.y*6.)*(u-vec2(cos(b),sin(b))*q);c=mix(c,i%4==0?K:pal(h.y),S(.02,.0,length(vec2(max(abs(v.x)-.035,0.),v.y))-.014));}
@@ -454,13 +482,18 @@ vec3 side(float a,float z){return mix(vec3(.9,.64,.36),vec3(1.,.55,.75),S(.1,.3,
     'Um olho vivo que te segue, pestaneja e abre a pupila quando apostas.',
     { trail: 5, hit: 34, cols: ['#ffb52e', '#ff5a1e', '#7a1408'], ring: '#ff9a2e' },
     `
+#undef NPOS
+#define NPOS(u) ((u)-.5*EYE)
+#define EYE (.13*vec2(sin(T*.8)+.5*sin(T*2.1),cos(T*.6)*.6))
+#define INK vec3(1.,.95,.7)
+#define EDGE vec3(.08,.01,.0)
 #define GLOSS .35
 #define GLOW .55
 vec3 scl(vec2 u){vec2 g=u*7.;g.x+=.5*mod(floor(g.y),2.);vec2 q=fract(g)-vec2(.5,.0);float d=length(q);return mix(vec3(.75,.14,.08),vec3(.2,.02,.03),S(.2,.75,d))*(.7+.5*ns(u*9.));}
-vec3 face(vec2 u,float r,float a){vec2 l=.13*vec2(sin(T*.8)+.5*sin(T*2.1),cos(T*.6)*.6);float bl=S(.93,.97,fract(T*.23))*S(1.,.985,fract(T*.23));vec2 e=u/.9;float op=(1.-bl)*.78*(1.-e.x*e.x);float lid=abs(u.y)-op;
+vec3 face(vec2 u,float r,float a){vec2 l=EYE;float bl=S(.93,.97,fract(T*.23))*S(1.,.985,fract(T*.23));vec2 e=u/.9;float op=(1.-bl)*.78*(1.-e.x*e.x);float lid=abs(u.y)-op;
  vec2 q=u-l;float rr=length(q),b=atan(q.y,q.x);float fi=fb(vec2(b*7.,rr*3.-T*.15))+.35*sin(b*36.+fb(vec2(b*9.,rr*5.))*6.);vec3 c=mix(vec3(1.,.82,.2),vec3(.95,.25,.03),S(.2,.72,rr+.2*fi))*(.65+.6*fi);c=mix(c,vec3(.12,.02,.01),S(.68,.84,rr));
  float w=.27+.05*sin(T*1.3)+.2*E,p=abs(q.x)/w+pow(abs(q.y)/.62,2.);c=mix(vec3(.02,.005,.01),c,S(.86,1.06,p));c+=vec3(1.,.5,.1)*.25*S(.25,0.,abs(p-1.03));c+=S(.1,.03,length(u-vec2(-.25,.34)))*.8;
- c=mix(c,vec3(1.,.9,.6),num((u-l)*1.25)*S(0.,-.1,lid));c=mix(c,scl(u),S(-.02,.02,lid));c=mix(c,vec3(.06,.0,.01),S(.05,.0,abs(lid))*.8);return mix(c,K,.9*S(.025,.012,abs(r-.94)));}
+ c=mix(c,scl(u),S(-.02,.02,lid));c=mix(c,vec3(.06,.0,.01),S(.05,.0,abs(lid))*.8);return mix(c,K,.9*S(.025,.012,abs(r-.94)));}
 vec3 side(float a,float z){return scl(vec2(a*1.2,z*.2));}
 vec4 aura(vec2 p,float r,float a,bool h){float g=.45*exp(-max(r-1.,0.)*6.)*(h?0.:1.)*(.7+.3*sin(T*2.));return vec4(vec3(1.,.4,.08)*g,g*.3);}`,
   ),
@@ -471,6 +504,7 @@ vec4 aura(vec2 p,float r,float a,bool h){float g=.45*exp(-max(r-1.,0.)*6.)*(h?0.
     'Bola de eletricidade. Os raios saltam para fora e estoiram quando cai.',
     { trail: 5, hit: 34, cols: ['#c79bff', '#7a5cff', '#e9f0ff'], ring: '#a98bff', bolt: 1 },
     `
+#define PLATE vec4(.07,.02,.17,.88)
 #define GLOSS .5
 #define GLOW .8
 float arcs(vec2 u,float n,float s){float a=atan(u.y,u.x),r=length(u),g=0.;for(int i=0;i<7;i++){if(float(i)>=n)break;float f=float(i);float t=f*6.2832/n+T*.35*(mod(f,2.)*2.-1.)+s+.7*(ns(vec2(r*2.6-T*1.8,f*7.+s))-.5)+.35*(ns(vec2(r*9.-T*5.,f*3.))-.5);float d=abs(mod(a-t+PI,6.2832)-PI)*r;g+=.011/(d+.007);}return g;}
@@ -485,10 +519,14 @@ vec4 aura(vec2 p,float r,float a,bool h){if(h)return vec4(0);float g=arcs(p,5.,1
     'Ouro de um navio afundado: caveira em relevo, brilho a correr e uma chuva de moedas.',
     { trail: 5, hit: 30, cols: ['#ffe28a', '#ffb92e', '#fff7d0'], ring: '#ffd257', coin: 1 },
     `
+#undef NPOS
+#define NPOS(u) ((u)+vec2(0,.12))
+#define INK vec3(.17,.06,.0)
+#define EDGE vec3(1.,.88,.5)
 #define GLOSS .7
 vec3 au(float s){return mix(mix(vec3(.3,.13,.02),vec3(.92,.58,.12),S(0.,.55,s)),vec3(1.,.96,.68),S(.55,1.,s));}
 float sk(vec2 p){p/=.3;float d=length(p*vec2(1.,1.1)-vec2(0,.12))-.52;d=min(d,max(abs(p.x)-.28,abs(p.y+.45)-.2));d=max(d,-(length(vec2(abs(p.x)-.2,p.y-.08))-.14));d=max(d,-(length((p+vec2(0,.17))*vec2(1.6,1.))-.09));d=max(d,-(max(abs(fract(p.x*5.+.5)-.5)/5.-.02,p.y+.42)));float b=min(seg(p,vec2(-.95,-.5),vec2(.95,.1)),seg(p,vec2(-.95,.1),vec2(.95,-.5)))-.07;b=min(b,min(length(vec2(abs(p.x)-.98,p.y+.5)),length(vec2(abs(p.x)-.98,p.y-.1)))-.13);return min(d,max(b,-(length(p*vec2(1.,1.1)-vec2(0,.02))-.6)));}
-float hg(vec2 u){float r=length(u),a=atan(u.y,u.x);float h=.5*S(.02,-.02,sk(u-vec2(0,.5)));h+=.6*num(u*1.15+vec2(0,.14));h+=.5*S(.05,.0,abs(r-.9+.018*sin(a*44.+r*30.)));h+=.3*S(.03,0.,abs(r-.8));h+=.4*S(.03,-.03,diam((u+vec2(0,.66))/.16));return h+.12*fb(u*8.);}
+float hg(vec2 u){float r=length(u),a=atan(u.y,u.x);float h=.5*S(.02,-.02,sk(u-vec2(0,.5)));h+=.5*S(.05,.0,abs(r-.9+.018*sin(a*44.+r*30.)));h+=.3*S(.03,0.,abs(r-.8));h+=.4*S(.03,-.03,diam((u+vec2(0,.66))/.16));return h+.12*fb(u*8.);}
 vec3 face(vec2 u,float r,float a){float e=.014,h=hg(u);vec2 n=vec2(hg(u+vec2(e,0))-h,hg(u+vec2(0,e))-h)/e;vec2 l=rt(-O.z)*vec2(-.5,.8);float s=.42+.05*dot(n,l)+.2*h+.35*S(.25,0.,abs(u.x+u.y*.6-mod(T*.9,4.)+1.6));vec3 c=au(clamp(s,0.,1.));return mix(c,K,.85*S(.02,.01,abs(r-.985)));}
 vec3 side(float a,float z){return au(.35+.3*sin(a*70.)+.3*pow(abs(cos(a+.8)),8.));}
 vec4 aura(vec2 p,float r,float a,bool h){float s=0.;for(int i=0;i<7;i++){float f=float(i);vec2 q=p-vec2(cos(f*2.1+1.),sin(f*1.7))*(.55+.1*mod(f,5.));q=rt(T*.5+f)*q;float t=pow(max(0.,sin(T*1.5+f*.9)),10.);s+=t*.0016/(abs(q.x*q.y)+.0012)*S(.3,0.,length(q))*.75;}float g=.3*exp(-max(r-1.,0.)*6.)*(h?0.:1.);return vec4(vec3(1.,.93,.65)*s+vec3(1.,.65,.15)*g,min(1.,s+g*.3));}`,
@@ -535,6 +573,7 @@ vec4 aura(vec2 p,float r,float a,bool h){vec3 c=vec3(0);float al=0.;for(int i=0;
       shake: 1,
     },
     `
+#define PLATE vec4(.01,.1,.16,.6)
 #define GLOSS .3
 #define GLOW .35
 vec3 sk(float x){return mix(vec3(.2,.04,.27),vec3(.78,.24,.5),x);}
