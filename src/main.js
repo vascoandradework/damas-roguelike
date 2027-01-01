@@ -28,6 +28,7 @@ import * as picks from './ui/picks.js';
 import * as four from './game/four.js';
 import * as chess from './game/chess.js';
 import * as blackjack from './game/blackjack.js';
+import * as cosmetics from './game/cosmetics.js';
 import * as levels from './game/levels.js';
 import { shared } from './core/state.js';
 
@@ -63,6 +64,7 @@ for (const mod of [
   four,
   chess,
   blackjack,
+  cosmetics,
   levels,
 ])
   mod.init?.();
@@ -100,6 +102,7 @@ if (window.DAMAS_TEST) {
     four,
     chess,
     blackjack,
+    cosmetics,
     levels,
   ])
     for (const name of Object.keys(mod))

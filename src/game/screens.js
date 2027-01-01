@@ -3,6 +3,7 @@ import { $, cardEl, el, hideTip } from '../ui/ui.js';
 import { map, stats } from './map.js';
 import { netClose } from '../online/net.js';
 import { idOf } from '../core/cards.js';
+import { shopInfo } from './cosmetics.js';
 
 const SCREENS = [
   'menu',
@@ -24,6 +25,7 @@ const SCREENS = [
   'four',
   'xadrez',
   'blackjack',
+  'loja',
 ];
 export function show(id) {
   shared.gen++;
@@ -50,6 +52,7 @@ export function menu() {
   netClose();
   shared.classic = false;
   show('menu');
+  shopInfo();
   $('playinfo').textContent = shared.save.started
     ? `Campanha · Mapa ${shared.save.act}`
     : 'Nova campanha';
