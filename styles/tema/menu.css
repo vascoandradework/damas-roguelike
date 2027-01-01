@@ -29,11 +29,12 @@
 }
 #menugrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(6, 1fr);
   gap: 14px;
   width: min(500px, 92vw);
 }
 #menugrid .big {
+  grid-column: span 3;
   width: auto;
   font-size: 23px;
   padding: 12px 6px;
@@ -53,9 +54,10 @@
 #menugrid #play small {
   font-size: 17px;
 }
-#menugrid :is(#livebtn, #opts) {
-  font-size: 20px;
-  padding: 10px;
+#menugrid :is(#rankbtn, #livebtn, #opts) {
+  grid-column: span 2;
+  font-size: clamp(15px, 4.4vw, 20px);
+  padding: 10px 2px;
 }
 .menucard {
   position: absolute;

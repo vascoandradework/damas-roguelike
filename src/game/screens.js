@@ -23,6 +23,7 @@ const SCREENS = [
   'watch',
   'four',
   'xadrez',
+  'blackjack',
 ];
 export function show(id) {
   shared.gen++;
