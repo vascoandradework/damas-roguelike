@@ -1,4 +1,4 @@
-import { equipped, readShop } from '../core/shop.js';
+import { BASE, equipped, readShop } from '../core/shop.js';
 import { ls } from '../online/account.js';
 import { $ } from '../ui/ui.js';
 import { menu, show } from './screens.js';
@@ -10,6 +10,13 @@ import { euro, freshSeat, setWallet, wallet } from './wallet.js';
 const KEY = 'damas-cosmeticos';
 export const bag = () => readShop(ls.get(KEY));
 export const wearing = (kind) => equipped(bag(), kind);
+// o que os outros veem de mim numa partida de damas ou de xadrez: skin, fidget e ficha
+export const myLook = (game) => ({ s: wearing(game), t: wearing('toy'), c: wearing('chip') });
+// o dos outros chega pela rede: só textos curtos; ids que não existem contam como os de origem
+export function cleanLook(x, game) {
+  const text = (v, base) => (typeof v === 'string' && /^[a-z0-9]{1,20}$/.test(v) ? v : base);
+  return { s: text(x?.s, BASE[game]), t: text(x?.t, BASE.toy), c: text(x?.c, BASE.chip) };
+}
 export const saveBag = (s) => ls.set(KEY, JSON.stringify(s));
 // uma compra: o que se ganhou e o dinheiro que sobrou guardam-se juntos
 export function pay({ s, money }) {

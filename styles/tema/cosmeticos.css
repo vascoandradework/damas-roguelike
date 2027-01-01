@@ -123,37 +123,128 @@ body.inbj.bjskin-bg #bjbg,
   background: #120a0699;
 }
 /* ===== fidgets: por cima da mesa, sem tapar cliques ===== */
-#bjfid,
-#bjfidlow {
+.fidover,
+.fidlow {
   position: absolute;
   inset: -48px;
   width: calc(100% + 96px);
   height: calc(100% + 96px);
   pointer-events: none;
 }
-#bjfid {
+.fidover {
   z-index: 4;
 }
 /* onde se agarra o brinquedo que está na mão */
-#bjfidhit {
+.fidhit {
   position: absolute;
   z-index: 5;
   border-radius: 50%;
   cursor: grab;
   touch-action: none;
 }
-#bjfidhit[hidden] {
+.fidhit[hidden] {
   display: none;
 }
-#bjtable:is([data-fid='tap'], [data-fid='drag']) {
+[data-fid]:is([data-fid='tap'], [data-fid='drag']) {
   cursor: crosshair;
   -webkit-user-select: none;
   user-select: none;
 }
-#bjtable[data-fid='drag'] {
+[data-fid][data-fid='drag'] {
   touch-action: none;
 }
 #lojabox .live.play {
   cursor: crosshair;
   touch-action: none;
+}
+
+/* ===== skins nos tabuleiros de damas e de xadrez ===== */
+#board,
+#wboard,
+#xboard {
+  position: relative;
+  isolation: isolate;
+}
+.skincv {
+  position: absolute;
+  z-index: -1;
+  inset: -13.4375%;
+  width: 126.875%;
+  height: 126.875%;
+  pointer-events: none;
+  visibility: hidden;
+}
+.skinned .skincv {
+  visibility: visible;
+}
+#board.skinned,
+#wboard.skinned,
+#xboard.skinned {
+  border: var(--rim, 20px) solid transparent;
+  border-image: none;
+  box-shadow: none;
+}
+.skinned > .sq:not(.wall),
+#xboard.skinned > .sq:not(.wall) {
+  background: none;
+}
+.skinned > .sq > .xp {
+  opacity: 0;
+}
+.skinned > .sq > .p {
+  color: transparent;
+  background: none;
+  box-shadow: none;
+  translate: none;
+}
+/* os poderes continuam à vista por cima da skin */
+.skinned > .sq > .p.powered {
+  animation: none;
+  box-shadow:
+    0 0 0 3px var(--a),
+    0 0 13px 6px var(--a);
+}
+.skinned > .sq > .p.fx-frozen {
+  background: #a8e2f799;
+  filter: none;
+}
+#xboard.skinned .moved::before {
+  background: none;
+  box-shadow: inset 0 0 0 3px #ffce5ccc;
+}
+#xboard.skinned > .check {
+  background: none !important;
+  box-shadow:
+    inset 0 0 0 4px #ff3b1c,
+    inset 0 0 18px 4px #ff3b1c;
+}
+#xboard.skinned .sq :is(.xrow, .xcol) {
+  color: #fff;
+  text-shadow:
+    0 0 2px #000,
+    0 0 3px #000,
+    0 1px 2px #000;
+}
+/* fidgets num tabuleiro: o que fica por baixo passa entre as casas e as peças */
+:is(#board, #wboard, #xboard) > .fidlow {
+  z-index: 1;
+}
+:is(#board, #wboard, #xboard) > .sq > :is(.p, .xp) {
+  z-index: 2;
+}
+.skinned > .fidlow {
+  visibility: hidden;
+}
+/* com a skin, a tela do tabuleiro é que pinta o que fica por baixo das peças */
+:is(#board, #wboard, #xboard)[data-fid]:not([data-fid='']) .sq:is(.mine, .can, .to, .sel) {
+  cursor: pointer;
+}
+:is(#board, #wboard, #xboard):is([data-fid='tap'], [data-fid='drag']) .sq {
+  cursor: crosshair;
+}
+/* as chamas e a moldura passam do tabuleiro, mas não criam deslize para o lado */
+#match,
+#xadrez,
+#watch {
+  overflow-x: clip;
 }

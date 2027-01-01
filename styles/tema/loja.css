@@ -655,3 +655,56 @@
 #lojabox[data-r='4'] {
   --r: #ff4b57;
 }
+/* um separador grande por jogo; por baixo, as secções do blackjack */
+#lojabox .games {
+  display: flex;
+  gap: 6px;
+  margin: 10px 22px 16px;
+  border-bottom: 2px solid #fff2;
+}
+#lojabox .games button {
+  min-height: 48px;
+  padding: 6px 26px;
+  margin-bottom: -2px;
+  border-radius: 10px 10px 0 0;
+  border-bottom: 3px solid #0000;
+  color: #cfc9bb;
+  font:
+    400 24px/1.1 Gloock,
+    Georgia,
+    serif;
+}
+#lojabox .games [aria-pressed='true'] {
+  background: #242837;
+  border-color: var(--gold);
+  color: #fff;
+}
+#lojabox .games + .tabs {
+  padding-top: 0;
+}
+@media (max-width: 600px) {
+  #lojabox .games {
+    margin: 10px 12px 12px;
+  }
+  #lojabox .games button {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 20px;
+  }
+}
+
+#lojabox .lb.one {
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+}
+#lojabox .lb.one article:is(:nth-child(n), :last-child) {
+  grid-column: 1;
+}
+#lojabox .lb.one article:last-child canvas {
+  width: min(100%, 300px);
+  margin: auto;
+}
+#lojabox .buyrow .cta {
+  white-space: nowrap;
+  padding-inline: 18px;
+}

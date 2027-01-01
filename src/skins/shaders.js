@@ -1,5 +1,8 @@
 // Os designs: cada mesa, ficha e fundo é um bocadinho de GLSL mais o nome, o rank e o que faz.
 // T = tempo em segundos, E = 1 quando há blackjack (ou a ficha cai) e desce até 0.
+import { DAMAS, ORIGEM as DAMAS0 } from './tabuleiros/damas.js';
+import { ORIGEM as XADREZ0, XADREZ } from './tabuleiros/xadrez.js';
+
 export const LIB = `#version 300 es
 precision highp float;
 uniform vec2 R, C; uniform float A, T, E; uniform vec3 K, O; uniform sampler2D N;
@@ -914,6 +917,8 @@ export const KINDS = {
   table: ['Mesas', TABLES],
   bg: ['Fundos', BGS],
   toy: ['Fidgets', TOYS],
+  damas: ['Damas', [DAMAS0, ...DAMAS]],
+  xadrez: ['Xadrez', [XADREZ0, ...XADREZ]],
 };
 export const RANKS = ['De origem', 'Comum', 'Raro', 'Lendário', 'Mítico'];
 export const find = (kind, id) => KINDS[kind][1].find((i) => i.id === id);

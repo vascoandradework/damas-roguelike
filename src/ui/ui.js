@@ -30,11 +30,13 @@ import {
 } from '../core/cards.js';
 import { BUFFS, buffTip, costOf } from '../core/buffs.js';
 import { boardFx, castFx, coin3d, drawFx, rollCube, rpsReveal, trapFx } from './fx.js';
-import { finish } from '../game/match.js';
+import { finish, matchNo } from '../game/match.js';
 import { netSend } from '../online/net.js';
 import { toast } from '../online/account.js';
 import { SPEED } from '../game/config.js';
 import { think } from '../core/think.js';
+import { cleanLook, myLook } from '../game/cosmetics.js';
+import { dress } from '../game/board.js';
 
 export const $ = (id) => document.getElementById(id);
 export const NAME = { w: 'Brancas', b: 'Pretas' };
@@ -43,6 +45,21 @@ export let pick;
 let decks;
 let building = 'w';
 
+// tira as casas e deixa as telas das skins e dos fidgets
+export function clearSquares(board) {
+  for (const e of [...board.children]) if (e.matches('.sq')) e.remove();
+}
+// o que cada cor tem equipado; no mesmo ecrã e contra o bot o outro lado é o de origem
+let room = { no: -1, net: null };
+// a sala fecha quando o adversário sai, mas o tabuleiro continua à vista
+export function roomNow() {
+  if (shared.net?.started) room = { no: matchNo, net: shared.net };
+  return room.no === matchNo ? room.net : null;
+}
+export function lookOf(c) {
+  const net = roomNow();
+  return c === (net?.color || 'w') ? myLook('damas') : cleanLook(net?.look, 'damas');
+}
 const same = (a, q) => a && a[0] === q[0] && a[1] === q[1];
 const randomDeck = () => shuffle(poolNames().map(idOf)).slice(0, 15);
 // inclinação 3D a seguir o ponteiro
@@ -141,7 +158,9 @@ export function render() {
     : [];
   $('perk')?.remove();
   const board = $('board');
-  board.innerHTML = '';
+  clearSquares(board);
+  const after = board.firstChild,
+    cells = Array(64).fill(null);
   hideTip();
   const cur = shared.path[shared.path.length - 1];
   for (let n = 0; n < 64; n++) {
@@ -169,6 +188,7 @@ export function render() {
       if (same(cur, q)) p = shared.S.b[shared.path[0][0]][shared.path[0][1]];
     }
     if (p) {
+      cells[(7 - r) * 8 + c] = { b: p.c === 'b' ? 1 : 0, k: p.k || has(p, 'tempKing') ? 1 : 0 };
       const d = document.createElement('span');
       d.className = 'p ' + p.c;
       d.textContent = p.k || has(p, 'tempKing') ? '♛' : '';
@@ -217,8 +237,15 @@ export function render() {
         if (now) showTip(now, tip);
       }
     };
-    board.append(el);
+    board.insertBefore(el, after);
   }
+  dress(board, {
+    game: 'damas',
+    pair: [lookOf('w').s, lookOf('b').s],
+    low: shared.flipped ? 1 : 0,
+    key: 'm' + matchNo,
+    cells,
+  });
   $('status').textContent =
     res === 'draw'
       ? 'Empate!'

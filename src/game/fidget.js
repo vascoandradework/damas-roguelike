@@ -18,8 +18,13 @@ const SEND_MS = 120, // de quanto em quanto tempo se envia o que se juntou
   DRAG = ['varinha', 'buraco', 'dragao'],
   // tempo mínimo entre dois usos, para ninguém encher a mesa
   GAP = { meteoro: 1400, kraken: 2200, buraco: 900, martelo: 500, foguete: 350 };
-const table = $('bjtable'),
-  players = new Map();
+/* Onde se brinca. host: { el, screen, low(canvas): põe a tela de baixo no sítio, cards: o que o
+   buraco negro puxa, plate(p): a placa de um jogador, side(p): -1 ou 1,
+   busy(e): o clique é do jogo; board: o palco são as 64 casas, e os gestos vão em partes do
+   tabuleiro visto pelas brancas, para caírem na mesma casa dos dois lados; flip: pretas em baixo } */
+let H = null,
+  table = null;
+const players = new Map();
 let P = null,
   over,
   below,
@@ -38,36 +43,111 @@ export const on = () => ls.get(OFF) !== '0';
 export const toggle = () => ls.set(OFF, on() ? '0' : '1');
 export const known = (id) => !!toy(id);
 
+function enter(host) {
+  if (H?.el === host.el) return (H = host);
+  close();
+  for (const e of [over, below, hit]) {
+    e?.remove();
+    if (e) e.style.cssText = '';
+  }
+  for (const [n, f, c] of EARS) {
+    table?.removeEventListener(n, f, c);
+    host.el.addEventListener(n, f, c);
+  }
+  H = host;
+  table = host.el;
+  watch?.disconnect();
+  watch?.observe(table);
+}
+let watch;
 function setup() {
   P = newStage();
   over = renderer().domElement;
-  over.id = 'bjfid';
   below = el('canvas', '');
-  below.id = 'bjfidlow';
   hit = el('div', '');
-  hit.id = 'bjfidhit';
+  hit.className = 'fidhit';
   for (const c of [over, below, hit]) c.setAttribute('aria-hidden', 'true');
   hit.hidden = true;
-  new ResizeObserver(measure).observe(table);
+  over.className = 'fidover';
+  below.className = 'fidlow';
+  watch = new ResizeObserver(measure);
+  watch.observe(table);
 }
 // onde está cada lugar, em unidades do palco
 function measure() {
   const r = table.getBoundingClientRect();
   if (!P || !r.width) return;
+  if (H.board) return corners();
   if (Math.abs(P.a - r.width / r.height) > 0.001) P.aspect(r.width / r.height);
   for (const p of players.values()) {
-    const b = $('bjseats').children[p.seat].querySelector('.bjplate').getBoundingClientRect(),
+    const b = H.plate(p).getBoundingClientRect(),
       c = world(
         (b.left + b.width / 2 - r.left) / r.width,
         (b.top + b.height / 2 - r.top) / r.height,
       ),
       w = (b.width / r.width) * 2 * P.w,
       h = (b.height / r.height) * 2 * P.h,
-      side = p.seat > 2 ? 1 : -1;
+      side = H.side(p);
     // pousado no canto de fora da placa, longe das cartas
     Object.assign(p.from, c, { rest: { x: c.x + side * w * 0.26, y: c.y + h * 0.5, s: w * 0.2 } });
   }
 }
+// num tabuleiro o fidget fica pousado no canto de fora da placa do dono, ou ao canto do tabuleiro
+function corners() {
+  if (P.a !== 1) P.aspect(1);
+  lines = null;
+  const w = table.clientWidth,
+    page = document.documentElement.clientWidth;
+  edge = EDGE;
+  for (const p of players.values()) {
+    const low = (p.id === 'b') === !!H.flip,
+      b = H.plate(p)?.getBoundingClientRect(),
+      s = Math.max(0.5, (30 / w) * 2 * P.h * 0.5);
+    let c = { x: P.w * 0.9, y: P.h * (low ? -1.2 : 1.04) };
+    if (b?.width) {
+      const u = uvOf(Math.min(b.right, page) - 26, b.top + Math.min(34, b.height * 0.5));
+      c = world(u.x, u.y);
+    }
+    const a = uvOf(0, 0).x,
+      z = uvOf(page, 0).x;
+    Object.assign(p.from, c, {
+      rest: { x: c.x, y: c.y - s * 0.8, s },
+      min: world(Math.min(a, 0), 0).x,
+      max: world(Math.max(z, 1), 0).x,
+    });
+    if (HAND.includes(p.toy)) {
+      const out = Math.max(Math.abs(c.x) + 2.4 * s, Math.abs(c.y) + 2.4 * s) / P.w - 1;
+      edge = Math.max(edge, Math.min(280, Math.ceil((out * w) / 2)));
+    }
+  }
+}
+// o tabuleiro pode estar inclinado: as casas dizem onde fica cada ponto
+let lines = null,
+  edge = EDGE;
+function rows() {
+  if (lines) return lines;
+  const mid = (i) => {
+    const r = table.children[i].getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  lines = Array.from({ length: 8 }, (_, r) => {
+    const [l, y] = mid(r * 8);
+    return [y, l, mid(r * 8 + 7)[0]];
+  });
+  setTimeout(() => (lines = null));
+  return lines;
+}
+function uvOf(px, py) {
+  const l = rows();
+  let r = 0;
+  while (r < 6 && py > l[r + 1][0]) r++;
+  const t = (py - l[r][0]) / (l[r + 1][0] - l[r][0] || 1),
+    k = Math.max(-1, Math.min(2, t)),
+    a = l[r][1] + (l[r + 1][1] - l[r][1]) * k,
+    b = l[r][2] + (l[r + 1][2] - l[r][2]) * k;
+  return { x: (0.5 + (7 * (px - a)) / (b - a || 1)) / 8, y: (r + t + 0.5) / 8 };
+}
+const turned = (p) => (H.board && H.flip ? { x: 1 - p.x, y: 1 - p.y } : p);
 const world = (x, y) => ({ x: (x - 0.5) * 2 * P.w, y: (0.5 - y) * 2 * P.h });
 function drop(id) {
   const p = players.get(id);
@@ -77,18 +157,20 @@ function drop(id) {
 }
 
 /* list: [{ id, seat, toy, chip }] de quem está sentado com um fidget; mine: o meu id */
-export function sync(list, mine, write) {
+export function sync(host, list, mine, write) {
   send = write;
   if (!on()) list = [];
+  if (!list.length && H?.el !== host.el) return;
+  enter(host);
   if (!P) {
     if (!list.length) return;
     setup();
   }
   if (!over.isConnected) {
     table.append(over, hit);
-    $('bjfelt').after(below);
+    H.low(below);
   }
-  const key = (p) => [p.seat, p.toy, p.chip].join();
+  const key = (p) => [p.seat, p.toy, p.chip, H.board ? !!H.flip : ''].join();
   for (const [id, p] of players) if (!list.some((x) => x.id === id && key(x) === p.key)) drop(id);
   let fresh = false;
   for (const x of list) {
@@ -119,6 +201,7 @@ export function close() {
   for (const id of [...players.keys()]) drop(id);
   me = press = null;
   bag = [];
+  if (!table) return;
   table.dataset.fid = '';
   if (!P) return;
   P.off = true;
@@ -136,6 +219,11 @@ let press = null,
   timer = 0,
   hovered = 0;
 const at = (e) => {
+  if (H.board) {
+    const p = uvOf(e.clientX, e.clientY),
+      c = (n) => Math.max(-0.9, Math.min(1.9, n));
+    return { x: c(p.x), y: c(p.y) };
+  }
   const r = table.getBoundingClientRect();
   return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
 };
@@ -145,17 +233,19 @@ function mine(c, p) {
   const round = (n) => Math.round(n * 1000) / 1000;
   // o que já não cabe: saltam-se pontos do meio, nunca o carregar e o largar
   if (c === 'm' && bag.length >= MOST) bag.pop();
-  bag.push([c, round(p.x), round(p.y), Math.round(performance.now())]);
+  const o = turned(p);
+  bag.push([c, round(o.x), round(o.y), Math.round(performance.now())]);
   timer ||= setTimeout(flush, SEND_MS);
 }
 async function flush() {
   timer = 0;
-  if (busy || !bag.length || !send || !P) return;
+  if (!send) bag = [];
+  if (busy || !bag.length || !P) return;
   const e = bag;
   bag = [];
   busy = true;
   try {
-    await send(JSON.stringify({ w: +P.w.toFixed(2), h: +P.h.toFixed(2), e }));
+    await send(JSON.stringify({ w: +P.w.toFixed(2), h: +P.h.toFixed(2), f: !!H.flip, e }));
   } catch {}
   busy = false;
   if (bag.length) timer ||= setTimeout(flush, 30);
@@ -170,7 +260,7 @@ function down(e) {
   ate = false;
   if (!me || e.button || press) return;
   const small = e.target === hit;
-  if (!small && (HAND.includes(me.toy) || e.target.closest('.bjplate, button, a, input'))) return;
+  if (!small && (HAND.includes(me.toy) || H.busy(e))) return;
   ate = true;
   const p = { ...at(e), id: e.pointerId, sx: e.clientX, sy: e.clientY };
   // um toque só conta ao levantar o dedo, para se poder deslizar a página
@@ -209,18 +299,20 @@ function up(e) {
   }
   mine('u', p);
 }
-table.addEventListener('pointerdown', down);
-table.addEventListener('pointermove', move);
-table.addEventListener('pointerup', up);
-table.addEventListener('pointercancel', up);
-// um gesto em cima das cartas de alguém não abre a caixa de dar dinheiro
-table.addEventListener(
-  'click',
-  (e) => {
-    if (ate && e.detail && !e.target.closest('.bjplate, button')) e.stopPropagation();
-  },
-  true,
-);
+const EARS = [
+  ['pointerdown', down],
+  ['pointermove', move],
+  ['pointerup', up],
+  ['pointercancel', up],
+  // um gesto em cima das cartas de alguém não abre a caixa de dar dinheiro
+  [
+    'click',
+    (e) => {
+      if (!H.board && ate && e.detail && !e.target.closest('.bjplate, button')) e.stopPropagation();
+    },
+    true,
+  ],
+];
 
 // ---- os gestos dos outros ----
 export function heard(id, text) {
@@ -249,17 +341,26 @@ export function heard(id, text) {
   // o relógio dele, no meu: recomeça se ele esteve parado ou se a rede se atrasou
   if (!p.queue.length || Math.abs(e[0][3] + p.clock - t) > 700) p.clock = t + LATE - e[0][3];
   p.fit = Math.min(P.w / m.w, P.h / m.h);
-  p.size = m;
+  p.size = { w: m.w, h: m.h, f: !!m.f };
   for (const x of e) p.queue.push([x[3] + p.clock, x[0], x[1], x[2]]);
 }
 function replay(p, now) {
   while (p.queue.length && p.queue[0][0] <= now) {
-    const [, c, x, y] = p.queue.shift();
+    const [, c, sx, sy] = p.queue.shift(),
+      { x, y } = turned({ x: sx, y: sy });
     let w = world(x, y);
-    if (HAND.includes(p.toy)) {
+    if (H.board && !HAND.includes(p.toy)) {
+      // cai na mesma casa; o traço da varinha não roda, para se ler dos dois lados
+      if (c === 'd') p.start = { x, y };
+      else if (p.toy === 'varinha' && p.start) {
+        const s = p.size.f === !!H.flip ? 1 : -1;
+        w = world(p.start.x + (x - p.start.x) * s, p.start.y + (y - p.start.y) * s);
+      }
+    } else if (HAND.includes(p.toy)) {
       // na mão conta o sítio do brinquedo onde ele tocou, e não o da mesa
       const s = p.it.spot(),
-        u = { x: (x - 0.5) * 2 * p.size.w, y: (0.5 - y) * 2 * p.size.h };
+        k = H.board && p.size.f !== !!H.flip ? -1 : 1,
+        u = { x: (x - 0.5) * 2 * p.size.w * k, y: (0.5 - y) * 2 * p.size.h * k };
       if (c === 'd') p.grab = { x: u.x, y: u.y, r: s.r };
       if (!p.grab) continue;
       w = { x: s.x + (u.x - p.grab.x) * 0.6, y: s.y + (u.y - p.grab.y) * 0.6 };
@@ -284,8 +385,9 @@ function pull(dt) {
   const h = [...players.values()].map((p) => p.it.pull).find(Boolean);
   if (!h && !cards.length) return;
   const r = table.getBoundingClientRect();
+  cards = cards.filter((c) => c.e.isConnected);
   if (h && !cards.length)
-    cards = [...table.querySelectorAll('.bjcards')].map((e) => ({ e, k: 0, v: [0, 0, 0] }));
+    cards = [...table.querySelectorAll(H.cards)].map((e) => ({ e, k: 0, v: [0, 0, 0] }));
   for (const c of cards) {
     c.k += ((h && !calm() ? h.k : 0) - c.k) * Math.min(1, dt * (h ? 3 : 9));
     if (h) {
@@ -307,7 +409,7 @@ function pull(dt) {
 }
 function loop(now) {
   raf = 0;
-  if ($('blackjack').hidden || (!players.size && !P.things.size && clean)) return;
+  if (H.screen.hidden || (!players.size && !P.things.size && clean)) return;
   raf = requestAnimationFrame(loop);
   const ms = now - last;
   // só coisas pousadas: chega metade dos quadros
@@ -343,12 +445,14 @@ function loop(now) {
   const d = Math.min(devicePixelRatio || 1, 1.75) * q,
     tw = Math.round(table.clientWidth * d),
     th = Math.round(table.clientHeight * d),
-    m = Math.round(EDGE * d),
+    m = Math.round((H.board ? edge : EDGE) * d),
     w = tw + 2 * m,
     h = th + 2 * m,
     R = renderer();
   if (!tw || !th) return;
   size(w, h);
+  for (const c of H.board ? [over, below] : [])
+    c.style.cssText = `inset:${-edge}px;width:calc(100% + ${2 * edge}px);height:calc(100% + ${2 * edge}px)`;
   // a tela passa um pouco da mesa, para os desenhos não acabarem a direito na borda
   P.cam.setViewOffset(tw, th, -m, -m, w, h);
   const low = P.under;

@@ -1,9 +1,25 @@
 import { shared } from '../core/state.js';
 import { DB, code, dbCall, netClose } from './net.js';
-import { $, NAME, POWERS, cardEl, el, every, hideTip, powersOf, showTip, tipOn } from '../ui/ui.js';
+import {
+  $,
+  NAME,
+  POWERS,
+  cardEl,
+  clearSquares,
+  el,
+  every,
+  hideTip,
+  lookOf,
+  powersOf,
+  showTip,
+  tipOn,
+} from '../ui/ui.js';
 import { Sound } from '../audio/sound.js';
 import { toast } from './account.js';
 import { TINT4, left4, over4 } from '../core/four.js';
+import { dress } from '../game/board.js';
+import { cleanLook } from '../game/cosmetics.js';
+import { playToys, stopToys } from '../game/boardtoys.js';
 import { G4, driver4, pack4, see4, spec4 } from '../game/four.js';
 import { GX, packX, seeX, specX } from '../game/chess.js';
 import { dark, has, result } from '../core/rules.js';
@@ -54,7 +70,7 @@ const KINDS = {
     pack: (q) => packX(q),
     over: (q) => (q.f.end ? { res: String(q.f.end.res), quit: '' } : null),
     goesOn: () => false,
-    spec: () => specX(),
+    spec: (id) => specX(id),
     see: (i, age) => seeX(i, age),
     ending() {
       const e = GX?.spec && GX.f.end;
@@ -250,6 +266,7 @@ export function init() {
       return JSON.stringify({
         turn: shared.S.turn,
         classic: shared.classic,
+        looks: [lookOf('w'), lookOf('b')],
         result: result(shared.S) || '',
         pl: { w: side('w'), b: side('b') },
         plays: shared.playLog.length,
@@ -468,7 +485,7 @@ export function init() {
       window.watchLog = null;
       watching = { id, kind, plays: null, board: null, moved: [], hands: {} };
       resetChat();
-      if (kind) KINDS[kind].spec();
+      if (kind) KINDS[kind].spec(id);
       else show('watch');
       for (const x of ['wboard', 'wtop', 'wbottom']) $(x).innerHTML = '';
       $('wtitle').textContent = 'A ligar…';
@@ -576,8 +593,10 @@ export function init() {
         w.moved = flat.map((v, n) => (v !== w.board[n] ? n : -1)).filter((n) => n >= 0);
       w.board = flat;
       window.watchLog = { id: w.id, log: s.log || [] };
-      const board = $('wboard');
-      board.innerHTML = '';
+      const board = $('wboard'),
+        cells = Array(64).fill(null);
+      clearSquares(board);
+      const after = board.firstChild;
       hideTip();
       for (let n = 0; n < 64; n++) {
         const r = n >> 3,
@@ -601,6 +620,7 @@ export function init() {
           ]);
         }
         if (p) {
+          cells[(7 - r) * 8 + c] = { b: p[0] === 'b' ? 1 : 0, k: p[1] ? 1 : 0 };
           const on = (Array.isArray(p[2]) ? p[2] : []).filter((k) => POWERS[k]),
             d = el(
               'span',
@@ -623,8 +643,16 @@ export function init() {
           tipOn(q, tips);
           q.onclick = () => showTip(q, tips);
         }
-        board.append(q);
+        board.insertBefore(q, after);
       }
+      w.looks = [0, 1].map((k) => cleanLook(s.looks?.[k], 'damas'));
+      dress(board, {
+        game: 'damas',
+        pair: w.looks.map((l) => l.s),
+        low: 0,
+        key: 'w' + w.id,
+        cells,
+      });
       // carta acabada de jogar, em grande, durante um instante
       if (w.plays !== null && s.plays > w.plays && s.card !== null && CARDS[s.card]) {
         const f = el('div', 'wflash');
@@ -643,6 +671,7 @@ export function init() {
       hideTip();
       $('wend')?.remove();
       if (!w) return;
+      stopToys($('wboard'));
       w.es?.close();
       dbCall(url(`/${w.id}/spec/${me}`), 'DELETE').catch(() => {});
     }
@@ -653,6 +682,20 @@ export function init() {
     let busy = false;
     async function tick() {
       if (watching && off(watching)) leaveWatch();
+      if (watching?.looks)
+        playToys({
+          board: $('wboard'),
+          screen: $('watch'),
+          flip: false,
+          me: null,
+          room: watching.id,
+          list: watching.looks.map((l, k) => ({
+            id: 'wb'[k],
+            toy: l.t,
+            chip: l.c,
+            plate: () => $(k ? 'wtop' : 'wbottom'),
+          })),
+        });
       const kind = special(),
         q = kind && KINDS[kind].game(),
         on = q || playing(),

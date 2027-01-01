@@ -17,13 +17,16 @@ import { chessArt } from '../art/chess.js';
 import { menu, show } from './screens.js';
 import { botPay, earn } from './wallet.js';
 import { playerCard } from '../ui/player.js';
-import { $, el, every, pause } from '../ui/ui.js';
+import { $, clearSquares, el, every, pause } from '../ui/ui.js';
 import { CLOCK_MS, clkText } from './clock.js';
 import { SPEED } from './config.js';
 import { popup } from './map.js';
 import { calm } from '../ui/fx.js';
 import { myUid, toast } from '../online/account.js';
 import { endRanked, rankNote, rankStats, startRanked } from '../online/ranking.js';
+import { cleanLook, myLook } from './cosmetics.js';
+import { dress, skinned } from './board.js';
+import { playToys, stopToys } from './boardtoys.js';
 import { code, dbCall, invite, roomURL } from '../online/net.js';
 
 /* Xadrez clássico: contra o bot, por link ou no mesmo ecrã. Lugares: 0 brancas, 1 pretas */
@@ -164,6 +167,38 @@ function sayEnd(g) {
 }
 
 // ---- desenho ----
+// o que cada lado tem equipado; no mesmo ecrã e contra o bot o outro lado é o de origem
+const lookX = (g, s) =>
+  s === Math.max(0, seatX(g)) && !g.spec ? myLook('xadrez') : cleanLook(g.seats[s].look, 'xadrez');
+function dressX(g, f) {
+  const { b, t } = f.s;
+  dress($('xboard'), {
+    game: 'xadrez',
+    pair: [lookX(g, 0).s, lookX(g, 1).s],
+    low: g.view,
+    key: 'x' + g.id,
+    cells: Array.from({ length: 64 }, (_, at) => {
+      const p = b[at ^ 56];
+      return p ? { b: p >> 3, k: kind(p) } : null;
+    }),
+    win: f.end?.res === (t ^ 1) && inCheck(f.s) ? b.indexOf((t << 3) | 6) ^ 56 : undefined,
+  });
+}
+function toysX(g) {
+  const n = g.net;
+  playToys({
+    board: $('xboard'),
+    screen: $('xadrez'),
+    button: $('xfid'),
+    flip: !!g.view,
+    me: g.spec ? null : 'wb'[Math.max(0, seatX(g))],
+    room: g.room || (n && !n.closed ? n.room : null),
+    list: [0, 1].map((s) => {
+      const { t, c } = lookX(g, s);
+      return { id: 'wb'[s], toy: t, chip: c, plate: () => $(s === g.view ? 'xbottom' : 'xtop') };
+    }),
+  });
+}
 const cellOf = (g, i) => (g.view ? 63 - i : i);
 function pieceX(p) {
   const e = el('span', 'xp ' + (p > 8 ? 'b' : 'w'));
@@ -180,7 +215,8 @@ function drawX() {
     king = inCheck(f.s) ? b.indexOf((t << 3) | 6) : -1,
     board = $('xboard'),
     focus = board.contains(document.activeElement) ? document.activeElement.dataset.i : null;
-  board.innerHTML = '';
+  clearSquares(board);
+  const after = board.firstChild;
   for (let n = 0; n < 64; n++) {
     const i = cellOf(g, n),
       p = b[i],
@@ -200,8 +236,9 @@ function drawX() {
     if (to) e.classList.add('to');
     if (on && p && p >> 3 === t) e.classList.add('mine');
     e.onclick = () => tapX(g, i);
-    board.append(e);
+    board.insertBefore(e, after);
   }
+  dressX(g, f);
   if (focus !== null) board.querySelector(`[data-i="${focus}"]`)?.focus();
   const me = seatX(g);
   $('xstatus').textContent = f.end
@@ -258,7 +295,7 @@ function platesX() {
 }
 function slideX(g) {
   const f = g.pre || g.f;
-  if (!f.last || calm()) return;
+  if (!f.last || calm() || skinned($('xboard'))) return;
   const [from, to] = f.last,
     at = (i) => $('xboard').querySelector(`[data-i="${i}"]`);
   const glide = (a, z) => {
@@ -356,12 +393,18 @@ function tickX() {
 
 // ---- espetadores (usado pelo Ao vivo) ----
 export const packX = (g) =>
-  JSON.stringify({ fen: toFen(g.f.s), last: g.f.last, san: g.f.san, end: g.f.end });
-export function specX() {
+  JSON.stringify({
+    fen: toFen(g.f.s),
+    last: g.f.last,
+    san: g.f.san,
+    end: g.f.end,
+    looks: [lookX(g, 0), lookX(g, 1)],
+  });
+export function specX(room) {
   startX(
     [0, 1].map(() => ({ kind: 'net', name: '…' })),
     0,
-    { spec: true, first: true },
+    { spec: true, first: true, room },
   );
   $('xstatus').textContent = 'A ligar…';
 }
@@ -384,6 +427,7 @@ export function seeX(i, age) {
   };
   g.seats[0].name = String(i.w || '?').slice(0, 20);
   g.seats[1].name = String(i.b || '?').slice(0, 20);
+  for (const k of [0, 1]) g.seats[k].look = x.looks?.[k];
   if (Array.isArray(i.clk)) {
     g.clk = [0, 1].map((k) => Math.max(0, +i.clk[k] || 0));
     if (!g.f.end) g.clk[s.t] = Math.max(0, g.clk[s.t] - Math.max(0, Math.min(6000, age || 0)));
@@ -492,7 +536,7 @@ async function joinX(room) {
   if (LX !== n) return;
   if (!h) return failX('Esta sala já não existe. Pede um link novo.');
   listenX(n);
-  sendX(n, { t: 'hello', name: nameX(), uid: myUid() });
+  sendX(n, { t: 'hello', name: nameX(), uid: myUid(), look: myLook('xadrez') });
   n.timer = setTimeout(() => {
     if (LX === n) failX('Não consegui entrar. Quem criou a sala ainda tem a página aberta?');
   }, 20000);
@@ -513,8 +557,13 @@ function gotX(n, m, from) {
     if (n.guest) return n.guest === from ? undefined : sendX(n, { t: 'full', to: from });
     n.guest = from;
     const seats = [
-      { id: n.id, name: nameX() || 'Jogador 1', uid: myUid() },
-      { id: from, name: cleanName(m.name) || 'Jogador 2', uid: cleanUid(m.uid) },
+      { id: n.id, name: nameX() || 'Jogador 1', uid: myUid(), look: myLook('xadrez') },
+      {
+        id: from,
+        name: cleanName(m.name) || 'Jogador 2',
+        uid: cleanUid(m.uid),
+        look: cleanLook(m.look, 'xadrez'),
+      },
     ];
     if (Math.random() < 0.5) seats.reverse();
     return sendX(n, { t: 'start', seats }, () => {
@@ -531,11 +580,13 @@ function gotX(n, m, from) {
     n.seat = seat;
     n.ids = m.seats.map((s) => s.id);
     n.said = m.seats[seat].uid ? nameX() : '';
+    n.look = JSON.stringify(cleanLook(m.seats[seat].look, 'xadrez'));
     const g = startX(
       m.seats.map((s, i) => ({
         kind: i === seat ? 'me' : 'net',
         name: cleanName(s.name) || '?',
         uid: cleanUid(s.uid),
+        look: s.look,
       })),
       seat,
       { net: n },
@@ -551,6 +602,10 @@ function gotX(n, m, from) {
     g.seats[seat].name = cleanName(m.name) || g.seats[seat].name;
     g.seats[seat].uid ||= cleanUid(m.uid);
     rateX(g);
+    return drawX();
+  }
+  if (m.t === 'look') {
+    g.seats[seat].look = m.look;
     return drawX();
   }
   if (g.f.end) return;
@@ -579,6 +634,7 @@ function gotX(n, m, from) {
 export function leaveX() {
   const g = GX;
   GX = null;
+  if (g) stopToys($('xboard'));
   if (!g || g.spec) return;
   $('xask').hidden = true;
   const n = g.net,
@@ -606,10 +662,21 @@ export function init() {
     document.body.classList.toggle('inchess', !!g);
     if (!g) return;
     if (!document.hidden) platesX();
+    toysX(g);
     // o nome do perfil pode chegar depois do login
     if (g.net && !g.net.closed && nameX() && nameX() !== g.net.said) {
       g.net.said = nameX();
       sendX(g.net, { t: 'name', name: nameX(), uid: myUid() });
+    }
+    // os cosméticos da conta também podem chegar depois
+    if (g.net && !g.net.closed) {
+      const look = myLook('xadrez'),
+        now = JSON.stringify(look);
+      if (now !== g.net.look) {
+        g.net.look = now;
+        sendX(g.net, { t: 'look', look });
+        drawX();
+      }
     }
   }, 250);
   addEventListener('pagehide', () => {

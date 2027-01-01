@@ -343,7 +343,7 @@ html[data-theme='dark'] :is(.node b, .node small) {
     padding: 6px 7px;
     white-space: nowrap;
   }
-  #match > .bar:has(#devwin:not([hidden])) {
+  #match > .bar:is(:has(#devwin:not([hidden])), :has(#fidbtn:not([hidden]))) {
     flex-wrap: wrap;
   }
 }

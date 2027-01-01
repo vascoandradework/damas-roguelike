@@ -1,12 +1,14 @@
 import { shared } from '../core/state.js';
 import { askBot, botName } from '../game/levels.js';
 import { clk, clockSync, tick } from '../game/clock.js';
-import { $, NAME, RPSN, el, logPlay, pause, render } from '../ui/ui.js';
+import { $, NAME, RPSN, el, logPlay, lookOf, pause, render, roomNow } from '../ui/ui.js';
 import { menu, show } from '../game/screens.js';
 import { newGame, other, shuffle } from '../core/rules.js';
 import { duel, finish, matchNo, start } from '../game/match.js';
 import { CARDS, idOf, poolNames } from '../core/cards.js';
 import { popup } from '../game/map.js';
+import { myLook } from '../game/cosmetics.js';
+import { playToys, stopToys } from '../game/boardtoys.js';
 import { myUid, toast } from './account.js';
 import { endRanked, rankNote, startRanked } from './ranking.js';
 import { castFx, coin3d, rollCube, rpsReveal } from '../ui/fx.js';
@@ -181,7 +183,8 @@ export async function host(deck) {
     if (!shared.classic && d.length < 10) return;
     n.guest = from;
     const state = newGame(shared.classic ? [] : deck, d);
-    netSend({ t: 'start', to: from, S: state });
+    n.look = m.look;
+    netSend({ t: 'start', to: from, S: state, look: sayLook(n) });
     begin(n, state);
   });
   const u = new URL(location.href);
@@ -211,10 +214,17 @@ async function join(room, deck) {
     if (m.t === 'full') return netFail('Esta sala já tem dois jogadores.');
     if (m.t === 'start') {
       n.host = from;
+      n.look = m.look;
       begin(n, m.S);
     }
   });
-  netSend({ t: 'hello', deck });
+  netSend({ t: 'hello', deck, look: sayLook(n) });
+}
+// o que tenho equipado, para o adversário ver a minha metade do tabuleiro e o meu fidget
+function sayLook(n) {
+  const look = myLook('damas');
+  n.mine = JSON.stringify(look);
+  return look;
 }
 function begin(n, state) {
   n.started = true;
@@ -264,6 +274,10 @@ function incoming(n, m) {
       uid: String(m.uid || '').slice(0, 128),
     };
     return offerRated(n);
+  }
+  if (m.t === 'look') {
+    n.look = m.look;
+    return render();
   }
   if (m.t === 'rated') {
     if (n.color === 'b' && !n.rated && !shared.ended && Array.isArray(m.uids)) rated(n, m.uids);
@@ -404,6 +418,28 @@ function askDraw(text, answer) {
 }
 let drawBtn;
 
+// ---- fidgets ----
+function toys(n) {
+  const me = roomNow()?.color || 'w';
+  playToys({
+    board: $('board'),
+    screen: $('match'),
+    button: $('fidbtn'),
+    flip: shared.flipped,
+    me,
+    room: n?.started ? n.room : null,
+    list: ['w', 'b'].map((c) => {
+      const { t, c: chip } = lookOf(c);
+      return {
+        id: c,
+        toy: t,
+        chip,
+        plate: () => $('clocks').querySelectorAll('.pcard')[c === me ? 1 : 0],
+      };
+    }),
+  });
+}
+
 // ---- botões ----
 
 // quem abre um link de convite
@@ -439,7 +475,15 @@ export function init() {
     toast('Pedido de empate enviado.');
   };
   setInterval(() => {
-    if (shared.net) sayWho(shared.net);
+    const n = shared.net;
+    if (n) sayWho(n);
+    // os cosméticos da conta podem chegar depois do login, já com a partida começada
+    if (n?.started && JSON.stringify(myLook('damas')) !== n.mine) {
+      netSend({ t: 'look', look: sayLook(n) });
+      render();
+    }
+    if (!$('match').hidden && shared.S) toys(n);
+    else stopToys($('board'));
     const on = !$('match').hidden && !shared.ended;
     drawBtn.hidden = !(on && !shared.vsBot && (!shared.net || shared.net.started));
     if (!on) $('drawask')?.remove();

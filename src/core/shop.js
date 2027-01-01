@@ -1,8 +1,16 @@
 /* Regras da loja, sem ecrã: preços, chances das loot boxes e o que cada conta tem.
    s = { own: ['chip:cobre', …], on: { chip: 'cobre', … } }. Os cosméticos de origem não vão em own.
    Quem compra recebe um estado novo, ou null se não puder. */
-export const KINDS = ['dealer', 'chip', 'table', 'bg', 'toy'],
-  BASE = { dealer: 'croupier', chip: 'classica', table: 'azul', bg: 'madeira', toy: 'nenhum' },
+export const KINDS = ['dealer', 'chip', 'table', 'bg', 'toy', 'damas', 'xadrez'],
+  BASE = {
+    dealer: 'croupier',
+    chip: 'classica',
+    table: 'azul',
+    bg: 'madeira',
+    toy: 'nenhum',
+    damas: 'origem',
+    xadrez: 'origem',
+  },
   // por rank: de origem, comum, raro, lendário, mítico
   PRICE = [0, 1000, 25000, 100000, 1000000],
   ODDS = [0, 60, 30, 9.9, 0.1],
