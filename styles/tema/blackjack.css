@@ -806,3 +806,13 @@ button.chip:disabled {
     animation: none !important;
   }
 }
+/* fichas a deslizar */
+.bjfly {
+  position: fixed;
+  z-index: 950;
+  pointer-events: none;
+  font-style: normal;
+}
+.bjbet.picking {
+  filter: drop-shadow(0 0 5px #ffce5c);
+}

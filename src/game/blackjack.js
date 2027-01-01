@@ -188,7 +188,7 @@ export function openBlackjack() {
     pick: 0,
     last: 0,
     beat: 0,
-    dom: new Map(),
+    bets: [],
   };
   for (const x of document.querySelectorAll('#bjtable .bjhands')) x.replaceChildren();
   say('A chegar à mesa…');
@@ -324,6 +324,34 @@ function pile(box, n) {
   }
   box.append(p, el('b', '', euro(n)));
 }
+// fichas a deslizar de um sítio da mesa para outro
+function fly(from, to, n, size) {
+  if (calm() || document.hidden || !from || !to) return;
+  const a = from.getBoundingClientRect(),
+    b = (to.querySelector('.bjpile') || to).getBoundingClientRect();
+  if (!a.width && !a.height) return;
+  chipsOf(Math.floor(n)).forEach((c, i) => {
+    const d = el('i', 'chip bjfly c' + c, chipText(c)),
+      end = Math.min(size, 30);
+    d.style.width = d.style.height = size + 'px';
+    d.style.left = a.left + a.width / 2 - size / 2 + 'px';
+    d.style.top = a.top + a.height / 2 - size / 2 + 'px';
+    document.body.append(d);
+    const dx = b.left + b.width / 2 - a.left - a.width / 2,
+      dy = b.top + b.height / 2 - a.top - a.height / 2;
+    d.animate(
+      [
+        { transform: 'none' },
+        {
+          transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 46}px) rotate(200deg) scale(1.1)`,
+          offset: 0.55,
+        },
+        { transform: `translate(${dx}px, ${dy}px) rotate(360deg) scale(${end / size})` },
+      ],
+      { duration: 480, delay: i * 70, easing: 'ease-in-out', fill: 'both' },
+    ).onfinish = () => d.remove();
+  });
+}
 const scoreText = (c) => {
   const t = total(c);
   return t.soft && t.n < 21 ? `${t.n - 10}/${t.n}` : String(t.n);
@@ -415,10 +443,28 @@ function drawSeat(T, v, i, stale) {
     res.textContent = tag;
     res.className = shown && h.res ? h.res : bust ? 'bust' : tag ? 'bj' : '';
   }
-  const bet = p ? p.hands.reduce((s, h) => s + h.bet, 0) || p.bet : 0;
-  pile(box.querySelector('.bjbet'), bet);
+  // as fichas que estou a escolher já aparecem no meu lugar
+  const placed = p ? p.hands.reduce((s, h) => s + h.bet, 0) || p.bet : 0,
+    picking = mine && T.ph === 'bet' && !placed,
+    bet = picking ? B.pick : placed,
+    spot = box.querySelector('.bjbet'),
+    was = B.bets[i];
+  spot.classList.toggle('picking', picking && bet > 0);
+  pile(spot, bet);
+  B.bets[i] = { id: p?.id, n: placed, round: T.round, paid: T.ph === 'end' && v.done };
+  if (was && was.id === p?.id && p) {
+    const seat = box.querySelector('.bjplate'),
+      house = $('bjdealer');
+    if (placed > was.n && (!mine || was.n)) fly(seat, spot, placed - was.n, 30);
+    if (B.bets[i].paid && !was.paid && was.round === T.round && p.net)
+      p.net > 0 ? fly(house, spot, p.net, 30) : fly(spot, house, -p.net, 30);
+  }
   const plate = box.querySelector('.bjplate'),
     [name, cash, net] = plate.children;
+  box.dataset.name = p ? nameOf(i)[0].toUpperCase() : '+';
+  // posição à volta da mesa, a contar do meu lugar (só algumas mesas a usam)
+  const me = T.seats.findIndex((x) => x?.id === B.id);
+  box.dataset.slot = (i - Math.max(0, me) + SEATS) % SEATS;
   name.textContent = p ? nameOf(i) : 'Lugar livre';
   cash.textContent = p ? euro(shown ? p.cash : p.cash - p.back) : '';
   const won = p?.hands.length && T.ph === 'end' && v.done ? p.net : null;
@@ -497,8 +543,10 @@ function drawBar(T, v) {
       x.setAttribute('aria-label', `Juntar ${c} €`);
       x.disabled = b.busy || b.pick + c > p.cash;
       x.onclick = () => {
+        const i = T.seats.indexOf(p);
         b.pick += c;
         draw();
+        fly(x, $('bjseats').children[i].querySelector('.bjbet'), c, x.offsetWidth);
       };
       row.append(x);
     }
