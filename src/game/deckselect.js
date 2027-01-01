@@ -86,10 +86,15 @@ function deckInfo(d) {
   drawStakes(d);
   $('digo').onclick = () => {
     hideTip();
-    askLevel(shared.save.level, (level) => {
-      panel.hidden = true;
-      startRun(d, level);
-    });
+    askLevel(
+      shared.save.level,
+      (level) => {
+        panel.hidden = true;
+        startRun(d, level);
+      },
+      null,
+      'Com qualquer dificuldade, cada boss dá 10 € para o blackjack e o final 50 €.',
+    );
   };
   panel.hidden = false;
   if (!calm())

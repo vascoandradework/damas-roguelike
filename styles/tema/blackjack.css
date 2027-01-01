@@ -479,6 +479,14 @@
   border-color: #ffe08a;
   box-shadow: 0 0 0 3px #ffce5c88;
 }
+.can {
+  cursor: pointer;
+}
+.can:hover .bjplate,
+.can:active .bjplate {
+  border-color: #ffe08a;
+  filter: brightness(1.2);
+}
 .free .bjplate {
   opacity: 0.55;
   background: none;

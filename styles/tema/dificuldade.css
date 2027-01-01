@@ -42,12 +42,28 @@
   width: 100%;
   padding: 13px 12px;
 }
-#levellist small {
-  display: block;
-  font:
-    400 16px/1.15 Crimson,
-    serif;
-  color: #efd7a6;
+#levelsnote {
+  margin: -4px 0 12px;
+  font-size: 18px;
+  color: #3a2010;
+}
+#levelsnote:empty {
+  display: none;
+}
+/* o prémio à direita do nome, como uma etiqueta dourada */
+#levellist .prize {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#levellist .prize b {
+  padding: 3px 12px;
+  font-weight: 400;
+  color: #3a1c05;
+  background: linear-gradient(#ffe08a, #e0a52e);
+  border-radius: 99px;
+  box-shadow: 0 1px 3px #0008;
 }
 #levelsback {
   width: auto;
