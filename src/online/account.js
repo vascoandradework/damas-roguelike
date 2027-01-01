@@ -14,7 +14,7 @@ const FIREBASE_CONFIG = window.DAMAS_AUTH || {
   projectId: 'damas-roguelike',
 };
 const USERS = 'https://damas-roguelike-default-rtdb.europe-west1.firebasedatabase.app/users/';
-const PKEYS = ['damas-save', 'damas-unlocks2', 'damas-progress'];
+const PKEYS = ['damas-save', 'damas-unlocks2', 'damas-progress', 'damas-blackjack'];
 export const ls = {
   get: (k) => {
     try {
@@ -256,7 +256,14 @@ async function loadProfile() {
     ls.set('damas-stamp', String(remote.updated));
     reloadState();
     synced = JSON.stringify(localData());
-    if (!shared.net && $('match').hidden && $('four').hidden && $('xadrez').hidden) menu();
+    if (
+      !shared.net &&
+      $('match').hidden &&
+      $('four').hidden &&
+      $('xadrez').hidden &&
+      $('blackjack').hidden
+    )
+      menu();
   }
   await pushProgress();
   ready();

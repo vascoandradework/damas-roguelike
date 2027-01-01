@@ -1,0 +1,808 @@
+/* ===== blackjack: medidas em cqw, para a mesa crescer e encolher inteira ===== */
+#blackjack {
+  width: 100%;
+  gap: 10px;
+}
+#bjtable {
+  --cw: 5cqw;
+  --w: 15cqw;
+  position: relative;
+  container-type: inline-size;
+  width: min(96vw, 1240px, (100vh - 268px) * 2.05);
+  aspect-ratio: 2.05;
+  margin-bottom: 16px;
+}
+#bjfelt {
+  position: absolute;
+  inset: 17% 0 0;
+  box-sizing: border-box;
+  border: 1.5cqw solid #6b3a1d;
+  border-color: #9a5a2e #7c4523 #4a2411;
+  border-radius: 5cqw 5cqw 50% 50% / 5cqw 5cqw 82% 82%;
+  background:
+    radial-gradient(ellipse 70% 75% at 50% 25%, #2f8a57, #0000 90%),
+    repeating-linear-gradient(45deg, #0000 0 2px, #0000000d 2px 4px), #0f4a2c;
+  box-shadow:
+    inset 0 0 0 0.25cqw var(--br),
+    inset 0 1cqw 4cqw #000a,
+    0 0 0 2px #2b1409,
+    0 1.4cqw 0 2px #2b1409,
+    0 3cqw 3cqw #000a;
+}
+#bjfelt svg {
+  position: absolute;
+  top: 36%;
+  left: 15%;
+  width: 70%;
+  overflow: visible;
+}
+#bjfelt text {
+  font:
+    400 43px Gloock,
+    serif;
+  letter-spacing: 3px;
+  text-anchor: middle;
+  fill: #e9c469;
+  opacity: 0.75;
+}
+#bjfelt small {
+  position: absolute;
+  top: 55.5%;
+  inset-inline: 0;
+  text-align: center;
+  font-size: max(1.35cqw, 9px);
+  color: #e9d9a8;
+  opacity: 0.7;
+}
+/* dealer */
+#bjdealer {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 24cqw;
+  translate: -50%;
+  height: 16.6cqw;
+  overflow: hidden;
+}
+#bjdealer svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.cqhead {
+  transform-origin: 150px 120px;
+  animation: cqnod 5s ease-in-out infinite;
+}
+.cqeyes {
+  transform-origin: 150px 78px;
+  animation: cqblink 4.3s infinite;
+}
+.cqarm {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.giving .cqarm.r {
+  animation: cqgive 0.4s ease-out;
+}
+.shuffling .cqarm {
+  animation: cqmix 0.34s ease-in-out infinite alternate;
+}
+.shuffling .cqarm.r {
+  animation-direction: alternate-reverse;
+}
+@keyframes cqnod {
+  50% {
+    transform: rotate(1.6deg) translateY(1.5px);
+  }
+}
+@keyframes cqblink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes cqgive {
+  40% {
+    transform: rotate(-16deg) translateX(-10px);
+  }
+}
+@keyframes cqmix {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg) translateY(-4px);
+  }
+}
+#bjtop {
+  position: absolute;
+  left: 4%;
+  top: 2%;
+  width: 32%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#bjsay {
+  position: relative;
+  margin: 0;
+  padding: 7px 13px;
+  font-size: clamp(14px, 1.7cqw, 20px);
+  line-height: 1.15;
+  background: var(--par);
+  color: #3a2010;
+  border-radius: 9px;
+  box-shadow: 0 4px 9px #0008;
+}
+#bjsay:empty {
+  display: none;
+}
+#bjtimer {
+  --t: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font:
+    400 18px Gloock,
+    serif;
+  color: #ffe9b0;
+  background:
+    radial-gradient(#3a1c0e 56%, #0000 58%),
+    conic-gradient(#f0b93c calc(var(--t) * 360deg), #0008 0);
+}
+#bjtimer.low {
+  background:
+    radial-gradient(#3a1c0e 56%, #0000 58%),
+    conic-gradient(#ef4a3a calc(var(--t) * 360deg), #0008 0);
+}
+#bjtimer[hidden] {
+  display: none;
+}
+#bjshoe {
+  position: absolute;
+  right: 20%;
+  top: 22%;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  width: 7cqw;
+  height: 8.4cqw;
+  text-align: center;
+  color: #fff3d0;
+  text-shadow: 0 1px 3px #000;
+  border-radius: 0.6cqw;
+  background:
+    linear-gradient(#0003, #0006), repeating-linear-gradient(45deg, #7c1f1b 0 4px, #a8332b 4px 8px);
+  border: 2px solid #f3e6c4;
+  /* o monte vai baixando */
+  box-shadow:
+    calc(var(--n, 1) * 0.5cqw) calc(var(--n, 1) * 0.5cqw) 0 #e9dcb8,
+    calc(var(--n, 1) * 1cqw) calc(var(--n, 1) * 1cqw) 0 #b9a77c,
+    calc(var(--n, 1) * 1cqw) calc(var(--n, 1) * 1cqw + 6px) 9px #000a;
+}
+#bjcount {
+  font:
+    400 max(2.3cqw, 15px)/1 Gloock,
+    serif;
+}
+#bjshoe small {
+  font-size: max(1.1cqw, 9px);
+}
+#bjdealer.shuffling ~ #bjshoe {
+  opacity: 0;
+}
+/* cartas */
+.bjcards {
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--cw) * 1.4);
+}
+.bjc {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  border-radius: calc(var(--cw) * 0.11);
+  border: 1px solid #b9a77c;
+  background: linear-gradient(135deg, #fffdf4, #f4e9cc);
+  color: #1e1a1a;
+  box-shadow: 0 2px 4px #0008;
+  font-family: Gloock, serif;
+}
+.bjc.red {
+  color: #b3211b;
+}
+/* --k são as cartas por cima da primeira: com muitas, ficam mais juntas para caberem em --w */
+.bjc + .bjc {
+  margin-left: calc(min(var(--cw) * 0.44, (var(--w) - var(--cw)) / var(--k, 1)) - var(--cw));
+}
+#bjdcards .bjc + .bjc {
+  margin-left: calc(var(--cw) * -0.32);
+}
+.bjc b {
+  position: absolute;
+  left: calc(var(--cw) * 0.07);
+  top: calc(var(--cw) * 0.05);
+  width: calc(var(--cw) * 0.36);
+  font-size: calc(var(--cw) * 0.36);
+  line-height: 0.95;
+  font-weight: 400;
+  text-align: center;
+  letter-spacing: -0.06em;
+}
+.bjc b i {
+  display: block;
+  font: 0.85em/0.9 serif;
+}
+.bjc span {
+  position: absolute;
+  right: 8%;
+  bottom: 4%;
+  font: calc(var(--cw) * 0.62) / 1 serif;
+}
+.bjc.court span {
+  font: calc(var(--cw) * 0.58) / 1.1 Gloock;
+  padding: 0 0.12em;
+  border-radius: 0.1em;
+  background: linear-gradient(#f0c75f, #c98d2b);
+}
+.bjc.back {
+  background: repeating-linear-gradient(45deg, #7c1f1b 0 3px, #a8332b 3px 6px);
+  border: 2px solid #f3e6c4;
+}
+.bjc.blue {
+  background: repeating-linear-gradient(45deg, #1d3a63 0 3px, #2d5a92 3px 6px);
+}
+.bjc.deal {
+  animation: bjdeal 0.38s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.bjc.flip {
+  animation: bjflip 0.4s both;
+}
+@keyframes bjdeal {
+  from {
+    transform: translate(var(--dx), var(--dy)) rotate(150deg);
+  }
+}
+@keyframes bjflip {
+  from {
+    transform: rotateY(90deg);
+  }
+}
+.bjscore {
+  display: block;
+  width: fit-content;
+  margin: -0.9em auto 0;
+  position: relative;
+  z-index: 1;
+  padding: 1px 8px;
+  font:
+    700 max(1.35cqw, 13px)/1.25 Crimson,
+    serif;
+  color: #fff3d0;
+  background: #1b0d06e6;
+  border: 1px solid var(--br);
+  border-radius: 99px;
+}
+#bjdhand {
+  --cw: 5.4cqw;
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  translate: -50%;
+}
+/* lugares em arco */
+.bjseat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35cqw;
+  width: 15.5cqw;
+  translate: -50%;
+}
+.s0 {
+  left: 9%;
+  bottom: 29%;
+}
+.s1 {
+  left: 25%;
+  bottom: 8%;
+}
+.s2 {
+  left: 41.6%;
+  bottom: -1%;
+}
+.s3 {
+  left: 58.4%;
+  bottom: -1%;
+}
+.s4 {
+  left: 75%;
+  bottom: 8%;
+}
+.s5 {
+  left: 91%;
+  bottom: 29%;
+}
+.bjhands {
+  display: flex;
+  justify-content: center;
+  gap: 0.8cqw;
+}
+.bjhands.two {
+  --cw: 4.1cqw;
+  --w: 7.1cqw;
+}
+.bjhand {
+  position: relative;
+}
+.bjhand.now .bjc {
+  box-shadow:
+    0 0 0 2px #ffce5c,
+    0 2px 9px #ffce5c;
+}
+.bjhand em {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 28%;
+  translate: -50%;
+  padding: 1px 9px;
+  border-radius: 5px;
+  font:
+    400 max(1.5cqw, 12px)/1.3 Gloock,
+    serif;
+  white-space: nowrap;
+  color: #fff;
+  background: #6b1713;
+  box-shadow: 0 2px 6px #000a;
+}
+.bjhand em:empty {
+  display: none;
+}
+.bjhand em:is(.win, .bj) {
+  background: #1f7a45;
+}
+.bjhand em.bj {
+  color: #ffe08a;
+}
+.bjhand em.push {
+  background: #6a5a3a;
+}
+.bjbet {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 2.4cqw;
+  color: #ffe9b0;
+  font-size: max(1.35cqw, 13px);
+  text-shadow: 0 1px 2px #000;
+}
+.bjpile {
+  display: flex;
+}
+.bjplate {
+  position: relative;
+  box-sizing: border-box;
+  width: 13.6cqw;
+  padding: 3px 7px;
+  text-align: center;
+  line-height: 1.15;
+  font-size: max(1.4cqw, 13px);
+  background: linear-gradient(#5b3219, #36190b);
+  border: 2px solid #8a5a2c;
+  border-radius: 7px;
+  box-shadow: 0 3px 7px #0009;
+}
+.bjplate b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bjplate span {
+  color: #ffce5c;
+  font-variant-numeric: tabular-nums;
+}
+.bjplate em {
+  margin-left: 6px;
+  font-style: normal;
+  font-weight: 700;
+}
+.bjplate em:empty {
+  display: none;
+}
+.bjplate .up {
+  color: #7fe0a0;
+}
+.bjplate .down {
+  color: #ff9c8c;
+}
+.mine .bjplate {
+  background: linear-gradient(#a82b22, #671310);
+  border-color: var(--br);
+}
+.turn .bjplate {
+  border-color: #ffe08a;
+  box-shadow: 0 0 0 3px #ffce5c88;
+}
+.free .bjplate {
+  opacity: 0.55;
+  background: none;
+  border-style: dashed;
+  box-shadow: none;
+}
+.away .bjplate {
+  opacity: 0.5;
+}
+/* fichas */
+.chip {
+  --k: #8d8d8d;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font:
+    400 17px/1 Gloock,
+    serif;
+  color: #fff;
+  text-shadow: 0 1px 2px #000a;
+  background:
+    radial-gradient(var(--k) 50%, #fff8 51% 54%, #0000 55%),
+    repeating-conic-gradient(from -11deg, #fff6e0 0 22deg, var(--k) 0 60deg);
+  box-shadow:
+    inset 0 0 0 1px #0005,
+    0 3px 0 #0006,
+    0 5px 8px #0008;
+}
+button.chip {
+  cursor: pointer;
+}
+button.chip:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+button.chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.bjpile .chip {
+  width: max(2.4cqw, 20px);
+  height: max(2.4cqw, 20px);
+  font-size: max(0.9cqw, 8px);
+  font-style: normal;
+}
+.bjpile .chip + .chip {
+  margin-left: -1.5cqw;
+}
+.c1 {
+  --k: #6f7480;
+}
+.c2 {
+  --k: #b0793a;
+}
+.c5 {
+  --k: #b3261e;
+}
+.c10 {
+  --k: #2459a8;
+}
+.c25 {
+  --k: #1f7a45;
+}
+.c50 {
+  --k: #c0641a;
+}
+.c100 {
+  --k: #231f20;
+}
+.c500 {
+  --k: #6b2c8f;
+}
+.c1000 {
+  --k: #a8871c;
+}
+/* comandos */
+#bjbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 118px;
+}
+.bjrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+.bjrow p {
+  margin: 0;
+  text-align: center;
+  font-size: 19px;
+}
+.bjrow .big {
+  width: auto;
+  min-width: 128px;
+  padding: 10px 16px;
+}
+#bjeyes {
+  align-self: center;
+}
+#bjeyes:empty {
+  display: none;
+}
+/* baralhar: dois montes, as cartas caem à vez para o meio, arco e junta */
+#bjshuffle {
+  --cw: 6cqw;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 36%;
+  width: 0;
+  height: 0;
+}
+#bjshuffle .bjc {
+  position: absolute;
+  margin: 0;
+  left: calc(var(--cw) / -2);
+  top: 0;
+  z-index: var(--i);
+  --up: calc(var(--i) * -0.13cqw);
+  --out: calc(var(--side) * 9cqw);
+  animation: bjmix 4.5s both ease-in-out;
+}
+@keyframes bjmix {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--side) * 16cqw), -4cqw);
+  }
+  8%,
+  16% {
+    opacity: 1;
+    transform: translate(var(--out), var(--up)) rotate(calc(var(--side) * 12deg));
+  }
+  22% {
+    transform: translate(calc(var(--side) * 3cqw), calc(var(--up) - 5cqw))
+      rotate(calc(var(--side) * -18deg));
+  }
+  30%,
+  38% {
+    transform: translate(0, var(--up));
+  }
+  46%,
+  52% {
+    transform: translate(var(--out), var(--up)) rotate(calc(var(--side) * 12deg));
+  }
+  58% {
+    transform: translate(calc(var(--side) * 3cqw), calc(var(--up) - 5cqw))
+      rotate(calc(var(--side) * -18deg));
+  }
+  66%,
+  70% {
+    transform: translate(0, var(--up));
+  }
+  80% {
+    transform: translate(calc((var(--i) - 12.5) * 1.3cqw), 0) rotate(calc((var(--i) - 12.5) * 3deg));
+  }
+  90% {
+    opacity: 1;
+    transform: translate(0, var(--up));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34cqw, -5cqw);
+  }
+}
+/* ao alto: lugares em duas filas de três */
+@media (max-width: 760px) and (orientation: portrait) {
+  body.inbj {
+    padding: 54px 6px 8px;
+  }
+  #bjtable {
+    --cw: 11.5cqw;
+    --w: 29cqw;
+    width: 100%;
+    aspect-ratio: auto;
+    height: max(480px, 100dvh - 330px);
+    margin-bottom: 8px;
+  }
+  #bjfelt {
+    inset: 96px 0 0;
+    border-width: 7px;
+    border-radius: 26px 26px 60px 60px;
+  }
+  #bjfelt svg {
+    top: 84px;
+    left: 4%;
+    width: 92%;
+  }
+  #bjfelt text {
+    font-size: 50px;
+  }
+  #bjfelt small {
+    top: 136px;
+  }
+  #bjdealer {
+    left: 73%;
+    width: 148px;
+    height: 103px;
+  }
+  #bjtop {
+    left: 1%;
+    top: 14px;
+    width: 52%;
+  }
+  #bjdhand {
+    --cw: 12.5cqw;
+    top: 112px;
+  }
+  #bjshoe {
+    top: 114px;
+    right: 7%;
+    width: 11cqw;
+    height: 14cqw;
+  }
+  #bjshuffle {
+    --cw: 12cqw;
+    top: 125px;
+  }
+  #bjseats {
+    position: absolute;
+    inset: 250px 8px 12px;
+    display: grid;
+    grid-template: 1fr 1fr / repeat(3, minmax(0, 1fr));
+  }
+  .bjseat {
+    position: static;
+    translate: none;
+    width: auto;
+    gap: 3px;
+  }
+  .bjhands.two {
+    --cw: 8cqw;
+    --w: 14.4cqw;
+  }
+  .bjplate {
+    width: 29cqw;
+    padding: 2px 4px;
+  }
+  .bjbet {
+    min-height: 21px;
+  }
+  .bjpile .chip + .chip {
+    margin-left: -14px;
+  }
+  .chip {
+    width: 46px;
+    height: 46px;
+    font-size: 15px;
+  }
+  #bjbar {
+    min-height: 168px;
+  }
+  .bjrow {
+    gap: 8px;
+  }
+  .play .bjrow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* ecrãs baixos: sem o texto da mesa, para os comandos caberem sem deslizar */
+@media (max-width: 760px) and (max-height: 740px) and (orientation: portrait) {
+  body.inbj {
+    padding: 4px 6px;
+  }
+  body.inbj #topbar {
+    display: none;
+  }
+  #blackjack {
+    gap: 6px;
+  }
+  #bjtable {
+    height: max(424px, 100dvh - 226px);
+  }
+  #bjfelt > * {
+    display: none;
+  }
+  #bjseats {
+    inset: 184px 8px 6px;
+  }
+  #bjbar {
+    min-height: 154px;
+  }
+  .bjrow .big {
+    padding: 7px 12px;
+  }
+  #blackjack .bar button {
+    font-size: 16px;
+    padding: 6px 12px;
+  }
+}
+/* telemóvel deitado: comandos ao lado da mesa, para não ser preciso deslizar */
+@media (max-height: 560px) and (orientation: landscape) {
+  body.inbj {
+    padding: 8px;
+  }
+  body.inbj #topbar {
+    display: none;
+  }
+  #blackjack:not([hidden]) {
+    display: grid;
+    grid-template: 'm b' 1fr 'm a' auto / auto 200px;
+    gap: 8px 14px;
+    justify-content: center;
+  }
+  #bjtable {
+    grid-area: m;
+    align-self: center;
+    width: min(100vw - 236px, (100vh - 34px) * 2.05);
+  }
+  #bjbar {
+    grid-area: b;
+    min-height: 0;
+  }
+  #blackjack .bar {
+    grid-area: a;
+    display: grid;
+    gap: 6px;
+  }
+  #blackjack .bar button {
+    font-size: 15px;
+    padding: 6px;
+  }
+  .bjrow .big {
+    min-width: 0;
+    width: 100%;
+    font-size: 18px;
+    padding: 8px;
+  }
+  .bjrow p {
+    font-size: 16px;
+  }
+  .chip {
+    width: 44px;
+    height: 44px;
+    font-size: 14px;
+  }
+  .bjplate,
+  .bjbet,
+  .bjscore {
+    font-size: 11px;
+  }
+  .bjplate {
+    padding: 1px 3px;
+  }
+  #bjtimer {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bjshuffle {
+    display: none;
+  }
+  .cqhead,
+  .cqeyes,
+  .cqarm {
+    animation: none !important;
+  }
+}

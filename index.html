@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="styles/tema/ajustes.css" />
     <link rel="stylesheet" href="styles/tema/quatro-jogadores.css" />
     <link rel="stylesheet" href="styles/tema/xadrez.css" />
+    <link rel="stylesheet" href="styles/tema/blackjack.css" />
     <link rel="stylesheet" href="styles/tema/ranking.css" />
     <link rel="stylesheet" href="styles/tema/jogador.css" />
     <link rel="stylesheet" href="styles/tema/dificuldade.css" />
@@ -49,7 +50,8 @@
         ><button class="big" id="duel">1x1 Poderes<small>Bot, link ou neste ecrã</small></button
         ><button class="big" id="classic">Damas Clássicas<small>Sem cartas</small></button
         ><button class="big" id="chess">Xadrez<small>Bot, link ou neste ecrã</small></button
-        ><button class="big" id="rankbtn">Leaderboard<small>Damas e xadrez</small></button
+        ><button class="big" id="blackbtn">Blackjack<small>Mesa online para 6</small></button
+        ><button class="big" id="rankbtn">Leaderboard</button
         ><button class="big" id="livebtn">Ao vivo</button
         ><button class="big" id="opts">Definições</button>
       </div>
@@ -291,6 +293,36 @@
           ><button id="xagain" hidden>Jogar outra vez</button
           ><button id="xquit">Sair da partida</button>
         </div>
+      </div>
+    </div>
+    <div id="blackjack" class="screen" hidden>
+      <div id="bjtable">
+        <div id="bjfelt" aria-hidden="true">
+          <svg viewBox="0 0 1000 200">
+            <path id="bjarc" d="M150 20Q500 150 850 20" fill="none" />
+            <text>
+              <textPath href="#bjarc" startOffset="50%">BLACKJACK PAGA 3 PARA 2</textPath>
+            </text>
+          </svg>
+          <small>O dealer para nos 17 · Seguro paga 2 para 1</small>
+        </div>
+        <div id="bjdealer"></div>
+        <div id="bjtop">
+          <p id="bjsay" aria-live="polite"></p>
+          <b id="bjtimer" role="timer" hidden></b>
+        </div>
+        <div id="bjdhand">
+          <div id="bjdcards" class="bjcards"></div>
+          <span id="bjdscore" class="bjscore" hidden></span>
+        </div>
+        <div id="bjshoe" title="Cartas por sair"><b id="bjcount">104</b><small>cartas</small></div>
+        <div id="bjseats"></div>
+        <div id="bjshuffle" aria-hidden="true" hidden></div>
+      </div>
+      <div id="bjbar"></div>
+      <div class="bar">
+        <button id="bjinvite">🔗 Convidar por link</button><button id="bjquit">Sair da mesa</button>
+        <span id="bjeyes"></span>
       </div>
     </div>
     <div id="levels" role="dialog" aria-modal="true" aria-labelledby="levelstitle" hidden>

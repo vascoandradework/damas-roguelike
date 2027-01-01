@@ -20,8 +20,8 @@ Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
 | `styles/base/` | layout, cartas, animações |
 | `styles/tema/` | aspeto "Taverna", um ficheiro por área |
 | `src/main.js` | ponto de entrada: importa e arranca os módulos |
-| `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades; pensam num worker), 4 jogadores, xadrez e estado partilhado |
-| `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores, xadrez |
+| `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades; pensam num worker), 4 jogadores, xadrez, blackjack e estado partilhado |
+| `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores, xadrez, blackjack (uma só mesa, em `salas/_blackjack`) |
 | `src/ui/` | desenho do tabuleiro, efeitos, painéis |
 | `src/online/` | salas, ao vivo, contas, leaderboard (Firebase) |
 | `database.rules.json` | regras da base de dados; ao mudá-las, cola-as na consola do Firebase |
