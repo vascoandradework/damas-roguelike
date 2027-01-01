@@ -146,7 +146,7 @@ test('seis lugares, e quem chega a mais fica à espera', () => {
 
 test('dá cartas quando todos apostam, ou no fim do tempo', () => {
   let s = sit(newTable(), 'a', 'b');
-  assert.equal(act(s, 'a', { t: 'bet', n: 101 }, 0), null);
+  assert.equal(act(s, 'a', { t: 'bet', n: START + 1 }, 0), null);
   assert.equal(act(s, 'a', { t: 'bet', n: 1.5 }, 0), null);
   s = act(s, 'a', { t: 'bet', n: 100 }, 0);
   assert.equal(s.ph, 'bet');
@@ -173,14 +173,14 @@ test('quem fica a 0 continua a 0, sem perder o lugar nem fazer esperar, e pode r
   assert.deepEqual([n.seats[0].cash, n.seats[1].cash], [20, had - 20]);
   // a mesma oferta repetida, mais do que se tem, ou a si próprio: nada
   assert.equal(act(n, 'b', gift, 0), null);
-  assert.equal(act(n, 'b', { ...gift, key: 'k2', n: 1000 }, 0), null);
+  assert.equal(act(n, 'b', { ...gift, key: 'k2', n: START * 2 }, 0), null);
   assert.equal(act(n, 'b', { ...gift, key: 'k2', n: -5 }, 0), null);
   assert.equal(act(n, 'b', { ...gift, key: 'k2', to: 'b' }, 0), null);
   assert.equal(
     act(n, 'b', { ...gift, key: 'k2' }, 0, (id) => id === 'a'),
     null,
   );
-  // voltar à mesa com 0 não dá 100
+  // voltar à mesa com 0 não dá o dinheiro inicial
   assert.equal(act(newTable(), 'a', { t: 'sit', cash: 0 }, 0).seats[0].cash, 0);
 });
 

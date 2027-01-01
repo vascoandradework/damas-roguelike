@@ -4,7 +4,7 @@
    ainda faltam sair, e cada uma é sorteada quando é dada. A carta tapada do dealer também só é
    sorteada quando se vira, sempre com as probabilidades certas (ver draw). */
 export const SEATS = 6,
-  START = 100,
+  START = 5000,
   CHIPS = [1, 2, 5, 10, 25, 50, 100, 500, 1000, 5000, 10000, 25000, 50000, 100000, 500000, 1000000],
   BET_MS = 15000,
   TURN_MS = 25000,
