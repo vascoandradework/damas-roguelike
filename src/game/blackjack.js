@@ -19,6 +19,8 @@ import {
 import { croupier } from '../art/croupier.js';
 import { dealerGives, dealerShuffles, dealerTick, dealerTurns } from './dealer.js';
 import { menu, show } from './screens.js';
+import { wearing } from './cosmetics.js';
+import { BASE } from '../core/shop.js';
 import { euro, setWallet, wallet } from './wallet.js';
 import { $, el, every, pause } from '../ui/ui.js';
 import { calm } from '../ui/fx.js';
@@ -45,7 +47,8 @@ const ROOM = '_blackjack',
     lose: 'Perde',
     bust: 'Rebentou',
   };
-let B = null, // a mesa aberta neste browser
+let skins = null, // src/skins/table.js, se houver algum cosmético equipado
+  B = null, // a mesa aberta neste browser
   offset = 0;
 const now = () => Date.now() + offset;
 const myName = () => (shared.profile?.name || '').slice(0, 16);
@@ -231,6 +234,27 @@ function address(search) {
     history.replaceState(null, '', location.pathname + search);
   } catch {}
 }
+// só se descarrega o que desenha os cosméticos se houver algum equipado
+const myLook = () => ['chip', 'table', 'bg'].map(wearing).join();
+const PLAIN = [BASE.chip, BASE.table, BASE.bg].join();
+async function dress(b) {
+  const need = myLook() !== PLAIN || b.T?.seats.some((p) => (p?.chip || BASE.chip) !== BASE.chip),
+    look = myLook() + need;
+  if (b.look === look) return;
+  b.look = look;
+  if (!skins && !need) return;
+  try {
+    skins ||= await import('../skins/table.js');
+    skins.skinOpen();
+  } catch (e) {
+    console.error(e);
+  }
+  if (B !== b) return;
+  // as fichas que já cá estavam voltam a ser feitas com o aspeto novo
+  for (const x of document.querySelectorAll('#bjtable .bjbet')) delete x.dataset.n;
+  delete $('bjbar').dataset.key;
+  draw();
+}
 export function openBlackjack() {
   menu();
   show('blackjack');
@@ -252,6 +276,7 @@ export function openBlackjack() {
   for (const x of document.querySelectorAll('#bjtable .bjhands')) x.replaceChildren();
   for (const x of document.querySelectorAll('#bjtable .bjtalk')) x.remove();
   say('A chegar à mesa…');
+  dress(B);
   beat(B);
   listen(B);
   draw();
@@ -285,7 +310,15 @@ function leave(b) {
 }
 async function takeSeat(b, i) {
   b.moving = true;
-  await commit((T) => act(T, b.id, { t: 'sit', i, name: myName(), cash: wallet() }, now(), gone));
+  await commit((T) =>
+    act(
+      T,
+      b.id,
+      { t: 'sit', i, name: myName(), chip: wearing('chip'), cash: wallet() },
+      now(),
+      gone,
+    ),
+  );
   b.moving = false;
   if (B === b) draw();
 }
@@ -351,6 +384,22 @@ function cardB(c) {
   if (c % 13 > 9) e.classList.add('court');
   return e;
 }
+const cardName = (c) => FACES[c % 13] + SUITS[(c / 13) | 0];
+function comeFrom(e, a) {
+  const b = e.getBoundingClientRect();
+  e.style.setProperty('--dx', `${a.left - b.left}px`);
+  e.style.setProperty('--dy', `${a.top - b.top}px`);
+  e.classList.add('deal');
+}
+// a carta ainda está com o dealer: só aparece quando ele a larga
+async function arrive(e, from) {
+  e.classList.add('held');
+  const a = await from;
+  e.classList.remove('held');
+  if (!e.isConnected) return;
+  e.classList.add('landed');
+  if (a) comeFrom(e, a);
+}
 // só acrescenta o que falta, para não repetir a animação das cartas que já estão na mesa
 function putCards(box, cards, hole, key, quick) {
   const want = [...cards.map(String), ...(hole ? ['x'] : [])],
@@ -362,19 +411,19 @@ function putCards(box, cards, hole, key, quick) {
   const flip = have[same] === 'x' && want[same] !== undefined;
   while (box.children.length > same) box.lastChild.remove();
   for (let i = same; i < want.length; i++) {
-    const e = want[i] === 'x' ? el('div', 'bjc back') : cardB(cards[i]);
+    const e = want[i] === 'x' ? el('div', 'bjc back') : cardB(cards[i]),
+      name = want[i] === 'x' ? '' : cardName(cards[i]);
     e.dataset.c = want[i];
     box.append(e);
     if (quick || calm()) continue;
     if (flip && i === same) {
-      e.classList.add('flip');
-      dealerTurns();
+      const show = dealerTurns(e, name, i && cardName(cards[i - 1]));
+      if (show) arrive(e, show);
+      else e.classList.add('flip');
     } else {
-      const a = dealerGives(e) || $('bjshoe').getBoundingClientRect(),
-        b = e.getBoundingClientRect();
-      e.style.setProperty('--dx', `${a.left - b.left}px`);
-      e.style.setProperty('--dy', `${a.top - b.top}px`);
-      e.classList.add('deal');
+      const from = dealerGives(e, name) || $('bjshoe').getBoundingClientRect();
+      if (from.then) arrive(e, from);
+      else comeFrom(e, from);
       const arm = $('bjdealer');
       arm.classList.remove('giving');
       void arm.offsetWidth;
@@ -387,6 +436,13 @@ function chipsOf(n) {
   for (const c of [...CHIPS].reverse()) while (n >= c && out.length < 6) (out.push(c), (n -= c));
   return out.reverse();
 }
+// cada jogador tem as suas fichas, e todos as veem
+const chipsBy = (p) => (!p || p.id === B?.id ? wearing('chip') : p.chip || BASE.chip);
+function chipEl(tag, cls, c, look = wearing('chip')) {
+  const e = el(tag, `chip ${cls}c${c}`, chipText(c));
+  skins?.dressChip(e, c, look);
+  return e;
+}
 const chipText = (c) => (c >= 1e6 ? c / 1e6 + 'M' : c >= 1000 ? c / 1000 + 'k' : String(c));
 // valores grandes encurtados (2,34M €), sempre para baixo, para caberem na mesa
 const short = (n) => {
@@ -397,26 +453,27 @@ const short = (n) => {
 const plateCash = (n) => (innerWidth < 1000 ? short(n) : euro(n));
 // as fichas que o dinheiro dá para usar e a seguinte, para não encher o ecrã
 const chipsFor = (cash) => CHIPS.filter((c, i) => i < 9 || CHIPS[i - 1] <= cash);
-function pile(box, n) {
-  if (box.dataset.n === String(n)) return;
-  box.dataset.n = n;
+function pile(box, n, look) {
+  const key = n + look;
+  if (box.dataset.n === key) return;
+  box.dataset.n = key;
   box.replaceChildren();
   if (!n) return;
   const p = el('span', 'bjpile');
   for (const c of chipsOf(Math.floor(n))) {
-    const d = el('i', 'chip c' + c, chipText(c));
+    const d = chipEl('i', '', c, look);
     p.append(d);
   }
   box.append(p, el('b', '', short(n)));
 }
 // fichas a deslizar de um sítio da mesa para outro
-function fly(from, to, n, size) {
+function fly(from, to, n, size, look) {
   if (calm() || document.hidden || !from || !to) return;
   const a = from.getBoundingClientRect(),
     b = (to.querySelector('.bjpile') || to).getBoundingClientRect();
   if (!a.width && !a.height) return;
   chipsOf(Math.floor(n)).forEach((c, i) => {
-    const d = el('i', 'chip bjfly c' + c, chipText(c)),
+    const d = chipEl('i', 'bjfly ', c, look),
       end = Math.min(size, 30);
     d.style.width = d.style.height = size + 'px';
     d.style.left = a.left + a.width / 2 - size / 2 + 'px';
@@ -434,7 +491,10 @@ function fly(from, to, n, size) {
         { transform: `translate(${dx}px, ${dy}px) rotate(360deg) scale(${end / size})` },
       ],
       { duration: 480, delay: i * 70, easing: 'ease-in-out', fill: 'both' },
-    ).onfinish = () => d.remove();
+    ).onfinish = () => {
+      skins?.chipLands(d);
+      d.remove();
+    };
   });
 }
 const scoreText = (c) => {
@@ -535,6 +595,7 @@ function drawSeat(T, v, i, stale) {
             : h.st === 'bj' && c.length === 2
               ? RES.bj
               : '';
+    if (tag === RES.bj && res.textContent !== tag && !stale(i, j)) skins?.skinWin();
     res.textContent = tag;
     res.className = shown && h.res ? h.res : bust ? 'bust' : tag ? 'bj' : '';
   }
@@ -545,14 +606,15 @@ function drawSeat(T, v, i, stale) {
     spot = box.querySelector('.bjbet'),
     was = B.bets[i];
   spot.classList.toggle('picking', picking && bet > 0);
-  pile(spot, bet);
+  const look = chipsBy(p);
+  pile(spot, bet, look);
   B.bets[i] = { id: p?.id, n: placed, round: T.round, paid: T.ph === 'end' && v.done };
   if (was && was.id === p?.id && p) {
     const seat = box.querySelector('.bjplate'),
       house = $('bjdealer');
-    if (placed > was.n && (!mine || was.n)) fly(seat, spot, placed - was.n, 30);
+    if (placed > was.n && (!mine || was.n)) fly(seat, spot, placed - was.n, 30, look);
     if (B.bets[i].paid && !was.paid && was.round === T.round && p.net)
-      p.net > 0 ? fly(house, spot, p.net, 30) : fly(spot, house, -p.net, 30);
+      p.net > 0 ? fly(house, spot, p.net, 30, look) : fly(spot, house, -p.net, 30, look);
   }
   const plate = box.querySelector('.bjplate'),
     [name, cash, net] = plate.children;
@@ -659,7 +721,7 @@ function drawBar(T, v) {
     const chips = chipsFor(p.cash);
     row.classList.toggle('many', chips.length > 9);
     for (const c of chips) {
-      const x = el('button', 'chip c' + c, chipText(c));
+      const x = chipEl('button', '', c);
       x.setAttribute('aria-label', `Juntar ${euro(c)}`);
       x.disabled = b.busy || b.pick + c > p.cash;
       x.onclick = () => {
@@ -707,7 +769,13 @@ function gift(T) {
   const { from, to, n } = T.gift,
     seats = $('bjseats').children;
   if (!T.seats[from] || !T.seats[to]) return;
-  fly(seats[from].querySelector('.bjplate'), seats[to].querySelector('.bjplate'), n, 34);
+  fly(
+    seats[from].querySelector('.bjplate'),
+    seats[to].querySelector('.bjplate'),
+    n,
+    34,
+    chipsBy(T.seats[from]),
+  );
   if (T.seats[to].id === B.id) toast(`${nameOf(from)} deu-te ${euro(n)}!`);
   else if (T.seats[from].id === B.id) toast(`Deste ${euro(n)} a ${nameOf(to)}.`);
   else toast(`${nameOf(from)} deu ${euro(n)} a ${nameOf(to)}.`);
@@ -759,7 +827,7 @@ function askGive(to) {
           ok.textContent = n ? `Dar ${euro(n)}` : 'Escolhe as fichas';
         };
       for (const c of chipsFor(max)) {
-        const x = el('button', 'chip c' + c, chipText(c));
+        const x = chipEl('button', '', c);
         x.type = 'button';
         x.dataset.n = c;
         x.setAttribute('aria-label', `Juntar ${euro(c)}`);
@@ -822,6 +890,8 @@ function tick() {
   if (!b) return;
   if ($('blackjack').hidden) return leave(b);
   if (Date.now() - b.beat > BEAT) beat(b);
+  dress(b);
+  skins?.skinTick();
   const T = b.T;
   if (!T || !b.loaded || !b.ok) return;
   const me = seatOf(b),
@@ -839,9 +909,11 @@ function tick() {
       toast('A tua cadeira foi ocupada. Escolhe outra.');
     }
   }
-  if (me && !me.left && myName() && me.name !== myName() && !b.moving) {
+  const myChip = wearing('chip'),
+    changed = me && ((myName() && me.name !== myName()) || (me.chip || BASE.chip) !== myChip);
+  if (changed && !me.left && !b.moving) {
     b.moving = true;
-    commit((t) => act(t, b.id, { t: 'name', name: myName() }, now())).then(
+    commit((t) => act(t, b.id, { t: 'name', name: myName() || me.name, chip: myChip }, now())).then(
       () => (b.moving = false),
     );
   }

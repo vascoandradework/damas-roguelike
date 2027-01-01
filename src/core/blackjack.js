@@ -289,14 +289,17 @@ const money = (x) => (Number.isFinite(x) && x >= 0 && x <= MAX ? Math.round(x * 
 export function act(s, id, a, now, gone = () => false) {
   const i = s.seats.findIndex((p) => p?.id === id),
     p = s.seats[i];
-  const name = String(a.name || '').slice(0, 16);
+  const name = String(a.name || '').slice(0, 16),
+    // as fichas equipadas: é o único cosmético que os outros jogadores veem
+    chip = a.chip ? { chip: String(a.chip).slice(0, 16) } : {},
+    same = (x) => x.name === name && (!a.chip || x.chip === chip.chip);
   if (a.t === 'sit') {
     if (p) {
-      if (!p.left && p.name === name) return null;
+      if (!p.left && same(p)) return null;
       const n = quiet(s);
       // enquanto esteve fora pode ter ganho dinheiro noutros jogos
       const cash = p.left && a.cash ? Math.max(p.cash, money(a.cash)) : p.cash;
-      Object.assign(n.seats[i], { left: false, name, cash });
+      Object.assign(n.seats[i], { left: false, name, cash, ...chip });
       return n;
     }
     let n = quiet(s);
@@ -307,7 +310,17 @@ export function act(s, id, a, now, gone = () => false) {
     }
     const k = freeSeat(n, now, gone, a.i);
     if (k < 0) return null;
-    n.seats[k] = { id, name, cash: money(a.cash), bet: 0, hands: [], ins: 0, idle: 0, t: now };
+    n.seats[k] = {
+      id,
+      name,
+      cash: money(a.cash),
+      bet: 0,
+      hands: [],
+      ins: 0,
+      idle: 0,
+      t: now,
+      ...chip,
+    };
     return n;
   }
   if (!p) return null;
@@ -320,9 +333,9 @@ export function act(s, id, a, now, gone = () => false) {
     return n;
   }
   if (a.t === 'name') {
-    if (p.name === name) return null;
+    if (same(p)) return null;
     const n = quiet(s);
-    n.seats[i].name = name;
+    Object.assign(n.seats[i], { name, ...chip });
     return n;
   }
   if (a.t === 'leave') {

@@ -20,13 +20,14 @@ Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
 | `styles/base/` | layout, cartas, animações |
 | `styles/tema/` | aspeto "Taverna", um ficheiro por área |
 | `src/main.js` | ponto de entrada: importa e arranca os módulos |
-| `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades; pensam num worker), 4 jogadores, xadrez, blackjack e estado partilhado |
+| `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades, `shop.js` os preços e as chances da loja; pensam num worker), 4 jogadores, xadrez, blackjack e estado partilhado |
 | `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores, xadrez, blackjack (uma só mesa, em `salas/_blackjack`) |
+| `src/skins/` | loja, loot boxes e o desenho dos cosméticos (`shaders.js` tem os nomes, ranks e desenhos; `dealers/` os dealers em 3D) |
 | `src/ui/` | desenho do tabuleiro, efeitos, painéis |
 | `src/online/` | salas, ao vivo, contas, leaderboard (Firebase) |
 | `database.rules.json` | regras da base de dados; ao mudá-las, cola-as na consola do Firebase |
 | `src/art/`, `src/audio/` | ilustrações SVG e som |
-| `assets/` | fontes e sons |
+| `assets/` | fontes, sons, imagens dos dealers e `three.js` (feito com `esbuild --bundle --minify --format=esm`, só com o que se usa) |
 
 A ordem dos `<link>` no `index.html` conta (os de baixo sobrepõem-se).
 

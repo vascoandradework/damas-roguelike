@@ -1,0 +1,123 @@
+/* ===== cosméticos na mesa de blackjack ===== */
+/* as chamas da mesa não podem alargar a página; só nos dois é que o body corta mesmo */
+html:has(body.inbj),
+body.inbj {
+  overflow-x: clip;
+}
+#bjbg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+#bjcloth,
+#bjfx {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+/* o brilho da mesa desfaz-se antes de chegar à beira da tela */
+#bjcloth {
+  mask:
+    linear-gradient(#0000, #000 7%, #000 93%, #0000) intersect,
+    linear-gradient(90deg, #0000, #000 7%, #000 93%, #0000);
+}
+body.inbj.bjskin-bg #bjbg,
+.bjskin-table #bjcloth,
+#bjfx {
+  display: block;
+}
+/* a mesa pintada substitui o pano; o texto fica com a cor dela */
+.bjskin-table #bjfelt {
+  border-color: #0000;
+  background: none;
+  box-shadow: none;
+}
+.bjskin-table #bjfelt::after {
+  display: none;
+}
+.bjskin-table #bjfelt text {
+  fill: var(--ink);
+  opacity: 0.95;
+  paint-order: stroke;
+  stroke: #0005;
+  stroke-width: 3px;
+}
+.bjskin-table #bjfelt small {
+  color: var(--ink);
+  opacity: 1;
+}
+/* com outro fundo, o texto solto precisa de contraste */
+.bjskin-bg :is(#bjbar p, #bjeyes:not(:empty)) {
+  padding: 6px 14px;
+  border-radius: 9px;
+  background: #120a06cc;
+}
+/* fichas pintadas */
+.chip.dressed {
+  position: relative;
+  color: #0000;
+  text-shadow: none;
+  background: none;
+  box-shadow: none;
+}
+.chip.dressed canvas {
+  position: absolute;
+  inset: -26%;
+  width: 152%;
+  height: 152%;
+  pointer-events: none;
+}
+.bjpile .chip.dressed canvas {
+  inset: -2.5%;
+  width: 105%;
+  height: 105%;
+}
+/* dealer da loja: a imagem dele enquanto o 3D não chega, ou se não der */
+#bjdealer.dressed svg,
+.d3 #bjdealer img {
+  display: none;
+}
+#bjdealer img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50%;
+  height: 100%;
+}
+.d3.guest {
+  --size: 26cqw;
+}
+.bjc.held {
+  visibility: hidden;
+}
+.bjc.landed.deal {
+  animation: bjland 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes bjland {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .d3.guest {
+    --size: 212px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .d3.guest {
+    --size: 22.7cqw;
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) and (orientation: portrait) {
+  .d3.guest {
+    --size: 164px;
+  }
+}
+/* as cadeiras livres têm de se ver em cima de qualquer mesa */
+.bjskin-table .free .bjplate {
+  opacity: 0.85;
+  background: #120a0699;
+}

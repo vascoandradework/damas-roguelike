@@ -14,7 +14,13 @@ const FIREBASE_CONFIG = window.DAMAS_AUTH || {
   projectId: 'damas-roguelike',
 };
 const USERS = 'https://damas-roguelike-default-rtdb.europe-west1.firebasedatabase.app/users/';
-const PKEYS = ['damas-save', 'damas-unlocks2', 'damas-progress', 'damas-blackjack'];
+const PKEYS = [
+  'damas-save',
+  'damas-unlocks2',
+  'damas-progress',
+  'damas-blackjack',
+  'damas-cosmeticos',
+];
 export const ls = {
   get: (k) => {
     try {

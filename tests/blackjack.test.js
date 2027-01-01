@@ -313,3 +313,11 @@ test('a contagem só muda com cartas já viradas e recomeça ao baralhar', () =>
   }
   assert.ok(mixed > 1);
 });
+
+test('as fichas equipadas vão com o lugar, para todos as verem', () => {
+  let s = act(newTable(), 'a', { t: 'sit', name: 'a', chip: 'cobre' }, 0);
+  assert.equal(s.seats[0].chip, 'cobre');
+  assert.equal(act(s, 'a', { t: 'name', name: 'a', chip: 'cobre' }, 0), null);
+  s = act(s, 'a', { t: 'name', name: 'a', chip: 'gelo' }, 0);
+  assert.equal(readTable(JSON.stringify(s)).seats[0].chip, 'gelo');
+});

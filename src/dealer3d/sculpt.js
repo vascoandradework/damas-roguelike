@@ -57,6 +57,11 @@ export function sculpt(f, lim, step, tint, sx = 1) {
   jobs.push(carve(g, f, lim, step * coarse, tint, sx));
   return g;
 }
+// mexer numa malha que ainda pode estar por encher
+export function shaped(g, fn) {
+  if (g.index) return fn(g);
+  jobs.push({ next: () => (fn(g), { done: true }) });
+}
 function* carve(g, f, lim, step, tint, sx) {
   const nx = Math.ceil((lim[3] - lim[0]) / step) + 1,
     ny = Math.ceil((lim[4] - lim[1]) / step) + 1,
