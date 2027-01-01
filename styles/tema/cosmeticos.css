@@ -71,6 +71,7 @@ body.inbj.bjskin-bg #bjbg,
   pointer-events: none;
 }
 .bjpile .chip.dressed canvas {
+  border-radius: 50%;
   inset: -2.5%;
   width: 105%;
   height: 105%;

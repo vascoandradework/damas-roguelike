@@ -77,7 +77,8 @@ function prog(it) {
       return null;
     }
     p.u = {};
-    for (const k of [...'RCATEKO', 'N', 'HH', 'QQ', 'TS']) p.u[k] = gl.getUniformLocation(p.h, k);
+    for (const k of [...'RCATEKO', 'N', 'NS', 'HH', 'QQ', 'TS'])
+      p.u[k] = gl.getUniformLocation(p.h, k);
   }
   return p;
 }
@@ -87,12 +88,23 @@ function numTex(v) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#fff';
+  const s = chipText(v),
+    font = (n) => (g.font = `400 ${n}px Gloock,Georgia,serif`);
+  g.fillRect(0, 0, 128, 128);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const s = chipText(v);
-  g.font = `400 ${[84, 70, 54, 42][s.length - 1]}px Gloock,Georgia,serif`;
-  g.fillText(s, 64, 68);
+  g.lineJoin = 'round';
+  // o maior que couber; as letras são finas, por isso engrossam-se
+  font(80);
+  font(80 * min(1, 98 / g.measureText(s).width));
+  const ink = (color, width) => {
+    g.fillStyle = g.strokeStyle = color;
+    g.lineWidth = width;
+    g.strokeText(s, 64, 68);
+    g.fillText(s, 64, 68);
+  };
+  ink('#0f0', 15);
+  ink('#ff0', 3);
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -138,6 +150,7 @@ export function draw(ctx, it, x, y, w, h, o) {
   if (it.kind === 'chip') {
     gl.uniform3fv(p.u.K, VALUES[o.v] || VALUES[100]);
     gl.uniform3fv(p.u.O, o.tilt);
+    gl.uniform1f(p.u.NS, o.n || 1.15);
     gl.bindTexture(gl.TEXTURE_2D, numTex(o.v || 100));
   }
   gl.drawArrays(gl.TRIANGLES, 0, 3);

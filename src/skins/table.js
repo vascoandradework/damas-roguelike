@@ -98,7 +98,14 @@ function paintChips() {
       ? [-0.2, 0, 0]
       : [-0.3 + 0.1 * Math.sin(t * 1.1 + w), 0.28 * Math.sin(t * 0.8 + w), 0];
     // nas pilhas as fichas são pequenas: só a ficha, sem o brilho que taparia a do lado
-    const o = { t: t + w, a: S / (small ? 2.1 : 2 * FULL), v, tilt, s: small ? 1.5 : 1 };
+    const o = {
+      t: t + w,
+      a: S / (small ? 2.1 : 2 * FULL),
+      v,
+      tilt,
+      s: small ? 1.5 : 1,
+      n: small ? 1.45 : 1.2,
+    };
     if (!draw(face.getContext('2d'), it, 0, 0, S, S, o)) continue;
     for (const c of list) {
       if (c.width !== S) c.width = c.height = S;
