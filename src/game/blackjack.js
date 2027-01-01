@@ -17,6 +17,7 @@ import {
   total,
 } from '../core/blackjack.js';
 import { croupier } from '../art/croupier.js';
+import { dealerGives, dealerShuffles, dealerTick, dealerTurns } from './dealer.js';
 import { menu, show } from './screens.js';
 import { euro, setWallet, wallet } from './wallet.js';
 import { $, el, every, pause } from '../ui/ui.js';
@@ -365,9 +366,11 @@ function putCards(box, cards, hole, key, quick) {
     e.dataset.c = want[i];
     box.append(e);
     if (quick || calm()) continue;
-    if (flip && i === same) e.classList.add('flip');
-    else {
-      const a = $('bjshoe').getBoundingClientRect(),
+    if (flip && i === same) {
+      e.classList.add('flip');
+      dealerTurns();
+    } else {
+      const a = dealerGives(e) || $('bjshoe').getBoundingClientRect(),
         b = e.getBoundingClientRect();
       e.style.setProperty('--dx', `${a.left - b.left}px`);
       e.style.setProperty('--dy', `${a.top - b.top}px`);
@@ -800,6 +803,7 @@ function shuffleShow(t) {
   if (!box.hidden) return;
   box.hidden = false;
   $('bjdealer').classList.add('shuffling');
+  dealerShuffles();
   // um monte de cada baralho; as cartas vão caindo à vez para o meio, duas vezes, e no fim juntam-se
   const n = 26;
   for (let i = 0; i < n; i++) {
@@ -858,6 +862,7 @@ function tick() {
   } else b.due = 0;
   draw();
   timer(T);
+  dealerTick(T.ph === 'play' ? (T.turn[0] < 3 ? -1 : 1) : null);
 }
 function timer(T) {
   const full = { bet: BET_MS, ins: INS_MS, play: TURN_MS, end: END_MS }[T.ph],
