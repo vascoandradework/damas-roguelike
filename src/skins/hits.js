@@ -12,22 +12,25 @@ const back = (x) => {
   },
   pick = (a) => a[(random() * a.length) | 0];
 const COL = ['#a08d74', '#d8d2c6', '#4f9bff', '#f7bd2f', '#ff3f4f'];
-const cuts = {},
-  cut = (id) => {
-    if (!cuts[id]) {
-      cuts[id] = new Image();
-      cuts[id].src = `assets/skins/cut/${id}.webp`;
+// dealers e fidgets têm imagens prontas; o resto pinta-se na hora
+const PICS = { dealer: (id) => `cut/${id}.webp`, toy: (id) => `toy/${id}.jpg` },
+  cuts = {},
+  cut = (it) => {
+    const k = PICS[it.kind](it.id);
+    if (!cuts[k]) {
+      cuts[k] = new Image();
+      cuts[k].src = 'assets/skins/' + k;
     }
-    return cuts[id];
+    return cuts[k];
   };
-const SH = { dealer: [1.11, 1], chip: [1, 1], table: [1.75, 1], bg: [1.6, 0.9] };
+const SH = { dealer: [1.11, 1], chip: [1, 1], table: [1.75, 1], bg: [1.6, 0.9], toy: [1.43, 1] };
 const snaps = {},
   scratch = document.createElement('canvas');
 function snap(it) {
   const k = it.kind + it.id;
   if (snaps[k]) return snaps[k];
-  if (it.kind === 'dealer') {
-    const i = cut(it.id);
+  if (PICS[it.kind]) {
+    const i = cut(it);
     return i.complete && i.naturalWidth ? (snaps[k] = i) : null;
   }
   const c = document.createElement('canvas'),
@@ -38,7 +41,7 @@ function snap(it) {
 }
 export const ready = async (kind) => {
   const l = KINDS[kind][1].filter((i) => i.rank);
-  l.forEach((i) => (i.kind === 'dealer' ? cut(i.id) : warm(i)));
+  l.forEach((i) => (PICS[i.kind] ? cut(i) : warm(i)));
   for (let i = 0; i < 60 && l.some((x) => !snap(x)); i++)
     await new Promise((r) => setTimeout(r, 50));
 };
@@ -48,14 +51,14 @@ function item(g, it, x, y, s, t, live) {
     w = s * a,
     h = s * b;
   let im = snap(it);
-  if (live && it.kind !== 'dealer') {
+  if (live && !PICS[it.kind]) {
     const q = min(900, w * 1.1);
     scratch.width = q;
     scratch.height = (q * b) / a;
     if (tile(scratch, it, t + 5)) im = scratch;
   }
   if (!im) return;
-  if (it.kind === 'bg') {
+  if (it.kind === 'bg' || it.kind === 'toy') {
     g.save();
     g.fillStyle = '#e8c160';
     g.beginPath();
@@ -443,7 +446,7 @@ export class Show {
       y + sin(this.t * 1.8) * m * 0.008,
       s,
       this.t,
-      !this.small || this.it.kind !== 'dealer',
+      !this.small || !PICS[this.it.kind],
     );
   }
 

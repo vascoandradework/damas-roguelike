@@ -29,8 +29,12 @@ const $ = (s, r = document) => r.querySelector(s),
 const screen = $('#loja'),
   root = $('#lojabox');
 const pct = (n) => n.toLocaleString('pt-PT') + '%';
-const ONE = { dealer: 'Dealer', chip: 'Ficha', table: 'Mesa', bg: 'Fundo' },
-  MANY = { dealer: 'dealers', chip: 'fichas', table: 'mesas', bg: 'fundos' };
+const ONE = { dealer: 'Dealer', chip: 'Ficha', table: 'Mesa', bg: 'Fundo', toy: 'Fidget' },
+  MANY = { dealer: 'dealers', chip: 'fichas', table: 'mesas', bg: 'fundos', toy: 'fidgets' };
+const SEEN = {
+  chip: 'Toda a gente na mesa vê as tuas fichas.',
+  toy: 'Toda a gente na mesa o vê.',
+};
 const S = { kind: 'box', mode: 'loja' };
 
 // ---- desenhar só o que se vê ----
@@ -173,6 +177,36 @@ async function play(kind) {
   };
 }
 
+// ---- fidgets: experimentam-se com o rato ou o dedo em cima da pré-visualização ----
+let toys;
+async function loadToys() {
+  try {
+    toys ||= import('./fidgets/stage.js');
+    const { Preview } = await toys;
+    if (scene.toy) return;
+    scene.toy = new Preview();
+    if (scene.mode === 'toy') scene.toy.set(scene.eq.toy, scene.eq.chip.id);
+  } catch (e) {
+    console.error(e);
+    toys = null;
+  }
+}
+for (const [name, c] of [
+  ['pointerdown', 'd'],
+  ['pointermove', 'm'],
+  ['pointerup', 'u'],
+  ['pointercancel', 'u'],
+])
+  cv.addEventListener(name, (e) => {
+    if (!cv.classList.contains('play') || !scene.toy || e.button > 0) return;
+    if (c === 'd') {
+      e.preventDefault();
+      cv.setPointerCapture(e.pointerId);
+    }
+    const r = cv.getBoundingClientRect();
+    scene.toy.touch(c, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  });
+
 // ---- a loja ----
 const ACTS = {
   dealer: [
@@ -189,10 +223,11 @@ const ACTS = {
     ['Só o fundo', () => (scene.mode = scene.mode === 'solo' ? 'bg' : 'solo')],
     ['Fazer blackjack', () => scene.win()],
   ],
+  toy: [['Ver a mexer', () => scene.toy?.again()]],
 };
 const art = (it) =>
-  it.kind === 'dealer'
-    ? `<img class="art" src="assets/skins/thumb/${it.id}.jpg" alt="" loading="lazy">`
+  it.kind === 'dealer' || it.kind === 'toy'
+    ? `<img class="art" src="assets/skins/${it.kind === 'toy' ? 'toy' : 'thumb'}/${it.id}.jpg" alt="" loading="lazy">`
     : `<canvas class="art" data-t="${keyOf(it)}"></canvas>`;
 function adopt() {
   $$('canvas[data-t]', root).forEach((c, i) => {
@@ -278,7 +313,7 @@ function paintItems(kind, own) {
     `<div class="list"><div class="hero"><div class="view"><p class="wait">O dealer está a chegar…</p></div>
       <div class="detail"><div class="info" aria-live="polite"></div><div class="buyrow"></div><div class="acts">${ACTS[kind].map(([n], i) => `<button class="act" data-act="${i}">${n}</button>`).join('')}</div></div></div>
       ${flat.map((i) => `<button class="it r${i.rank}" data-i="${i.id}">${art(i)}<span class="nm">${i.name}</span><small></small></button>`).join('')}</div>
-    ${own && flat.length === 1 ? `<p class="none">Ainda só tens ${kind === 'bg' ? 'o de origem' : kind === 'dealer' ? 'o dealer de origem' : 'a de origem'}. Há mais na loja.</p>` : ''}`,
+    ${own && flat.length === 1 ? `<p class="none">${kind === 'toy' ? 'Ainda não tens nenhum fidget' : `Ainda só tens ${kind === 'bg' ? 'o de origem' : kind === 'dealer' ? 'o dealer de origem' : 'a de origem'}`}. Há mais na loja.</p>` : ''}`,
   );
   $('.view', root).prepend(cv);
   adopt();
@@ -293,14 +328,16 @@ function paintItems(kind, own) {
   };
   const look = (it) => {
     now = it;
+    if (kind === 'toy') loadToys();
     scene.set(kind, it);
+    cv.classList.toggle('play', kind === 'toy' && it.rank > 0);
     cv.setAttribute('aria-label', `${ONE[kind]} ${it.name} em jogo`);
     root.dataset.r = it.rank;
     $('.info', root).innerHTML = about(it);
     const have = has(bag(), it),
       short = have ? 0 : PRICE[it.rank] - wallet();
     $('.buyrow', root).innerHTML =
-      `<button class="cta" ${worn(it) || short > 0 ? 'disabled' : ''}>${worn(it) ? 'Equipado' : have ? 'Equipar' : `Comprar por ${euro(PRICE[it.rank])}`}</button>${own && shared.devOn && it.id !== BASE[kind] ? '<button class="rm" data-rm>🛠 Remover</button>' : ''}<span>${have ? (kind === 'chip' ? 'Toda a gente na mesa vê as tuas fichas.' : 'Só tu vês o que equipas.') : short > 0 ? `Faltam-te ${euro(short)}.` : ''}</span>`;
+      `<button class="cta" ${worn(it) || short > 0 ? 'disabled' : ''}>${worn(it) ? 'Equipado' : have ? 'Equipar' : `Comprar por ${euro(PRICE[it.rank])}`}</button>${own && shared.devOn && it.id !== BASE[kind] ? '<button class="rm" data-rm>🛠 Remover</button>' : ''}<span>${have ? SEEN[kind] || 'Só tu vês o que equipas.' : short > 0 ? `Faltam-te ${euro(short)}.` : ''}</span>`;
   };
   // passar por cima mostra; clicar fixa
   const go = (it, ms) => {
@@ -370,7 +407,7 @@ export function openShop(mode) {
   if (warmed) return;
   warmed = true;
   // prepara os desenhos todos aos poucos, para a pré-visualização ser imediata
-  const q = KEYS.slice(1).flatMap((k) => KINDS[k][1]);
+  const q = ['chip', 'table', 'bg'].flatMap((k) => KINDS[k][1]);
   const prep = () => {
     const it = q.shift();
     if (!it) return;
