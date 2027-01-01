@@ -539,39 +539,47 @@ export function stage(canvas, { quality = 1, bare = false } = {}) {
     next = 1.2 + Math.random() * 2;
   };
 
-  // as formas enchem-se aos poucos para a página não parar; devolve false se entretanto escolheram outro
+  // as formas enchem-se aos poucos para a página não parar
+  async function build(d) {
+    const w = d.make(),
+      g = new THREE.Group(),
+      nk = new THREE.Group();
+    nk.add(w.head.g);
+    w.head.g.position.set(0, 1.0, 0.22);
+    nk.position.set(0, 2.42, -0.02);
+    w.neck = nk;
+    w.root = g;
+    g.add(w.body, nk);
+    w.limbs = new THREE.Group();
+    for (const a of w.arms) w.limbs.add(a.upper, a.fore, a.hand.g);
+    if (w.extra) for (const h of w.extra) w.limbs.add(h.g);
+    if (w.things) w.limbs.add(w.things);
+    w.world ||= new THREE.Group();
+    await finish();
+    only(w, false);
+    S.add(w.world, w.limbs);
+    body.add(g);
+    return w;
+  }
+  const only = (w, on) => (w.root.visible = w.limbs.visible = w.world.visible = on);
+  // devolve false se entretanto escolheram outro
   let wish;
   async function pick(id) {
     const d = (wish = DEALERS.find((x) => x.id === id) || DEALERS[0]);
-    if (!people[d.id]) {
-      const w = d.make(),
-        g = new THREE.Group(),
-        nk = new THREE.Group();
-      nk.add(w.head.g);
-      w.head.g.position.set(0, 1.0, 0.22);
-      nk.position.set(0, 2.42, -0.02);
-      w.neck = nk;
-      w.root = g;
-      g.add(w.body, nk);
-      w.limbs = new THREE.Group();
-      for (const a of w.arms) w.limbs.add(a.upper, a.fore, a.hand.g);
-      if (w.extra) for (const h of w.extra) w.limbs.add(h.g);
-      if (w.things) w.limbs.add(w.things);
-      w.world ||= new THREE.Group();
-      await finish();
-      if (wish !== d) return false;
-      S.add(w.world);
-      people[d.id] = w;
-      body.add(g);
-      S.add(w.limbs);
+    // guarda-se a promessa: pedir o mesmo duas vezes seguidas não pode pôr dois em cena
+    people[d.id] ||= build(d);
+    let w;
+    try {
+      w = await people[d.id];
+    } catch (e) {
+      delete people[d.id];
+      throw e;
     }
+    if (wish !== d) return false;
+    if (who) only(who, false);
     def = d;
-    who = people[def.id];
-    for (const k in people)
-      people[k].root.visible =
-        people[k].limbs.visible =
-        people[k].world.visible =
-          people[k] === who;
+    who = w;
+    only(who, true);
     clear();
     X.yaw = X.add.headYaw = 0;
     dust.material.color.set(def.glow || '#8fe6ff');
