@@ -349,14 +349,8 @@ function replay(p, now) {
     const [, c, sx, sy] = p.queue.shift(),
       { x, y } = turned({ x: sx, y: sy });
     let w = world(x, y);
-    if (H.board && !HAND.includes(p.toy)) {
-      // cai na mesma casa; o traço da varinha não roda, para se ler dos dois lados
-      if (c === 'd') p.start = { x, y };
-      else if (p.toy === 'varinha' && p.start) {
-        const s = p.size.f === !!H.flip ? 1 : -1;
-        w = world(p.start.x + (x - p.start.x) * s, p.start.y + (y - p.start.y) * s);
-      }
-    } else if (HAND.includes(p.toy)) {
+    // num tabuleiro cada ponto cai na mesma casa dos dois lados, mesmo com ele virado
+    if (HAND.includes(p.toy)) {
       // na mão conta o sítio do brinquedo onde ele tocou, e não o da mesa
       const s = p.it.spot(),
         k = H.board && p.size.f !== !!H.flip ? -1 : 1,
@@ -365,7 +359,7 @@ function replay(p, now) {
       if (!p.grab) continue;
       w = { x: s.x + (u.x - p.grab.x) * 0.6, y: s.y + (u.y - p.grab.y) * 0.6 };
     } else if (c === 'd') p.start = { x, y, w };
-    else if (c !== 'h' && p.start) {
+    else if (!H.board && c !== 'h' && p.start) {
       const d = p.start;
       w = {
         x: d.w.x + (x - d.x) * 2 * p.size.w * p.fit,
