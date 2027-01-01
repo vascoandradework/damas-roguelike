@@ -1,14 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  START,
-  act,
-  advance,
-  moves,
-  newTable,
-  readTable,
-  total,
-} from '../src/core/blackjack.js';
+import { START, act, advance, moves, newTable, readTable, total } from '../src/core/blackjack.js';
 
 const A = 0,
   TEN = 9,
@@ -41,7 +33,16 @@ test('o ás vale 11 ou 1 e as figuras valem 10', () => {
 
 test('pagamentos: blackjack 3 para 2, vitória a dobrar, empate devolve, dealer com 17 para', () => {
   // dealer 10 + 7 = 17
-  const s = table([[K, 8], [A, K], [K, 6], [K, 5]], TEN, { shoe: [6] });
+  const s = table(
+    [
+      [K, 8],
+      [A, K],
+      [K, 6],
+      [K, 5],
+    ],
+    TEN,
+    { shoe: [6] },
+  );
   s.turn = [0, 0];
   let n = go(s, 'stand');
   n = go(n, 'stand', 'p2');
@@ -87,7 +88,14 @@ test('ases divididos recebem uma carta e 21 não é blackjack', () => {
 });
 
 test('seguro paga 2 para 1 quando o dealer tem blackjack', () => {
-  const s = table([[K, 8], [A, K]], A, { shoe: [K], nb: false });
+  const s = table(
+    [
+      [K, 8],
+      [A, K],
+    ],
+    A,
+    { shoe: [K], nb: false },
+  );
   s.ph = 'ins';
   let n = act(s, 'p0', { t: 'ins', yes: true }, 0);
   n = act(n, 'p1', { t: 'ins', yes: false }, 0);
@@ -97,7 +105,13 @@ test('seguro paga 2 para 1 quando o dealer tem blackjack', () => {
 });
 
 test('um toque repetido não pede duas cartas e só joga quem tem a vez', () => {
-  const s = table([[1, 2], [1, 2]], 5),
+  const s = table(
+      [
+        [1, 2],
+        [1, 2],
+      ],
+      5,
+    ),
     a = { t: 'hit', h: 0, k: 2 };
   assert.equal(act(s, 'p1', a, 0), null);
   const n = act(s, 'p0', a, 0);
@@ -145,9 +159,28 @@ test('quem fica a 0 continua a 0, sem perder o lugar nem fazer esperar, e pode r
   assert.equal(act(n, 'b', { ...gift, key: 'k2', n: 1000 }, 0), null);
   assert.equal(act(n, 'b', { ...gift, key: 'k2', n: -5 }, 0), null);
   assert.equal(act(n, 'b', { ...gift, key: 'k2', to: 'b' }, 0), null);
-  assert.equal(act(n, 'b', { ...gift, key: 'k2' }, 0, (id) => id === 'a'), null);
+  assert.equal(
+    act(n, 'b', { ...gift, key: 'k2' }, 0, (id) => id === 'a'),
+    null,
+  );
   // voltar à mesa com 0 não dá 100
   assert.equal(act(newTable(), 'a', { t: 'sit', cash: 0 }, 0).seats[0].cash, 0);
+});
+
+test('quem saiu a meio e ganhou dinheiro noutro jogo volta com ele', () => {
+  const s = act(
+    table(
+      [
+        [K, 8],
+        [K, 7],
+      ],
+      5,
+    ),
+    'p1',
+    { t: 'leave' },
+    0,
+  );
+  assert.equal(act(s, 'p1', { t: 'sit', cash: 590 }, 0).seats[1].cash, 590);
 });
 
 test('mesa estragada é recusada', () => {
@@ -175,7 +208,13 @@ test('milhares de rondas: nunca mais de 2 cartas iguais, gasta os 2 baralhos tod
     } else if (s.ph === 'play') {
       const m = moves(s, s.seats[s.turn[0]].id),
         h = s.seats[s.turn[0]].hands[s.turn[1]],
-        t = m.split ? 'split' : m.double && step % 3 === 0 ? 'double' : total(h.c).n < 17 ? 'hit' : 'stand';
+        t = m.split
+          ? 'split'
+          : m.double && step % 3 === 0
+            ? 'double'
+            : total(h.c).n < 17
+              ? 'hit'
+              : 'stand';
       n = act(s, s.seats[s.turn[0]].id, { t, h: s.turn[1], k: h.c.length }, now);
     } else n = advance(s, (now = s.until));
     assert.ok(n, `parou em ${s.ph}`);

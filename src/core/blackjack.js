@@ -265,7 +265,9 @@ export function act(s, id, a, now, gone = () => false) {
     if (p) {
       if (!p.left && p.name === name) return null;
       const n = quiet(s);
-      Object.assign(n.seats[i], { left: false, name });
+      // enquanto esteve fora pode ter ganho dinheiro noutros jogos
+      const cash = p.left && a.cash ? Math.max(p.cash, money(a.cash)) : p.cash;
+      Object.assign(n.seats[i], { left: false, name, cash });
       return n;
     }
     let n = quiet(s);

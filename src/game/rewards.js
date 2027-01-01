@@ -1,3 +1,4 @@
+import { bossPay, euro } from './wallet.js';
 import { shared } from '../core/state.js';
 import { BOSSES, LIFE_PRICE, PRICE, maxLives, shopPrice } from './config.js';
 import { CARDS, COST, idOf, isMythic, poolNames } from '../core/cards.js';
@@ -202,7 +203,7 @@ export function prep(i) {
   $('pname').textContent = b.name;
   $('pdesc').textContent = `${b.style}. ${b.desc} Começa com ${manaFor(i)} de mana.`;
   $('preward').textContent =
-    `Recompensa: ${coinsFor(i)} moedas e ${shared.nodeId && nodeAt(shared.nodeId).buff ? '✨ 1 BUFF para uma carta tua' : b.final ? '👑 1 de 3 cartas novas, com buffs' : '1 carta do estilo dele'}. Se perderes, perdes 1 vida.`;
+    `Recompensa: ${coinsFor(i)} moedas, ${euro(bossPay(b))} para o blackjack e ${shared.nodeId && nodeAt(shared.nodeId).buff ? '✨ 1 BUFF para uma carta tua' : b.final ? '👑 1 de 3 cartas novas, com buffs' : '1 carta do estilo dele'}. Se perderes, perdes 1 vida.`;
   $('pface').innerHTML = shared.ART(b.icon);
   $('pboss').innerHTML = '';
   for (const n of b.deck) {

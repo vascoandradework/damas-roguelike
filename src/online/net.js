@@ -446,7 +446,7 @@ export function init() {
   }, 250);
   $('duel').onclick = () => modes('powers');
   $('classic').onclick = () => modes('classic');
-  $('vsbot').onclick = () => askBot(againstBot);
+  $('vsbot').onclick = () => askBot(againstBot, shared.classic);
   const againstBot = (level) => {
     if (shared.classic) return classicGame(true, level);
     const all = CARDS.map((c) => c[0]),

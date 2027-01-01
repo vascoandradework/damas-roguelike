@@ -6,7 +6,6 @@ import {
   INS_MS,
   SEATS,
   SHUFFLE_MS,
-  START,
   TURN_MS,
   act,
   advance,
@@ -17,9 +16,10 @@ import {
 } from '../core/blackjack.js';
 import { croupier } from '../art/croupier.js';
 import { menu, show } from './screens.js';
+import { euro, setWallet, wallet } from './wallet.js';
 import { $, el, every, pause } from '../ui/ui.js';
 import { calm } from '../ui/fx.js';
-import { ls, toast } from '../online/account.js';
+import { toast } from '../online/account.js';
 import { code, invite, roomURL } from '../online/net.js';
 
 /* Blackjack: uma só mesa para toda a gente, guardada em salas/_blackjack.
@@ -28,7 +28,7 @@ import { code, invite, roomURL } from '../online/net.js';
 const ROOM = '_blackjack',
   BEAT = 10000,
   GONE = 32000,
-  WALLET = 'damas-blackjack',
+  SEAT = 'damas-blackjack',
   FACES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'],
   SUITS = ['♠', '♥', '♦', '♣'],
   RES = {
@@ -41,25 +41,19 @@ const ROOM = '_blackjack',
 let B = null, // a mesa aberta neste browser
   offset = 0;
 const now = () => Date.now() + offset;
-const euro = (n) =>
-  (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',')).replace(
-    /\B(?=(\d{3})+(?!\d))/g,
-    ' ',
-  ) + ' €';
 const myName = () => (shared.profile?.name || '').slice(0, 16);
 const nameOf = (i) => B.T.seats[i].name || `Jogador ${i + 1}`;
 
 // o mesmo lugar depois de recarregar a página, mas outro em cada separador
 function myId() {
   try {
-    let id = sessionStorage.getItem(WALLET);
-    if (!id) sessionStorage.setItem(WALLET, (id = code(12)));
+    let id = sessionStorage.getItem(SEAT);
+    if (!id) sessionStorage.setItem(SEAT, (id = code(12)));
     return id;
   } catch {
     return code(12);
   }
 }
-const wallet = () => parseFloat(ls.get(WALLET) ?? START);
 
 // ---- rede ----
 async function call(path, method = 'GET', body, headers) {
@@ -80,7 +74,7 @@ function accept(b, T) {
   b.T = T;
   const me = seatOf(b);
   if (me) {
-    ls.set(WALLET, String(me.cash + (T.ph === 'bet' ? me.bet : 0)));
+    setWallet(me.cash + (T.ph === 'bet' ? me.bet : 0));
     if (T.ph === 'bet' && was?.ph === 'end' && me.cash < CHIPS[0]) toast('Ficaste sem dinheiro.');
   } else if (before?.idle > 2) {
     b.want = false;
@@ -500,7 +494,7 @@ function drawBar(T, v) {
   const text =
     kind === 'wait'
       ? T.ph === 'bet' && p.cash < CHIPS[0] && !p.bet
-        ? 'Estás sem dinheiro. Alguém na mesa pode dar-te algum.'
+        ? 'Estás sem dinheiro. Ganha a bots nas Damas Clássicas ou no Xadrez, ou vence bosses da campanha.'
         : T.ph === 'bet'
           ? `Apostaste ${euro(p.bet)}. À espera dos outros…`
           : !p.hands.length
