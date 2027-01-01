@@ -161,7 +161,9 @@ test('milhares de rondas: nunca mais de 2 cartas iguais, gasta os 2 baralhos tod
     ])
       count[c]++;
     assert.ok(count.every((x) => x <= 2));
-    const sh = n.evs.filter((e) => e.k === 's').length;
+    // responder ao seguro não mexe nas cartas: a mesa continua com a animação anterior
+    const same = JSON.stringify(n.evs) === JSON.stringify(s.evs),
+      sh = same ? 0 : n.evs.filter((e) => e.k === 's').length;
     // só baralha quando não sobra nenhuma (além da que o dealer tem tapada)
     if (sh && n.ph !== 'end') {
       const fresh = n.evs.slice(n.evs.findIndex((e) => e.k === 's')).filter((e) => e.k === 'c');
