@@ -1,6 +1,7 @@
 // A roleta das loot boxes: só mostra. O prémio (it) já vem sorteado. Tudo num canvas 2D; as caixas vêm de boxes.js.
 import { KINDS } from './shaders.js';
 import { tile, warm } from './engine.js';
+import { tile as corner, warm as prepare } from './tabuleiros/motor.js';
 import { drawBox } from './boxes.js';
 const { sin, cos, PI, min, max, abs, floor, random, hypot } = Math;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)),
@@ -23,7 +24,17 @@ const PICS = { dealer: (id) => `cut/${id}.webp`, toy: (id) => `toy/${id}.jpg` },
     }
     return cuts[k];
   };
-const SH = { dealer: [1.11, 1], chip: [1, 1], table: [1.75, 1], bg: [1.6, 0.9], toy: [1.43, 1] };
+const SH = {
+  dealer: [1.11, 1],
+  chip: [1, 1],
+  table: [1.75, 1],
+  bg: [1.6, 0.9],
+  toy: [1.43, 1],
+  damas: [1.6, 1],
+  xadrez: [1.5, 1],
+};
+const FRAMED = ['bg', 'toy', 'damas', 'xadrez'];
+const draw = (c, it, t) => (it.game ? corner(c, it, t) : tile(c, it, t));
 const snaps = {},
   scratch = document.createElement('canvas');
 function snap(it) {
@@ -37,11 +48,11 @@ function snap(it) {
     [a, b] = SH[it.kind];
   c.width = 260 * a;
   c.height = 260 * b;
-  return tile(c, it, 6.4) ? (snaps[k] = c) : null;
+  return draw(c, it, 6.4) ? (snaps[k] = c) : null;
 }
 export const ready = async (kind) => {
   const l = KINDS[kind][1].filter((i) => i.rank);
-  l.forEach((i) => (PICS[i.kind] ? cut(i) : warm(i)));
+  l.forEach((i) => (PICS[i.kind] ? cut(i) : i.game ? prepare(i) : warm(i)));
   for (let i = 0; i < 60 && l.some((x) => !snap(x)); i++)
     await new Promise((r) => setTimeout(r, 50));
 };
@@ -55,10 +66,10 @@ function item(g, it, x, y, s, t, live) {
     const q = min(900, w * 1.1);
     scratch.width = q;
     scratch.height = (q * b) / a;
-    if (tile(scratch, it, t + 5)) im = scratch;
+    if (draw(scratch, it, t + 5)) im = scratch;
   }
   if (!im) return;
-  if (it.kind === 'bg' || it.kind === 'toy') {
+  if (FRAMED.includes(it.kind)) {
     g.save();
     g.fillStyle = '#e8c160';
     g.beginPath();
@@ -419,7 +430,7 @@ export class Show {
         g.textAlign = 'center';
         for (let i = 0; i < 20; i++) {
           g.rotate(PI / 10);
-          g.fillText('♠♥♦♣'[i % 4], 0, -R - m * 0.012);
+          g.fillText((this.it.game ? '♛♞♜♝' : '♠♥♦♣')[i % 4], 0, -R - m * 0.012);
         }
         g.restore();
       }

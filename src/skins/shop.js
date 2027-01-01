@@ -4,7 +4,6 @@ import {
   BACK,
   BASE,
   BOX_PRICE,
-  KINDS as KEYS,
   ODDS,
   PRICE,
   buy,
@@ -21,6 +20,7 @@ import { euro, howToEarn, wallet } from '../game/wallet.js';
 import { toast } from '../online/account.js';
 import { KINDS, RANKS, find } from './shaders.js';
 import { Scene, calm, dealerReady, ok, tile, warm } from './engine.js';
+import { Scene as Board, tile as corner, warm as prepare } from './tabuleiros/motor.js';
 import { BOXES, drawBox } from './boxes.js';
 import { Show, ready } from './hits.js';
 
@@ -29,19 +29,55 @@ const $ = (s, r = document) => r.querySelector(s),
 const screen = $('#loja'),
   root = $('#lojabox');
 const pct = (n) => n.toLocaleString('pt-PT') + '%';
-const ONE = { dealer: 'Dealer', chip: 'Ficha', table: 'Mesa', bg: 'Fundo', toy: 'Fidget' },
-  MANY = { dealer: 'dealers', chip: 'fichas', table: 'mesas', bg: 'fundos', toy: 'fidgets' };
+const ONE = {
+    dealer: 'Dealer',
+    chip: 'Ficha',
+    table: 'Mesa',
+    bg: 'Fundo',
+    toy: 'Fidget',
+    damas: 'Conjunto de damas',
+    xadrez: 'Conjunto de xadrez',
+  },
+  MANY = {
+    dealer: 'dealers',
+    chip: 'fichas',
+    table: 'mesas',
+    bg: 'fundos',
+    toy: 'fidgets',
+    damas: 'damas',
+    xadrez: 'xadrez',
+  };
+// um separador por jogo; o do blackjack tem as suas próprias secções
+const GAMES = { damas: 'Damas', xadrez: 'Xadrez', blackjack: 'Blackjack' },
+  KINDS_OF = {
+    damas: ['damas'],
+    xadrez: ['xadrez'],
+    blackjack: ['dealer', 'chip', 'table', 'bg', 'toy'],
+  };
+const HALF = 'Nas partidas, a tua metade do tabuleiro e as tuas peças ficam assim para os dois.';
 const SEEN = {
+  damas: HALF,
+  xadrez: HALF,
   chip: 'Toda a gente na mesa vê as tuas fichas.',
-  toy: 'Toda a gente na mesa o vê.',
+  toy: 'Toda a gente na mesa o vê. Também dá para usar nas damas e no xadrez.',
 };
-const S = { kind: 'box', mode: 'loja' };
+// sec: a secção aberta em cada jogo
+const S = {
+  game: 'damas',
+  mode: 'loja',
+  sec: { damas: 'damas', xadrez: 'xadrez', blackjack: 'box' },
+};
 
 // ---- desenhar só o que se vê ----
 const cv = document.createElement('canvas');
 cv.className = 'live';
 cv.setAttribute('role', 'img');
 const scene = new Scene(cv);
+// as damas e o xadrez têm a sua cena: uma partida a jogar-se sozinha
+const cv2 = document.createElement('canvas');
+cv2.className = 'live';
+cv2.setAttribute('role', 'img');
+const board = new Board(cv2);
 const tiles = new Map();
 let raf = 0,
   last = 0,
@@ -56,7 +92,11 @@ const io = new IntersectionObserver(
     }),
   { rootMargin: '80px' },
 );
-new IntersectionObserver((e) => (seen = e.at(-1).isIntersecting)).observe(cv);
+const watch = new IntersectionObserver((es) => {
+  for (const e of es) if (e.target.isConnected) seen = e.isIntersecting;
+});
+watch.observe(cv);
+watch.observe(cv2);
 
 function fit(c, most = 1.5) {
   const d = Math.min(devicePixelRatio || 1, most),
@@ -86,8 +126,9 @@ function frame(now) {
   // se o aparelho não acompanha, baixa a resolução da cena
   if (dt < 0.2) {
     slow = slow * 0.96 + dt * 0.04;
-    if (slow > 0.03 && scene.q > 0.45) {
-      scene.q -= 0.1;
+    const s = cv2.isConnected ? board : scene;
+    if (slow > 0.03 && s.q > 0.45) {
+      s.q -= 0.1;
       slow = 0.018;
     }
   }
@@ -99,7 +140,9 @@ function frame(now) {
     const drawn =
       t.it.kind === 'box'
         ? paintBox(c, t, now / 1000)
-        : tile(c, t.it, calm ? 6.4 : now / 1000 + t.p, 0, t.hot);
+        : t.it.game
+          ? corner(c, t.it, calm ? 6.4 : now / 1000 + t.p)
+          : tile(c, t.it, calm ? 6.4 : now / 1000 + t.p, 0, t.hot);
     if (drawn) t.done = 1;
   }
   turn = live.length ? (turn + n) % live.length : 0;
@@ -108,6 +151,11 @@ function frame(now) {
     scene.frame(dt);
     const w = $('.wait', root);
     if (w) w.hidden = dealerReady();
+  } else if (cv2.isConnected && seen) {
+    fit(cv2);
+    board.frame(dt);
+    const w = $('.wait', root);
+    if (w) w.hidden = !!board.ready;
   }
 }
 
@@ -224,6 +272,16 @@ const ACTS = {
     ['Fazer blackjack', () => scene.win()],
   ],
   toy: [['Ver a mexer', () => scene.toy?.again()]],
+  damas: [
+    ['Ver peças de perto', () => (board.near = !board.near)],
+    ['Fazer uma captura', () => board.capture()],
+    ['Fazer uma dama', () => board.big()],
+  ],
+  xadrez: [
+    ['Ver peças de perto', () => (board.near = !board.near)],
+    ['Fazer uma captura', () => board.capture()],
+    ['Fazer xeque-mate', () => board.big()],
+  ],
 };
 const art = (it) =>
   it.kind === 'dealer' || it.kind === 'toy'
@@ -243,18 +301,33 @@ function adopt() {
 }
 const about = (it) => `<h3>${it.name}</h3>
   <p class="meta"><span class="rank r${it.rank}">${RANKS[it.rank]}</span> <span>${ONE[it.kind]}</span></p>
-  <p>${it.about}</p>${it.win ? `<p class="win"><b>Blackjack:</b> ${it.win}</p>` : ''}`;
+  <p>${it.about}</p>${it.cap ? `<p class="win"><b>Captura:</b> ${it.cap}</p>` : ''}${it.win ? `<p class="win"><b>${{ damas: 'Nova dama', xadrez: 'Xeque-mate' }[it.kind] || 'Blackjack'}:</b> ${it.win}</p>` : ''}`;
 
 function paint() {
   tiles.forEach((_, c) => io.unobserve(c));
   tiles.clear();
   const own = S.mode === 'cosmeticos',
-    kind = own && S.kind === 'box' ? 'dealer' : S.kind;
+    { game } = S,
+    list = KINDS_OF[game],
+    kind = own && S.sec[game] === 'box' ? list[0] : S.sec[game],
+    // as loot boxes primeiro no blackjack, que tem várias; nos outros, o conjunto
+    secs = own ? list : list.length > 1 ? ['box', ...list] : [...list, 'box'],
+    label = (k) =>
+      k === 'box'
+        ? list.length > 1
+          ? 'Loot boxes'
+          : 'Loot box'
+        : k in GAMES
+          ? 'Conjuntos'
+          : KINDS[k][0];
   const press = (on) => `aria-pressed="${on}"`;
   root.innerHTML = `<header><button class="act" data-back>Menu</button><h1>${own ? 'Cosméticos' : 'Loja'}</h1>
     <div class="sw" role="group" aria-label="Loja ou cosméticos"><button data-mode="loja" ${press(!own)}>Loja</button><button data-mode="cosmeticos" ${press(own)}>Cosméticos</button></div>
     <div class="cash"><i></i><span>${euro(wallet())}</span><div class="how"><button data-how aria-label="Como ganhar dinheiro" aria-expanded="false" aria-describedby="howto">i</button><div id="howto" role="tooltip">${howToEarn()}</div></div></div></header>
-    <nav class="tabs" aria-label="Secções da loja">${[...(own ? [] : ['box']), ...KEYS].map((k) => `<button data-kind="${k}" ${press(k === kind)}>${k === 'box' ? 'Loot boxes' : KINDS[k][0]}</button>`).join('')}</nav>
+    <nav class="games" aria-label="Jogos">${Object.entries(GAMES)
+      .map(([k, n]) => `<button data-game="${k}" ${press(k === game)}>${n}</button>`)
+      .join('')}</nav>
+    ${secs.length > 1 ? `<nav class="tabs" aria-label="Secções">${secs.map((k) => `<button data-kind="${k}" ${press(k === kind)}>${label(k)}</button>`).join('')}</nav>` : ''}
     ${ok ? '' : '<p class="nogl">Este browser não consegue mostrar as animações. Experimenta o Chrome ou o Edge atualizado.</p>'}`;
   kind === 'box' ? paintBoxes() : paintItems(kind, own);
 }
@@ -273,19 +346,27 @@ function nav(b) {
   };
   if ('back' in b.dataset) menu();
   else if ('how' in b.dataset) how(b.getAttribute('aria-expanded') === 'false');
-  else if (b.dataset.kind) go('kind', b.dataset.kind);
-  else if (b.dataset.mode) go('mode', b.dataset.mode);
+  else if (b.dataset.game) {
+    go('game', b.dataset.game);
+  } else if (b.dataset.kind) {
+    S.sec[S.game] = b.dataset.kind;
+    paint();
+    $(`[data-kind=${b.dataset.kind}]`, root).focus({ preventScroll: true });
+  } else if (b.dataset.mode) go('mode', b.dataset.mode);
   else return false;
   return true;
 }
 function paintBoxes() {
-  const poor = wallet() < BOX_PRICE;
+  const poor = wallet() < BOX_PRICE,
+    list = KINDS_OF[S.game];
   root.insertAdjacentHTML(
     'beforeend',
-    `<div class="lb">${KEYS.map((k) => {
-      const b = BOXES.find((x) => x.of === k);
-      return `<article style="--g:${b.glow}"><canvas data-t="box:${b.id}"></canvas><h3>Caixa de ${MANY[k]}</h3><p>${KINDS[k][1].filter((i) => i.rank).length} cosméticos possíveis</p><button class="cta" data-box="${k}" ${poor ? 'disabled' : ''}>Abrir por ${euro(BOX_PRICE)}</button></article>`;
-    }).join('')}</div>
+    `<div class="lb${list.length > 1 ? '' : ' one'}">${list
+      .map((k) => {
+        const b = BOXES.find((x) => x.of === k);
+        return `<article style="--g:${b.glow}"><canvas data-t="box:${b.id}"></canvas><h3>Caixa de ${MANY[k]}</h3><p>${KINDS[k][1].filter((i) => i.rank).length} cosméticos possíveis</p><button class="cta" data-box="${k}" ${poor ? 'disabled' : ''}>Abrir por ${euro(BOX_PRICE)}</button></article>`;
+      })
+      .join('')}</div>
     <div class="odds"><h3>Chances em cada caixa</h3><ul>${[1, 2, 3, 4].map((r) => `<li class="r${r}"><b>${pct(ODDS[r])}</b><span class="rank">${RANKS[r]}</span><small>Repetido: ${euro(PRICE[r] * BACK)}</small></li>`).join('')}</ul><p>Se te sair um cosmético que já tens, recebes 75% do preço dele.${poor ? ` Faltam-te ${euro(BOX_PRICE - wallet())} para abrires uma.` : ''}</p></div>`,
   );
   adopt();
@@ -310,12 +391,14 @@ function paintItems(kind, own) {
     tag = (i) => (worn(i) ? 'Equipado' : has(bag(), i) ? 'Já é teu' : euro(PRICE[i.rank]));
   root.insertAdjacentHTML(
     'beforeend',
-    `<div class="list"><div class="hero"><div class="view"><p class="wait">O dealer está a chegar…</p></div>
+    `<div class="list"><div class="hero"><div class="view"><p class="wait">${kind in GAMES ? 'A preparar o tabuleiro…' : 'O dealer está a chegar…'}</p></div>
       <div class="detail"><div class="info" aria-live="polite"></div><div class="buyrow"></div><div class="acts">${ACTS[kind].map(([n], i) => `<button class="act" data-act="${i}">${n}</button>`).join('')}</div></div></div>
       ${flat.map((i) => `<button class="it r${i.rank}" data-i="${i.id}">${art(i)}<span class="nm">${i.name}</span><small></small></button>`).join('')}</div>
-    ${own && flat.length === 1 ? `<p class="none">${kind === 'toy' ? 'Ainda não tens nenhum fidget' : `Ainda só tens ${kind === 'bg' ? 'o de origem' : kind === 'dealer' ? 'o dealer de origem' : 'a de origem'}`}. Há mais na loja.</p>` : ''}`,
+    ${own && flat.length === 1 ? `<p class="none">${kind === 'toy' ? 'Ainda não tens nenhum fidget' : `Ainda só tens ${kind === 'bg' || kind in GAMES ? 'o de origem' : kind === 'dealer' ? 'o dealer de origem' : 'a de origem'}`}. Há mais na loja.</p>` : ''}`,
   );
-  $('.view', root).prepend(cv);
+  const live = kind in GAMES ? cv2 : cv;
+  $('.view', root).prepend(live);
+  seen = true;
   adopt();
   const refresh = () => {
     $('.cash span', root).textContent = euro(wallet());
@@ -329,9 +412,10 @@ function paintItems(kind, own) {
   const look = (it) => {
     now = it;
     if (kind === 'toy') loadToys();
-    scene.set(kind, it);
+    if (live === cv2) board.set(it);
+    else scene.set(kind, it);
     cv.classList.toggle('play', kind === 'toy' && it.rank > 0);
-    cv.setAttribute('aria-label', `${ONE[kind]} ${it.name} em jogo`);
+    live.setAttribute('aria-label', `${ONE[kind]} ${it.name} em jogo`);
     root.dataset.r = it.rank;
     $('.info', root).innerHTML = about(it);
     const have = has(bag(), it),
@@ -370,9 +454,9 @@ function paintItems(kind, own) {
       clearTimeout(wait);
       if (now !== sel) look(sel);
       refresh();
-      const r = cv.getBoundingClientRect();
+      const r = live.getBoundingClientRect();
       if (r.bottom < 200 || r.top > innerHeight - 120)
-        cv.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+        live.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     } else if (b.dataset.act) ACTS[kind][b.dataset.act][1]();
     else if ('rm' in b.dataset) {
       const s = remove(bag(), now);
@@ -400,18 +484,18 @@ let warmed = false;
 export function openShop(mode) {
   S.mode = mode;
   // a cena começa com o que está equipado
-  for (const k of KEYS) scene.eq[k] = find(k, equipped(bag(), k)) || find(k, BASE[k]);
+  for (const k of KINDS_OF.blackjack) scene.eq[k] = find(k, equipped(bag(), k)) || find(k, BASE[k]);
   paint();
   last = performance.now();
   if (!raf) raf = requestAnimationFrame(frame);
   if (warmed) return;
   warmed = true;
   // prepara os desenhos todos aos poucos, para a pré-visualização ser imediata
-  const q = ['chip', 'table', 'bg'].flatMap((k) => KINDS[k][1]);
+  const q = ['damas', 'xadrez', 'chip', 'table', 'bg'].flatMap((k) => KINDS[k][1]);
   const prep = () => {
     const it = q.shift();
     if (!it) return;
-    warm(it);
+    it.game ? prepare(it) : warm(it);
     setTimeout(prep, 120);
   };
   setTimeout(prep, 1500);

@@ -575,6 +575,212 @@ function surpresa() {
   };
 }
 
+// ---------- damas ----------
+// estojo de madeira: a tampa é o tabuleiro, e as peças saltam lá de dentro
+function estojo() {
+  const g = G(),
+    S = 1.9,
+    H = 0.62,
+    w = wood('#7a4020', '#64321a', 1, 2, 0.6),
+    top = pic(
+      tex(512, 512, (c) => {
+        for (let i = 0; i < 64; i++) {
+          c.fillStyle = (i + (i >> 3)) % 2 ? '#5b2d16' : '#ecd09a';
+          c.fillRect((i % 8) * 64, (i >> 3) * 64, 64, 64);
+        }
+        for (let i = 0; i < 1400; i++) {
+          c.fillStyle = i % 2 ? '#0000000d' : '#ffffff0d';
+          c.fillRect(rnd(i) * 512, rnd(i + 9) * 512, 60, 1.5);
+        }
+      }),
+      { roughness: 0.35 },
+    ),
+    gld = gold();
+  for (let i = 0; i < 4; i++) {
+    const r = G();
+    r.rotation.y = (i * PI) / 2;
+    r.add(at(uvBox(rb(S, H, 0.1, w, 0.03)), 0, -0.6, S / 2 - 0.05));
+    r.add(at(rb(0.16, H + 0.04, 0.16, gld, 0.05), S / 2 - 0.06, -0.6, S / 2 - 0.06));
+    g.add(r);
+  }
+  g.add(at(rb(S, 0.08, S, lac('#7c130f')), 0, -0.88, 0), at(lum(disc(0.85)), 0, -0.36, 0));
+  const lid = at(G(), 0, -0.24, -S / 2);
+  const face = mesh(plane(S - 0.14, S - 0.14), top);
+  face.rotation.x = -PI / 2;
+  lid.add(
+    at(uvBox(rb(S + 0.08, 0.13, S + 0.08, w, 0.04)), 0, 0, S / 2),
+    at(face, 0, 0.075, S / 2),
+    at(rb(0.34, 0.2, 0.08, gld, 0.03), 0, -0.05, S + 0.05),
+  );
+  g.add(lid);
+  // peças: disco com friso, e duas com coroa de ouro
+  const men = Array.from({ length: 7 }, (_, i) => {
+    const o = G(),
+      dark = i % 2,
+      m = lac(dark ? '#241512' : '#f4e6c6', 0.22),
+      e = lac(dark ? '#6b4436' : '#c9a968', 0.3);
+    o.add(cyl(0.27, 0.27, 0.13, m));
+    for (const r of [0.2, 0.25]) {
+      const k = ring(r, 0.018, e);
+      k.rotation.x = PI / 2;
+      o.add(at(k, 0, 0.066, 0));
+    }
+    if (i < 2) {
+      o.add(at(cyl(0.13, 0.1, 0.12, gld), 0, 0.12, 0));
+      for (let j = 0; j < 6; j++)
+        o.add(at(sph(0.035, gld), cos(j * 1.047) * 0.13, 0.2, sin(j * 1.047) * 0.13));
+    }
+    g.add(o);
+    return o;
+  });
+  g.rotation.x = 0.12;
+  g.scale.setScalar(0.88);
+  g.position.y = -0.02;
+  return {
+    g,
+    open(u, t) {
+      lid.rotation.x = -step(0, 0.55, u) * 1.95;
+      men.forEach((o, i) => {
+        const k = step(0.2 + i * 0.05, 0.75 + i * 0.03, u),
+          a = i * 0.9 + t * 0.7;
+        o.visible = k > 0;
+        at(
+          o,
+          cos(a) * (0.35 + 0.45 * k),
+          -0.6 + k * (1.05 + 0.3 * sin(i * 2.1)) + 0.05 * sin(t * 3 + i),
+          sin(a) * (0.3 + 0.3 * k),
+        );
+        o.rotation.set(0.5 + sin(t * 1.7 + i) * 0.5 * k, t + i, k * 0.5 * cos(t + i));
+      });
+    },
+  };
+}
+
+// ---------- xadrez ----------
+// uma torre de xadrez: as ameias abrem-se como uma flor e sobe um rei de ouro
+function torre() {
+  const g = G(),
+    lathe = (pts, m) =>
+      mesh(
+        new THREE.LatheGeometry(
+          pts.map(([x, y]) => new THREE.Vector2(x, y)),
+          64,
+        ),
+        m,
+      ),
+    ivory = lac('#f1e3c2', 0.28),
+    dark = lac('#3a1d14', 0.25),
+    gld = gold();
+  ivory.side = THREE.DoubleSide;
+  g.add(
+    lathe(
+      [
+        [0, -1.12],
+        [0.98, -1.12],
+        [1, -0.98],
+        [0.9, -0.88],
+        [0.92, -0.76],
+        [0.74, -0.66],
+        [0.6, -0.3],
+        [0.56, 0.1],
+        [0.66, 0.24],
+        [0.78, 0.3],
+        [0.78, 0.42],
+        [0.66, 0.42],
+        [0.64, 0.2],
+        [0, 0.16],
+      ],
+      ivory,
+    ),
+  );
+  for (const [r, y, k] of [
+    [0.94, -0.88, 0.05],
+    [0.68, -0.56, 0.035],
+    [0.72, 0.27, 0.04],
+  ]) {
+    const o = ring(r, k, gld);
+    o.rotation.x = PI / 2;
+    g.add(at(o, 0, y, 0));
+  }
+  const dr = at(
+    extr(
+      shape([
+        [-0.17, -0.2],
+        [0.17, -0.2],
+        [0.17, 0.1],
+        [0.1, 0.22],
+        [0, 0.26],
+        [-0.1, 0.22],
+        [-0.17, 0.1],
+      ]),
+      0.06,
+      dark,
+      0.02,
+    ),
+    0,
+    -0.14,
+    0.58,
+  );
+  g.add(dr, at(lum(disc(0.6)), 0, 0.24, 0));
+  const teeth = Array.from({ length: 8 }, (_, i) => {
+    const r = G(),
+      p = at(G(), 0, 0.38, 0.7);
+    r.rotation.y = (i * PI) / 4;
+    p.add(at(rb(0.36, 0.44, 0.15, ivory, 0.04), 0, 0.2, 0));
+    p.add(at(rb(0.37, 0.05, 0.17, gld, 0.02), 0, 0.42, 0));
+    r.add(p);
+    g.add(r);
+    return p;
+  });
+  const roof = lathe(
+    [
+      [0, 0.62],
+      [0.12, 0.6],
+      [0.62, 0.42],
+      [0.62, 0.36],
+      [0, 0.36],
+    ],
+    lac('#7c130f', 0.3),
+  );
+  const king = G();
+  king.add(
+    lathe(
+      [
+        [0, 0],
+        [0.3, 0],
+        [0.3, 0.07],
+        [0.2, 0.14],
+        [0.12, 0.3],
+        [0.1, 0.55],
+        [0.2, 0.62],
+        [0.11, 0.66],
+        [0.2, 0.92],
+        [0.16, 0.98],
+        [0, 1.02],
+      ],
+      gld,
+    ),
+    at(rb(0.06, 0.24, 0.06, gld, 0.02), 0, 1.13, 0),
+    at(rb(0.18, 0.06, 0.06, gld, 0.02), 0, 1.16, 0),
+  );
+  g.add(roof, king);
+  g.scale.setScalar(0.92);
+  g.position.y = -0.1;
+  return {
+    g,
+    open(u, t) {
+      const a = step(0, 0.5, u),
+        k = step(0.25, 0.85, u);
+      teeth.forEach((p) => (p.rotation.x = a * 1.15));
+      at(roof, 0, 0, 0);
+      roof.scale.setScalar(max(0.001, 1 - step(0.1, 0.4, u)));
+      king.visible = k > 0;
+      at(king, 0, -0.75 + 1.05 * k + 0.05 * sin(t * 3) * k, 0);
+      king.rotation.y = t * 1.6;
+    },
+  };
+}
+
 const B = (kind, id, name, about, make, glow) => ({
   kind: 'box',
   of: kind,
@@ -624,6 +830,22 @@ export const BOXES = [
     'Dá-se à manivela, a tampa salta e sai uma gelatina numa mola.',
     surpresa,
     '#ffe07a',
+  ),
+  B(
+    'damas',
+    'estojo',
+    'Estojo de damas',
+    'O tabuleiro é a tampa. Abre-se e as peças saltam cá para fora.',
+    estojo,
+    '#ffc46a',
+  ),
+  B(
+    'xadrez',
+    'torre',
+    'Torre de xadrez',
+    'As ameias abrem-se como uma flor e sobe um rei de ouro.',
+    torre,
+    '#a9c8ff',
   ),
 ];
 

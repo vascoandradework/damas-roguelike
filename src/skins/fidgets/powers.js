@@ -1706,7 +1706,10 @@ export const onHand = (make, k) => (P, from, o) => {
       s = near(s, r.s * k * (idle < 2.5 ? o.big || 1 : 1), 10, dt);
       // crescido, não sai do ecrã
       const most = P.w - 1.05 * s;
-      at = { x: clamp(r.x, -most, most), y: r.y - 0.2 * s };
+      at = {
+        x: clamp(r.x, (from.min ?? -P.w) + P.w - most, (from.max ?? P.w) - P.w + most),
+        y: r.y - 0.2 * s,
+      };
       g.scale.setScalar(s);
       g.position.set(at.x, at.y, 0.75);
       toy.tick(dt / 2, t);

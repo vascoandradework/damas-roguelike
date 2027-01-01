@@ -3,6 +3,7 @@ import { $, NAME, RPSN, cardEl, el, powersOf } from './ui.js';
 import { matchNo } from '../game/match.js';
 import { CARDS, COST } from '../core/cards.js';
 import { DECKS } from '../game/decks.js';
+import { settle, skinned } from '../game/board.js';
 
 // animações 3D (CSS 3D + Web Animations)
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,6 +149,7 @@ export function boardFx() {
     old = shared.shot;
   shared.shot = now;
   if (!old || calm()) return;
+  const skin = skinned($('board')); // as peças animam-se na tela
   const gone = [],
     born = [];
   for (let i = 0; i < 64; i++) {
@@ -156,7 +158,7 @@ export function boardFx() {
     if (a && !b) gone.push(i);
     else if (!a && b) born.push(i);
     else if (a && b) {
-      if (a.c !== b.c)
+      if (a.c !== b.c && !skin)
         squareEl(i).firstElementChild?.animate(
           [
             { transform: 'rotateY(0) scale(1)' },
@@ -178,6 +180,11 @@ export function boardFx() {
     const from = gone.filter((i) => old.b[i].c === p.c).sort((a, b) => dist(a, j) - dist(b, j))[0];
     if (from !== undefined) {
       gone.splice(gone.indexOf(from), 1);
+      for (const k of p.on) if (!old.b[from].on.includes(k)) ring(j, COLORS[k]);
+      if (skin) {
+        settle(el);
+        continue;
+      }
       const a = centre(squareEl(from).getBoundingClientRect()),
         b = centre(squareEl(j).getBoundingClientRect()),
         dx = a[0] - b[0],
@@ -193,20 +200,21 @@ export function boardFx() {
         ],
         { duration: 480, easing: 'ease-in-out' },
       );
-      for (const k of p.on) if (!old.b[from].on.includes(k)) ring(j, COLORS[k]);
     } else {
-      el.animate(
-        [
-          { transform: 'translateY(-140px) scale(2.2) rotateX(720deg)', opacity: 0 },
-          { transform: 'translateY(0) scale(.85) rotateX(0)', opacity: 1, offset: 0.8 },
-          { transform: 'scale(1)' },
-        ],
-        { duration: 650, easing: 'ease-in' },
-      );
+      if (skin) settle(el);
+      else
+        el.animate(
+          [
+            { transform: 'translateY(-140px) scale(2.2) rotateX(720deg)', opacity: 0 },
+            { transform: 'translateY(0) scale(.85) rotateX(0)', opacity: 1, offset: 0.8 },
+            { transform: 'scale(1)' },
+          ],
+          { duration: 650, easing: 'ease-in' },
+        );
       setTimeout(() => shared.shot && !$('match').hidden && ring(j, '#6fdc8c'), 480);
     }
   }
-  for (const i of gone) shatter(i, old.b[i].c);
+  if (!skin) for (const i of gone) shatter(i, old.b[i].c);
   for (const q of now.walls)
     if (!old.walls.includes(q)) {
       const [r, c] = q.split(',').map(Number);

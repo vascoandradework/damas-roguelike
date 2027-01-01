@@ -287,6 +287,15 @@ function fidgets(b) {
   }
   $('bjfidget').textContent = fid.on() ? 'Fidgets: sim' : 'Fidgets: não';
   fid.sync(
+    {
+      el: $('bjtable'),
+      screen: $('blackjack'),
+      cards: '.bjcards',
+      low: (c) => $('bjfelt').after(c),
+      plate: (p) => $('bjseats').children[p.seat].querySelector('.bjplate'),
+      side: (p) => (p.seat > 2 ? 1 : -1),
+      busy: (e) => e.target.closest('.bjplate, button, a, input'),
+    },
     list.filter((p) => fid.known(p.toy)),
     b.id,
     (x) => call('/fid/' + b.id, 'PUT', x),
