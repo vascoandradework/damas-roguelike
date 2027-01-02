@@ -13,7 +13,8 @@ const VOLUME = 'damas-volume',
   MINI = 'damas-musica-pequena',
   MUTE = 'damas-musica-muda',
   API = 'https://www.googleapis.com/youtube/v3/',
-  DRIFT = 3, // segundos de diferença que se aceitam entre quem está na mesa
+  DRIFT = 5, // segundos de diferença que se aceitam entre quem está na mesa
+  JUMPS = 2, // acertos por música: cada um obriga o vídeo a carregar outra vez e corta o som
   CAMPAIGN = ['map', 'choose', 'prep', 'shop', 'chest', 'altar'],
   key = () => window.DAMAS_YT || YT_KEY;
 const campaign = {
@@ -38,7 +39,7 @@ let src = null,
   ready = false,
   playing = null, // o k da música que está no leitor
   started = false, // já tocou desde que o painel abriu
-  jumped = 0,
+  jumps = { k: null, n: 0, at: 0 }, // os acertos feitos na música que está a tocar
   found = null, // os resultados da pesquisa
   asked = 0;
 const cache = new Map();
@@ -142,7 +143,11 @@ function state(x) {
   // tocar no vídeo pausa-o: volta logo a tocar
   if (x === window.YT.PlayerState.PAUSED) {
     // (no fim de cada vídeo também há uma pausa, e essa fica)
-    if (started && yt.getDuration() - yt.getCurrentTime() > 1) yt.playVideo();
+    // os saltos e os anúncios também pausam por instantes: só se insiste se ficar mesmo parado
+    setTimeout(() => {
+      if (playing !== s.k || !started || yt.getPlayerState() !== x) return;
+      if (yt.getDuration() - yt.getCurrentTime() > 1) yt.playVideo();
+    }, 500);
     return;
   }
   if (x !== window.YT.PlayerState.PLAYING) return;
@@ -154,8 +159,14 @@ function state(x) {
   if (src === campaign || !long || yt.getVideoData?.().isLive) return;
   const at = place();
   if (at > long + DRIFT) return skip(s.k);
-  if (Math.abs(yt.getCurrentTime() - at) > DRIFT && Date.now() - jumped > 8000) {
-    jumped = Date.now();
+  if (jumps.k !== s.k) jumps = { k: s.k, n: 0, at: 0 };
+  // numa ligação lenta, acertar sempre era um ciclo: saltar, carregar, atrasar-se e saltar outra vez
+  if (
+    Math.abs(yt.getCurrentTime() - at) > DRIFT &&
+    jumps.n < JUMPS &&
+    Date.now() - jumps.at > 15000
+  ) {
+    jumps = { k: s.k, n: jumps.n + 1, at: Date.now() };
     yt.seekTo(at, true);
   }
 }
