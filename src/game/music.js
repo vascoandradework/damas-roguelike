@@ -104,6 +104,7 @@ async function follow() {
           const now = open && src?.M.now;
           if (!now) return halt(true);
           setVolume();
+          drawNow();
           if (now.k !== playing) {
             playing = null;
             follow();
