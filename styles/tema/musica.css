@@ -71,8 +71,17 @@
 #mskip {
   flex: none;
 }
+#mbig {
+  display: none;
+}
+/* encolhido: o vídeo continua à vista, com o som e o botão para abrir */
+#musica.mini > :not(#mplayer, #mvolbox) {
+  display: none;
+}
+#musica.mini #mbig {
+  display: block;
+}
 #mvolbox {
-  width: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -227,6 +236,12 @@
   }
   body.musicon.inmatch.chaton #chat {
     bottom: calc(var(--cb, 150px) + 382px);
+  }
+  body.musicmini.inmatch #musica {
+    height: auto;
+  }
+  body.musicmini.inmatch.chaton #chat {
+    bottom: calc(var(--cb, 150px) + 266px);
   }
   body.musicon.inmatch.chaton #emotes {
     display: none;
