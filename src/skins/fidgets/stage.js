@@ -3,6 +3,7 @@ import * as THREE from '../../../assets/three.js';
 import { TOYS } from '../shaders.js';
 import { calm } from '../engine.js';
 import { POWERS, Palco, onHand } from './powers.js';
+import { MILK } from './milk.js';
 import { SMALL } from './small.js';
 import { play } from './sounds.js';
 
@@ -43,6 +44,7 @@ export function size(w, h) {
 }
 export const newStage = () => (renderer(), new Palco(env));
 export const toy = (id) => TOYS.find((t) => t.id === id && t.rank);
+const BIG = { ...POWERS, ...MILK };
 const K = { ficha: 1, isqueiro: 0.95, gelatina: 1, popit: 0.95 };
 /* põe um fidget no palco P. from: o lugar de quem o usa (x, y e rest, onde fica pousado).
    o.chip: a ficha equipada; o.big: quanto cresce na mão; o.v: volume */
@@ -51,7 +53,7 @@ export function bring(P, id, from, o = {}) {
   const Q = new Proxy(P, { get: (t, k) => (k === 'fx' ? (n) => play(n, o.v ?? 1) : t[k]) });
   return SMALL[id]
     ? onHand((fx) => SMALL[id](fx, { chip: o.chip, worth: 500 }), K[id])(Q, from, o)
-    : POWERS[id](Q, from);
+    : BIG[id](Q, from);
 }
 
 // ---------- gestos de demonstração ----------
@@ -93,6 +95,14 @@ export function gesture(id, it, P, n) {
   }
   const x = (random() - 0.5) * min(5, P.w),
     y = -1.9 + random() * 2;
+  // entorna aos ziguezagues
+  if (id === 'pacote')
+    return Array.from({ length: 41 }, (_, i) => [
+      (i / 40) * 1.7,
+      i ? (i < 40 ? 'm' : 'u') : 'd',
+      (i / 40 - 0.5) * 3.2,
+      0.7 * sin(i / 5) - 0.9,
+    ]);
   return [
     [0, 'd', x, y],
     [id === 'buraco' ? 2 : 0.05, 'u', x, y],
@@ -134,7 +144,8 @@ export class Preview {
       this.todo = gesture(this.id, this.it, P, this.n++);
       this.at = 0;
       this.wait =
-        { dragao: 2.2, kraken: 5, meteoro: 4.2, buraco: 4.5, varinha: 4.5 }[this.id] || 2.6;
+        { dragao: 2.2, kraken: 5, meteoro: 4.2, buraco: 4.5, varinha: 4.5, pacote: 6 }[this.id] ||
+        2.6;
     }
     this.at += dt;
     while (this.todo?.length && this.todo[0][0] <= this.at) {

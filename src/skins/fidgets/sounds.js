@@ -83,21 +83,12 @@ const SOUND = {
   pancada: () => (tone(75, 0.6, 0.6, 'sine', 28), hiss(260, 0.6, 1.6), hiss(1800, 0.6, 0.4, 0.04)),
   meteoro: () => (tone(1500, 0.95, 0.07, 'sawtooth', 130), hiss(700, 0.95, 0.3)),
   impacto: () => (tone(80, 1.3, 0.8, 'sine', 22), hiss(180, 1.6, 2.2), hiss(2200, 0.5, 0.7)),
-  muu: () => (
-    tone(118, 0.3, 0.16, 'sawtooth', 165),
-    tone(165, 0.85, 0.16, 'sawtooth', 104, 0.28),
-    tone(330, 0.85, 0.05, 'triangle', 208, 0.28)
-  ),
   miau: () => (
     tone(620, 0.16, 0.09, 'triangle', 980),
     tone(980, 0.36, 0.09, 'triangle', 520, 0.15)
   ),
-  splash: () => (hiss(900, 0.5, 1.3), hiss(2600, 0.9, 0.5, 0.06), tone(200, 0.3, 0.2, 'sine', 60)),
-  plof: () => (tone(300, 0.14, 0.25, 'sine', 90), hiss(1300, 0.22, 0.5)),
   glug: () => tone(170 + Math.random() * 90, 0.13, 0.14, 'sine', 400),
   lambe: () => hiss(1700, 0.07, 0.35, 0, 3),
-  jato: () => (hiss(1100, 1.5, 0.9), tone(140, 1.2, 0.08, 'sawtooth', 420)),
-  cai: () => tone(1300, 0.78, 0.09, 'sine', 260),
 };
 // v: os gestos dos outros jogadores ouvem-se mais baixo
 export function play(n, v = 1) {
