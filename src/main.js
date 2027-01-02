@@ -30,6 +30,7 @@ import * as chess from './game/chess.js';
 import * as blackjack from './game/blackjack.js';
 import * as cosmetics from './game/cosmetics.js';
 import * as levels from './game/levels.js';
+import * as music from './game/music.js';
 import { shared } from './core/state.js';
 
 // arranque: a ordem importa (ex.: a arte nova acrescenta-se à base)
@@ -63,6 +64,7 @@ for (const mod of [
   picks,
   four,
   chess,
+  music,
   blackjack,
   cosmetics,
   levels,
@@ -104,6 +106,7 @@ if (window.DAMAS_TEST) {
     blackjack,
     cosmetics,
     levels,
+    music,
   ])
     for (const name of Object.keys(mod))
       Object.defineProperty(window, name, { get: () => mod[name], configurable: true });
