@@ -341,9 +341,9 @@
     <div id="loja" class="screen" hidden><div id="lojabox"></div></div>
     <section id="musica" aria-label="Música" hidden>
       <header>
-        <b>🎵 Música</b><button id="mclose" type="button" aria-label="Encolher a música">✕</button>
+        <b>🎵 Música</b
+        ><button id="mclose" type="button" aria-label="Fechar o painel da música">✕</button>
       </header>
-      <div id="mplayer" hidden><div id="mframe"></div></div>
       <div id="mnow" hidden>
         <p><b id="mtitulo"></b><small id="mpor"></small></p>
         <button id="mskip" type="button">⏭ Saltar</button>
@@ -351,7 +351,6 @@
       <div id="mvolbox">
         <button id="mmute" type="button" aria-label="Tirar o som da música">🔊</button>
         <input id="mvol" type="range" min="0" max="100" aria-label="Volume da música" />
-        <button id="mbig" type="button" aria-label="Abrir o painel da música">🎵 Abrir</button>
       </div>
       <form id="mform">
         <input
@@ -360,8 +359,8 @@
           enterkeyhint="search"
           maxlength="200"
           autocomplete="off"
-          placeholder="Procura ou cola um link"
-          aria-label="Procurar música no YouTube"
+          placeholder="Procura uma música"
+          aria-label="Procurar música no Audius"
         /><button>Ir</button>
       </form>
       <p id="mnote" aria-live="polite"></p>
@@ -371,13 +370,7 @@
         <ul id="mlist"></ul>
       </div>
       <small id="mwho"></small>
-      <small id="mlegal"
-        >Vídeos do YouTube ·
-        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Termos</a> ·
-        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener"
-          >Privacidade</a
-        ></small
-      >
+      <small>Música do <a href="https://audius.co" target="_blank" rel="noopener">Audius</a></small>
     </section>
     <div id="bjask" role="dialog" aria-modal="true" hidden></div>
     <div id="levels" role="dialog" aria-modal="true" aria-labelledby="levelstitle" hidden>

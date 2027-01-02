@@ -22,7 +22,7 @@ Depois de `npm install`: `npm test`, `npm run lint`, `npm run format`.
 | `src/main.js` | ponto de entrada: importa e arranca os módulos |
 | `src/core/` | regras, cartas, buffs, bots (`levels.js` tem as dificuldades, `shop.js` os preços e as chances da loja; pensam num worker), 4 jogadores, xadrez, blackjack e estado partilhado |
 | `src/game/` | campanha, mapa, loja/baú/altar, editor, combate, 4 jogadores, xadrez, blackjack (uma só mesa, em `salas/_blackjack`) |
-| `src/game/music.js` | música do YouTube na campanha e na mesa de blackjack; a chave da pesquisa vem do segredo `YT_KEY` do GitHub |
+| `src/game/music.js` | música do Audius (só som, sem chave) na campanha e na mesa de blackjack |
 | `src/skins/` | loja, loot boxes e o desenho dos cosméticos (`shaders.js` tem os nomes, ranks e desenhos; `dealers/` os dealers em 3D) |
 | `src/ui/` | desenho do tabuleiro, efeitos, painéis |
 | `src/online/` | salas, ao vivo, contas, leaderboard (Firebase) |
