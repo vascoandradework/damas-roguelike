@@ -4,7 +4,7 @@ import { code } from '../online/net.js';
 import { $, el } from '../ui/ui.js';
 
 /* A música vem do Audius (grátis, sem chave) e toca num <audio>: só som, por isso o painel pode
-   fechar e a música continua. Não se para, só se tira o som, e cada um tem o seu volume.
+   fechar e a música continua. O volume e o mudo são de cada um; parar, na mesa, é para todos.
    src é de onde vem a música: a campanha (só neste browser) ou a mesa de blackjack (de todos). */
 const VOLUME = 'damas-volume',
   MUTE = 'damas-musica-muda',
@@ -205,11 +205,11 @@ function note(text) {
 const time = (d) => `${Math.floor(d / 60)}:${String(Math.floor(d % 60)).padStart(2, '0')}`;
 function drawNow() {
   const s = src?.M.now;
-  $('mnow').hidden = !s;
+  $('mnow').hidden = $('mstop').hidden = !s;
   if (!s) return;
   $('mtitulo').textContent = s.t;
   $('mpor').textContent = s.ar + (s.by ? ` · posta por ${s.by}` : '');
-  // saltar sem nada na fila era parar a música
+  // sem nada na fila não há para onde saltar
   $('mskip').hidden = !src.M.q.length && broken !== s.k;
 }
 function drawFound() {
@@ -310,6 +310,8 @@ export function musicHeard(t, M) {
   if (src !== t) return;
   draw();
   if (M.now && M.now.k !== was?.k && M.now.me !== t.me) toast(`🎵 ${M.now.t}`);
+  // no fim da música ela acaba sozinha; antes disso, foi alguém que a parou
+  if (was && !M.now && t.now() - was.at < (was.d - 5) * 1000) toast('A música foi parada.');
 }
 
 // corre no arranque, chamado pelo main.js
@@ -331,6 +333,8 @@ export function init() {
     drawMute();
   };
   drawMute();
+  // parar também esvazia a fila, senão começava logo a seguinte
+  $('mstop').onclick = () => src?.change((M) => (M.now ? silence() : null));
   $('mskip').onclick = () => src?.M.now && skip(src.M.now.k);
   $('mform').onsubmit = (e) => {
     e.preventDefault();
