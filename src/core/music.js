@@ -58,6 +58,12 @@ export function nextSong(M, k, at) {
   const [s, ...q] = M.q;
   return { now: s ? { ...s, at } : null, q };
 }
+// parar cala a atual e guarda a fila; tocar continua com a primeira que lá está
+export const stopSong = (M) => (M.now ? { now: null, q: M.q } : null);
+export function startQueue(M, at) {
+  const [s, ...q] = M.q;
+  return M.now || !s ? null : { now: { ...s, at }, q };
+}
 export function dropSong(M, k) {
   const q = M.q.filter((s) => s.k !== k);
   return q.length === M.q.length ? null : { now: M.now, q };
