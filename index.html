@@ -341,16 +341,18 @@
     <div id="loja" class="screen" hidden><div id="lojabox"></div></div>
     <section id="musica" aria-label="Música" hidden>
       <header>
-        <b>🎵 Música</b><button id="mclose" type="button" aria-label="Fechar a música">✕</button>
+        <b>🎵 Música</b><button id="mclose" type="button" aria-label="Encolher a música">✕</button>
       </header>
       <div id="mplayer" hidden><div id="mframe"></div></div>
       <div id="mnow" hidden>
         <p><b id="mtitulo"></b><small id="mpor"></small></p>
         <button id="mskip" type="button">⏭ Saltar</button>
       </div>
-      <label id="mvolbox"
-        >🔊 <input id="mvol" type="range" min="0" max="100" aria-label="Volume da música"
-      /></label>
+      <div id="mvolbox">
+        <button id="mmute" type="button" aria-label="Tirar o som da música">🔊</button>
+        <input id="mvol" type="range" min="0" max="100" aria-label="Volume da música" />
+        <button id="mbig" type="button" aria-label="Abrir o painel da música">🎵 Abrir</button>
+      </div>
       <form id="mform">
         <input
           id="mq"

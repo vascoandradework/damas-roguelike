@@ -7,9 +7,11 @@ import { $, el } from '../ui/ui.js';
 /* A música vem do leitor oficial do YouTube, que tem de estar sempre à vista e sem nada por cima.
    Por isso o painel fica no fim do body e nunca muda de sítio: mudar um iframe recarrega-o.
    src é de onde vem a música: a campanha (só neste browser) ou a mesa de blackjack (de todos).
-   Cada um tem o seu volume e pode fechar o painel, que só cala a música para si. */
+   A música não se para, só se tira o som: cada um tem o seu volume e o seu mudo. O X encolhe o
+   painel e deixa só o vídeo, porque as regras do YouTube não deixam tocar com ele escondido. */
 const VOLUME = 'damas-volume',
-  OFF = 'damas-musica-fechada',
+  MINI = 'damas-musica-pequena',
+  MUTE = 'damas-musica-muda',
   API = 'https://www.googleapis.com/youtube/v3/',
   DRIFT = 3, // segundos de diferença que se aceitam entre quem está na mesa
   CAMPAIGN = ['map', 'choose', 'prep', 'shop', 'chest', 'altar'],
@@ -29,6 +31,8 @@ const campaign = {
 };
 let src = null,
   open = false,
+  mini = false, // só o vídeo e o mudo
+  broken = null, // o k de uma música que não toca neste browser
   api = null, // a promessa do código do YouTube, pedido só quando há música
   yt = null,
   ready = false,
@@ -62,7 +66,7 @@ function setVolume() {
   if (!ready) return;
   const v = volume();
   yt.setVolume(v);
-  if (v) yt.unMute();
+  if (v && !ls.get(MUTE)) yt.unMute();
   else yt.mute();
 }
 // onde a música vai: na mesa conta-se desde a hora a que começou
@@ -92,6 +96,8 @@ async function follow() {
       videoId: s.id,
       playerVars: {
         autoplay: 1,
+        controls: 0,
+        disablekb: 1,
         playsinline: 1,
         rel: 0,
         start: Math.floor(place()),
@@ -133,6 +139,12 @@ function state(x) {
   const s = src?.M.now;
   if (!s || s.k !== playing) return;
   if (x === window.YT.PlayerState.ENDED) return skip(s.k);
+  // tocar no vídeo pausa-o: volta logo a tocar
+  if (x === window.YT.PlayerState.PAUSED) {
+    // (no fim de cada vídeo também há uma pausa, e essa fica)
+    if (started && yt.getDuration() - yt.getCurrentTime() > 1) yt.playVideo();
+    return;
+  }
   if (x !== window.YT.PlayerState.PLAYING) return;
   started = true;
   note('');
@@ -154,7 +166,11 @@ function failed(n) {
     ? 'O dono deste vídeo não o deixa tocar fora do YouTube.'
     : 'Este vídeo não dá para tocar aqui.';
   // só quem a pôs é que passa à frente: o erro pode ser só deste browser
-  if (s.me !== src.me) return note(why + ' Podes saltá-lo.');
+  if (s.me !== src.me) {
+    broken = s.k;
+    drawNow();
+    return note(why + ' Podes saltá-lo.');
+  }
   toast(why);
   skip(s.k);
 }
@@ -273,6 +289,8 @@ function drawNow() {
     s.t || (playing === s.k && ready && yt.getVideoData?.().title) || 'Vídeo do YouTube';
   $('mtitulo').textContent = title;
   $('mpor').textContent = s.by ? `Posta por ${s.by}` : '';
+  // saltar sem nada na fila era parar a música
+  $('mskip').hidden = !src.M.q.length && broken !== s.k;
 }
 function row(s, label, onclick, extra) {
   const li = el('li', ''),
@@ -313,14 +331,23 @@ function drawQueue() {
     }),
   );
 }
+function drawMute() {
+  const off = !!ls.get(MUTE);
+  $('mmute').textContent = off ? '🔇' : '🔊';
+  $('mmute').setAttribute('aria-pressed', off);
+}
 function draw() {
+  // encolhido só há o vídeo: quando a música acaba, não fica nada para mostrar
+  if (mini && !src?.M.now) open = false;
   const on = !!src && open;
   $('musica').hidden = !on;
+  $('musica').classList.toggle('mini', mini);
   document.body.classList.toggle('musicon', on);
+  document.body.classList.toggle('musicmini', on && mini);
   for (const b of document.querySelectorAll('.mbtn')) {
     b.hidden = !src;
     b.classList.toggle('on', !!src?.M.now);
-    b.setAttribute('aria-expanded', on);
+    b.setAttribute('aria-expanded', on && !mini);
   }
   if (src) {
     $('mwho').textContent =
@@ -332,9 +359,10 @@ function draw() {
 }
 function toggle(on, focus) {
   if (!src) return;
-  if (!on) halt();
-  open = on;
-  ls.set(OFF, on ? null : '1');
+  // com música a tocar, o painel encolhe em vez de fechar
+  mini = !on;
+  open = on || !!src.M.now;
+  ls.set(MINI, on ? null : '1');
   draw();
   if (!on || !focus) return;
   if (getComputedStyle($('musica')).position !== 'fixed')
@@ -348,8 +376,9 @@ function use(next) {
   asked++;
   found = null;
   src = next;
-  // abre sozinho se já houver música, a não ser que o tenham fechado
-  open = !!src?.M.now && !ls.get(OFF);
+  // abre sozinho se já houver música, do tamanho em que o deixaram
+  open = !!src?.M.now;
+  mini = !!ls.get(MINI);
   note('');
   $('mq').value = '';
   drawFound();
@@ -373,7 +402,10 @@ export function musicHeard(t, M) {
   const was = t.M.now;
   t.M = M;
   if (src !== t) return;
-  if (M.now && !was && !ls.get(OFF)) open = true;
+  if (M.now && !open) {
+    open = true;
+    mini = !!ls.get(MINI);
+  }
   if (M.now && M.now.k !== was?.k && M.now.me !== t.me) {
     draw();
     if (open && !started && !inView()) toast('🎵 Há música na mesa. Desce para a ouvires.');
@@ -384,8 +416,15 @@ export function musicHeard(t, M) {
 
 // corre no arranque, chamado pelo main.js
 export function init() {
-  for (const b of document.querySelectorAll('.mbtn')) b.onclick = () => toggle(!open, true);
+  for (const b of document.querySelectorAll('.mbtn')) b.onclick = () => toggle(!open || mini, true);
   $('mclose').onclick = () => toggle(false);
+  $('mbig').onclick = () => toggle(true, true);
+  $('mmute').onclick = () => {
+    ls.set(MUTE, ls.get(MUTE) ? null : '1');
+    setVolume();
+    drawMute();
+  };
+  drawMute();
   $('mskip').onclick = () => src?.M.now && skip(src.M.now.k);
   $('mform').onsubmit = (e) => {
     e.preventDefault();
@@ -394,6 +433,8 @@ export function init() {
   $('mvol').value = volume();
   $('mvol').oninput = (e) => {
     ls.set(VOLUME, e.target.value);
+    ls.set(MUTE, null); // mexer no volume volta a pôr o som
+    drawMute();
     setVolume();
   };
   if (!key()) $('mq').placeholder = 'Cola um link do YouTube';
