@@ -7,6 +7,8 @@ import {
   nextSong,
   readMusic,
   silence,
+  startQueue,
+  stopSong,
   trackLink,
 } from '../src/core/music.js';
 
@@ -36,6 +38,25 @@ test('a primeira toca logo, as outras ficam na fila', () => {
   // dois browsers a avisar que a mesma música acabou só passam uma à frente
   assert.equal(nextSong(M, 'a', 31), null);
   assert.equal(nextSong(M, 'c', 40).now, null);
+});
+
+test('parar guarda a fila e tocar continua com a seguinte', () => {
+  let M = addSong(addSong(addSong(silence(), s('a'), 1), s('b'), 1), s('c'), 1);
+  assert.equal(startQueue(M, 2), null);
+  M = stopSong(M);
+  assert.equal(M.now, null);
+  assert.deepEqual(
+    M.q.map((x) => x.k),
+    ['b', 'c'],
+  );
+  assert.equal(stopSong(M), null);
+  // uma música nova toca logo, e a fila fica para depois dela
+  assert.equal(addSong(M, s('d'), 3).q.length, 2);
+  M = startQueue(M, 4);
+  assert.equal(M.now.k, 'b');
+  assert.equal(M.now.at, 4);
+  assert.equal(M.q.length, 1);
+  assert.equal(startQueue(silence(), 5), null);
 });
 
 test('a fila tem limite', () => {

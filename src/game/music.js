@@ -1,4 +1,13 @@
-import { QUEUE_MAX, addSong, dropSong, nextSong, silence, trackLink } from '../core/music.js';
+import {
+  QUEUE_MAX,
+  addSong,
+  dropSong,
+  nextSong,
+  silence,
+  startQueue,
+  stopSong,
+  trackLink,
+} from '../core/music.js';
 import { ls, toast } from '../online/account.js';
 import { code } from '../online/net.js';
 import { $, el } from '../ui/ui.js';
@@ -205,7 +214,9 @@ function note(text) {
 const time = (d) => `${Math.floor(d / 60)}:${String(Math.floor(d % 60)).padStart(2, '0')}`;
 function drawNow() {
   const s = src?.M.now;
-  $('mnow').hidden = $('mstop').hidden = !s;
+  $('mnow').hidden = !s;
+  $('mstop').hidden = !s && !src?.M.q.length;
+  $('mstop').textContent = s ? '⏹ Parar' : '▶ Tocar';
   if (!s) return;
   $('mtitulo').textContent = s.t;
   $('mpor').textContent = s.ar + (s.by ? ` · posta por ${s.by}` : '');
@@ -333,8 +344,15 @@ export function init() {
     drawMute();
   };
   drawMute();
-  // parar também esvazia a fila, senão começava logo a seguinte
-  $('mstop').onclick = () => src?.change((M) => (M.now ? silence() : null));
+  $('mstop').onclick = () => {
+    const from = src,
+      on = !!from?.M.now;
+    from?.change((M) => {
+      const n = on ? stopSong(M) : startQueue(M, from.now());
+      if (n && from === campaign) campaign.pos = 0;
+      return n;
+    });
+  };
   $('mskip').onclick = () => src?.M.now && skip(src.M.now.k);
   $('mform').onsubmit = (e) => {
     e.preventDefault();
