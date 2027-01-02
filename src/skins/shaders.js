@@ -905,6 +905,12 @@ export const TOYS = [
     'Clica e abre-se o mar: um olho espreita e oito tentáculos batem na mesa.',
   ),
   FD(
+    'pacote',
+    'Pacote de leite',
+    4,
+    'Arrasta para entornar leite. Quando largas, vem um gato lamber tudo.',
+  ),
+  FD(
     'meteoro',
     'Meteoro',
     4,

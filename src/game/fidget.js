@@ -15,9 +15,9 @@ const SEND_MS = 120, // de quanto em quanto tempo se envia o que se juntou
   OFF = 'damas-fidgets',
   HAND = ['ficha', 'popit', 'gelatina', 'isqueiro'],
   // os que se arrastam; os outros são só toques, e no telemóvel deixam deslizar a página
-  DRAG = ['varinha', 'buraco', 'dragao'],
+  DRAG = ['varinha', 'buraco', 'dragao', 'pacote'],
   // tempo mínimo entre dois usos, para ninguém encher a mesa
-  GAP = { meteoro: 1400, kraken: 2200, buraco: 900, martelo: 500, foguete: 350 };
+  GAP = { meteoro: 1400, kraken: 2200, buraco: 900, pacote: 900, martelo: 500, foguete: 350 };
 /* Onde se brinca. host: { el, screen, low(canvas): põe a tela de baixo no sítio, cards: o que o
    buraco negro puxa, plate(p): a placa de um jogador, side(p): -1 ou 1,
    busy(e): o clique é do jogo; board: o palco são as 64 casas, e os gestos vão em partes do
