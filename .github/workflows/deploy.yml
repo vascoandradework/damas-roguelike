@@ -42,6 +42,15 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html src styles assets _site/
+      - name: Pôr a chave da pesquisa do YouTube
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
+        run: |
+          case "$YT_KEY" in
+            '') echo "Sem YT_KEY: a pesquisa de música fica só por link." ;;
+            *[!A-Za-z0-9_-]*) echo "::error::YT_KEY tem caracteres a mais"; exit 1 ;;
+            *) echo "export const YT_KEY = '$YT_KEY';" > _site/src/core/ytkey.js ;;
+          esac
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -27,10 +27,12 @@ import { calm } from '../ui/fx.js';
 import { toast } from '../online/account.js';
 import { code, invite, roomURL } from '../online/net.js';
 import { tableChat } from '../online/live.js';
+import { readMusic, silence } from '../core/music.js';
+import { musicHeard, musicLeave, musicTable } from './music.js';
 
 /* Blackjack: uma só mesa para toda a gente, guardada em salas/_blackjack.
    mesa: o estado do jogo, em texto. here: quem está ligado, com a hora do último sinal.
-   chat: as últimas mensagens.
+   chat: as últimas mensagens. musica: a música que todos ouvem e a fila (src/core/music.js).
    Não há servidor: quem age lê a mesa, aplica a regra e só grava se ninguém a mudou entretanto. */
 const ROOM = '_blackjack',
   BEAT = 10000,
@@ -164,6 +166,7 @@ function listen(b) {
       [, top, id] = path.split('/');
     const put = (node, key, v) => {
       if (key === 'mesa') accept(b, readTable(v) || newTable());
+      else if (key === 'musica') musicHeard(b.music, readMusic(v));
       else if (key === 'here' || key === 'chat') b[key] = v || {};
     };
     const one = (key, k, v) => {
@@ -173,7 +176,7 @@ function listen(b) {
     };
     if (top === 'fid') return void (id && data && fid?.heard(id, data));
     if (!top) {
-      for (const k of ['mesa', 'here', 'chat'])
+      for (const k of ['mesa', 'here', 'chat', 'musica'])
         if (e.type === 'put' || data?.[k] !== undefined) put(data, k, data?.[k]);
       b.loaded = true;
       sweep(b, data?.fid);
@@ -197,6 +200,14 @@ function sweep(b, fids) {
   for (const id in fids || {})
     if (gone(id)) call('/fid/' + encodeURIComponent(id), 'DELETE').catch(() => {});
   // do chat ficam só as últimas mensagens, e nada com mais de um dia
+  // a música esquecida numa mesa vazia não recomeça no dia seguinte
+  const song = b.music.M.now;
+  if (
+    song &&
+    !(now() - song.at < 216e5) &&
+    Object.keys(b.here).every((id) => id === b.id || gone(id))
+  )
+    b.music.change(() => silence());
   const keys = Object.keys(b.chat).sort(),
     old = keys.filter((k, i) => i < keys.length - CHAT_MAX || !(now() - b.chat[k]?.t < 864e5));
   for (const k of old) delete b.chat[k];
@@ -230,6 +241,46 @@ function said(m) {
   plate.append(e);
   setTimeout(() => e.remove(), TALK_MS);
   return true;
+}
+
+// ---- música ----
+// como a mesa: lê, muda e só grava se ninguém mudou a música entretanto
+function jukebox(b) {
+  const t = {
+    M: silence(),
+    me: b.id,
+    now,
+    name: () => {
+      const i = b.T ? b.T.seats.indexOf(seatOf(b)) : -1;
+      return i < 0 ? myName() : nameOf(i);
+    },
+    change: async (f) => {
+      for (let k = 0; k < 8 && B === b; k++) {
+        try {
+          const r = await call('/musica', 'GET', undefined, { 'X-Firebase-ETag': 'true' }),
+            M = readMusic(await r.json()),
+            n = f(M);
+          if (!n) {
+            musicHeard(t, M);
+            return false;
+          }
+          const w = await call('/musica', 'PUT', JSON.stringify(n), {
+            'if-match': r.headers.get('ETag'),
+          });
+          if (w.ok) {
+            if (B === b) musicHeard(t, n);
+            return true;
+          }
+          await pause(40 + Math.random() * 160);
+        } catch {
+          await pause(400 * (k + 1));
+        }
+      }
+      if (B === b) toast('Sem ligação à mesa. Tenta outra vez.');
+      return false;
+    },
+  };
+  return t;
 }
 
 // ---- entrar e sair ----
@@ -319,6 +370,8 @@ export function openBlackjack() {
     beat: 0,
     bets: [],
   };
+  B.music = jukebox(B);
+  musicTable(B.music);
   for (const x of document.querySelectorAll('#bjtable .bjhands')) x.replaceChildren();
   for (const x of document.querySelectorAll('#bjtable .bjtalk')) x.remove();
   say('A chegar à mesa…');
@@ -336,6 +389,7 @@ function leave(b) {
   closeAsk();
   fid?.close();
   tableChat.close?.();
+  musicLeave(b.music);
   const bye = () => {
     for (const p of ['/here/', '/fid/']) call(p + b.id, 'DELETE').catch(() => {});
   };

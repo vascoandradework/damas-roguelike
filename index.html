@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="styles/tema/jogador.css" />
     <link rel="stylesheet" href="styles/tema/dificuldade.css" />
     <link rel="stylesheet" href="styles/tema/mesas-largas.css" />
+    <link rel="stylesheet" href="styles/tema/musica.css" />
   </head>
   <body>
     <div id="topbar"></div>
@@ -108,7 +109,8 @@
 
       <div class="bar mapbar">
         <button id="mapedit">🃏 Alterar baralho</button><button id="chalbtn">🏆 Desafios</button
-        ><button data-menu>Menu</button><button id="restart">Nova campanha</button>
+        ><button class="mbtn" hidden>🎵 Música</button><button data-menu>Menu</button
+        ><button id="restart">Nova campanha</button>
       </div>
     </div>
     <div id="choose" class="screen" hidden>
@@ -215,6 +217,7 @@
       <div class="bar">
         <button id="cancel" hidden>Cancelar carta</button><button id="pass" hidden>Passar</button
         ><button id="histbtn">📜 Cartas jogadas (0)</button
+        ><button class="mbtn" hidden>🎵 Música</button
         ><button id="fidbtn" hidden>Fidgets: sim</button><button id="flip">Rodar tabuleiro</button
         ><button id="giveup">Sair da partida</button
         ><button id="devwin" hidden>🛠 Ganhar (dev)</button
@@ -326,8 +329,9 @@
       </div>
       <div id="bjbar"></div>
       <div class="bar">
-        <button id="bjinvite">🔗 Convidar</button><button id="bjfidget" hidden></button
-        ><button id="bjdev" hidden>🛠 Dinheiro</button><button id="bjquit">Sair</button>
+        <button id="bjinvite">🔗 Convidar</button><button class="mbtn" hidden>🎵 Música</button
+        ><button id="bjfidget" hidden></button><button id="bjdev" hidden>🛠 Dinheiro</button
+        ><button id="bjquit">Sair</button>
         <span id="bjeyes" title="Pessoas a ver"></span>
       </div>
       <div id="bjtally" title="2 a 6: +1 · 7 a 9: 0 · 10 a ás: −1" hidden>
@@ -335,6 +339,44 @@
       </div>
     </div>
     <div id="loja" class="screen" hidden><div id="lojabox"></div></div>
+    <section id="musica" aria-label="Música" hidden>
+      <header>
+        <b>🎵 Música</b><button id="mclose" type="button" aria-label="Fechar a música">✕</button>
+      </header>
+      <div id="mplayer" hidden><div id="mframe"></div></div>
+      <div id="mnow" hidden>
+        <p><b id="mtitulo"></b><small id="mpor"></small></p>
+        <button id="mskip" type="button">⏭ Saltar</button>
+      </div>
+      <label id="mvolbox"
+        >🔊 <input id="mvol" type="range" min="0" max="100" aria-label="Volume da música"
+      /></label>
+      <form id="mform">
+        <input
+          id="mq"
+          type="search"
+          enterkeyhint="search"
+          maxlength="200"
+          autocomplete="off"
+          placeholder="Procura ou cola um link"
+          aria-label="Procurar música no YouTube"
+        /><button>Ir</button>
+      </form>
+      <p id="mnote" aria-live="polite"></p>
+      <ul id="mfound"></ul>
+      <div id="mqueue" hidden>
+        <b>A seguir</b>
+        <ul id="mlist"></ul>
+      </div>
+      <small id="mwho"></small>
+      <small id="mlegal"
+        >Vídeos do YouTube ·
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Termos</a> ·
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener"
+          >Privacidade</a
+        ></small
+      >
+    </section>
     <div id="bjask" role="dialog" aria-modal="true" hidden></div>
     <div id="levels" role="dialog" aria-modal="true" aria-labelledby="levelstitle" hidden>
       <div>

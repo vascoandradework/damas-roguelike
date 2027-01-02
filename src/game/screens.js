@@ -4,6 +4,7 @@ import { map, stats } from './map.js';
 import { netClose } from '../online/net.js';
 import { idOf } from '../core/cards.js';
 import { shopInfo } from './cosmetics.js';
+import { musicScreen } from './music.js';
 
 const SCREENS = [
   'menu',
@@ -46,6 +47,7 @@ export function show(id) {
   $('levels').hidden = true;
   $('stats').hidden = !['map', 'prep', 'shop', 'chest', 'altar', 'match'].includes(id);
   stats();
+  musicScreen(id);
   window.scrollTo(0, 0);
 }
 export function menu() {
